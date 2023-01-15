@@ -1,25 +1,18 @@
 import { baseStyle } from "../const/baseStyle";
-import {
-  isPrimitive,
-  isFunc,
-  isArray,
-  isUndefined,
-  isBoolean,
-  isString,
-} from "../utils/type";
-
+import Draw from "./Draw";
 const mouseEvents = [
   "Click",
   // "ContextMenu",
   // 'Wheel',
   // "MouseDown",
   // "MouseUp",
-  // "MouseMove",
+  "MouseMove",
 ];
 const keyEvents = ["KeyDown", "KeyUp"];
 
-export default class Render {
+export default class Render extends Draw {
   constructor(config, $loader) {
+    super()
     this.config = config.screen;
     this.$loader = $loader;
     this.initCanvas(config);
@@ -77,8 +70,8 @@ export default class Render {
           e.name = `on${name}`;
           e.canvasX = (e.offsetX / $offsetWidth) * width;
           e.canvasY = (e.offsetY / $offsetHeight) * height;
-          e.gameX = (e.canvasX / pixelRatio) | 0;
-          e.gameY = (e.canvasY / pixelRatio) | 0;
+          e.gameX = (e.canvasX / pixelRatio);
+          e.gameY = (e.canvasY / pixelRatio);
           e.$node = null;
           this.mouseEventsCollectionKeyframe.push(e);
 
@@ -101,206 +94,24 @@ export default class Render {
     return this.canvas.toDataURL();
   }
 
-  mergeStyle = (style) => {
+  mergeStyle(style) {
     Object.assign(this.context, style);
-  };
-
-  clearRect() {
-    const { context, canvas } = this;
-    context.clearRect(0, 0, canvas.width, canvas.height);
-  }
-
-  drawImage(node, offsetX, offsetY) {
-    const { pixelRatio } = this.config;
-    const { attrs } = node;
-    const { sposition = {}, spixelRatio = {}, image } = attrs;
-    const { width = 1, height = 1 } = attrs.size || {};
-    const { context } = this;
-
-    const { sx = 0, sy = 0 } = sposition;
-    const { swidth = width, sheight = height } = spixelRatio;
-    const img = this.getImage(image);
-    if (img) {
-      context.drawImage(
-        img,
-        sx * pixelRatio,
-        sy * pixelRatio,
-        swidth * pixelRatio,
-        sheight * pixelRatio,
-        offsetX * pixelRatio,
-        offsetY * pixelRatio,
-        width * pixelRatio,
-        height * pixelRatio
-      );
-    } else {
-      console.warn(attrs);
-    }
-  }
-
-  getStyle(key, value, offsetParent) {
-    if (typeof value === "number") {
-      return value;
-    }
-    if (typeof value === "string") {
-      return value * offsetParent.props.style[key];
-    }
-  }
-
-  drawBack(node, offsetX, offsetY, offsetParent) {
-    const { pixelRatio } = this.config;
-    const { context } = this;
-    const { backgroundImage, backgroundColor, height, width } =
-      node.props.style;
-
-    if (backgroundColor) {
-      context.save();
-      context.beginPath();
-      context.rect(
-        offsetX * pixelRatio,
-        offsetY * pixelRatio,
-        width * pixelRatio,
-        height * pixelRatio
-      );
-      context.fillStyle = backgroundColor;
-      context.fill();
-      context.closePath();
-      context.restore();
-    }
-    if (backgroundImage) {
-      if (!this.getImage(backgroundImage)) {
-        console.warn(backgroundImage);
-        return;
-      }
-      context.save();
-      context.beginPath();
-      context.rect(
-        offsetX * pixelRatio,
-        offsetY * pixelRatio,
-        width * pixelRatio,
-        height * pixelRatio
-      );
-
-      context.fillStyle = context.createPattern(
-        this.getImage(backgroundImage),
-        "repeat"
-      );
-      context.fill();
-      context.closePath();
-      context.restore();
-    }
-  }
-
-  drawBorder(node, offsetX, offsetY) {
-    const { pixelRatio } = this.config;
-    const { context } = this;
-    const { borderWidth, borderColor } = node.attrs.border;
-    const { width = 1, height = 1 } = node.attrs.size || {};
-    if (borderWidth) {
-      context.save();
-      context.lineWidth = borderWidth;
-      context.beginPath();
-      context.rect(
-        offsetX * pixelRatio + borderWidth / 2,
-        offsetY * pixelRatio + borderWidth / 2,
-        width * pixelRatio - borderWidth,
-        height * pixelRatio - borderWidth
-      );
-      context.strokeStyle = borderColor;
-      context.stroke();
-      context.closePath();
-      context.restore();
-    }
-  }
-
-  translate(box) {
-    const { context } = this;
-    const { style } = box;
-    const { x = 0, y = 0 } = style;
-    context.translate(x, y);
-  }
-
-  transform(box) {
-    const { context } = this;
-    const { rotate, scale } = box;
-    if (rotate) {
-      const { angle = 0, x = 0, y = 0 } = rotate;
-      context.translate(x, y);
-      context.rotate((angle * Math.PI) / 180);
-      context.translate(-x, -y);
-    }
-    if (scale) {
-      const { x = 0, y = 0, scaleX = 1, scaleY = 1 } = scale;
-      context.translate(x, y);
-      context.scale(scaleX, scaleY);
-      context.translate(-x, -y);
-    }
-  }
-
-  drawCircle(node, offsetX, offsetY) {
-    const { context } = this;
-    context.save();
-    context.beginPath();
-    const {
-      cx,
-      cy,
-      r,
-      sAngle,
-      eAngle,
-      counterclockwise = false,
-      stroke,
-      strokeWidth,
-    } = node.props;
-    context.arc(
-      cx + offsetX,
-      cy + offsetY,
-      r,
-      (sAngle / 180) * Math.PI,
-      (eAngle / 180) * Math.PI,
-      counterclockwise
-    );
-    context.strokeStyle = stroke;
-    context.lineWidth = strokeWidth;
-    context.stroke();
-    context.closePath();
-    context.restore();
-  }
-
-  drawLine(node) {
-    const { context } = this;
-    const { x1 = 0, y1 = 0, x2 = 200, y2 = 200 } = node.props;
-    context.beginPath();
-    context.moveTo(x1, y1);
-    context.lineTo(x2, y2);
-    context.stroke();
-  }
-
-  drawBackgroundColor(context, node, offsetX, offsetY, offsetParent) {
-    const { backgroundColor } = node;
-    const { height, width } = node;
-    if (backgroundColor) {
-      context.beginPath();
-      context.rect(
-        offsetX * pixelRatio,
-        offsetY * pixelRatio,
-        width * pixelRatio,
-        height * pixelRatio
-      );
-      context.save();
-      context.fillStyle = backgroundColor;
-      context.fill();
-      context.restore();
-      context.closePath();
-    }
   }
 
   drawNode(node, offsetX, offsetY, offsetParent) {
     const { context } = this;
     context.save();
     const { children, attrs } = node;
-    const { style, image, text, border } = attrs;
+    const { style, image, text, border, backgroundImage, backgroundColor } = attrs;
     this.mergeStyle(style);
 
-    // this.drawBackgroundColor(context, node, offsetX, offsetY, offsetParent);
+    if (backgroundColor) {
+      this.drawBackgroundColor(node, offsetX, offsetY);
+    }
+
+    if (backgroundImage) {
+      this.drawBackgroundImage(node, offsetX, offsetY);
+    }
 
     if (image) {
       this.drawImage(node, offsetX, offsetY);
@@ -314,18 +125,14 @@ export default class Render {
       this.drawBorder(node, offsetX, offsetY);
     }
 
+    this.drawLineGradient(node, offsetX, offsetY)
+
+
     children.forEach((child) =>
       this.renderAnything(child, offsetX, offsetY, offsetParent)
     );
 
     context.restore();
-  }
-
-  drawText(text, offsetX, offsetY) {
-    const { context } = this;
-    const { pixelRatio } = this.config;
-
-    context.fillText(text, offsetX * pixelRatio, offsetY * pixelRatio);
   }
 
   renderAnything(createdNode, offsetX, offsetY, offsetParent) {
@@ -351,17 +158,16 @@ export default class Render {
 
   calcEvent(node, offsetX, offsetY) {
     // events of mouse
-    const { size = {} } = node;
-    const { width = 0, height = 0 } = size;
+    const { width = 1, height = 1 } = node.attrs.size || {};
     this.mouseEventsCollectionKeyframe.forEach((event) => {
-      const { gameX, gameY } = event;
+      const { gameX, gameY, name } = event;
       if (
         gameX >= offsetX &&
         gameX < width + offsetX &&
         gameY >= offsetY &&
-        gameY < height + offsetY
+        gameY < height + offsetY &&
+        node?.attrs[name]
       ) {
-        debugger;
         event.$node = node;
       }
     });
@@ -376,9 +182,11 @@ export default class Render {
         run($node.offsetParent, event, name);
       }
     }
+
     this.mouseEventsCollectionKeyframe.forEach((event) => {
       const { $node, name } = event;
-      run($node, event, name);
+      $node?.attrs[name]($node.attrs)
+      // run($node, event, name);
     });
     // this.keyEventsCollectionKeyframe.forEach((event) => {
     //   const { $context, name } = event;
@@ -395,9 +203,18 @@ export default class Render {
     context.save();
 
     const { x = 0, y = 0 } = node.attrs.position || {};
+    const { align = 'left', verticalAlign = "top" } = node.attrs;
 
-    offsetX += x;
-    offsetY += y;
+    const offsetAlign = { left: 0, center: -0.5, right: -1 }
+    const offsetVerticalAlign = { top: 0, middle: -0.5, bottom: -1 }
+
+    const { width = 1, height = 1 } = node.attrs.size || {};
+
+    const offsetAlignRate = offsetAlign[align]
+    const offsetVerticalAlignRate = offsetVerticalAlign[verticalAlign]
+
+    offsetX += x + width * offsetAlignRate;
+    offsetY += y + height * offsetVerticalAlignRate;
 
     this.calcEvent(node, offsetX, offsetY);
     this.drawNode(node, offsetX, offsetY, offsetParent);
