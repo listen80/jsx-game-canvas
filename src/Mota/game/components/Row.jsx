@@ -2,9 +2,9 @@ export default {
   render() {
     let x = 0;
     return this.$chilren.map((child) => {
-      const { height = 1 } = child.attrs?.size || {};
+      const { width = 1 } = child.attrs?.size || {};
       const rowEle = <div position={{ x }}>{child}</div>;
-      x += height;
+      x += width;
       return rowEle;
     });
   },
