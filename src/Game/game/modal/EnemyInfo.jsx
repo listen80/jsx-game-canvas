@@ -1,5 +1,5 @@
-import Table from "../../components/Table";
-import Animate from "../../components/Animate";
+import Table from "../../components/Data/Table";
+import Animate from "../../components/Base/Animate";
 
 const columns = [
   {
