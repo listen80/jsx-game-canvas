@@ -12,12 +12,12 @@ import { clone } from "../utils/object.js";
 export default {
   startGame(data, { $state, $config }) {
     $state.save = clone($config.save);
-    this.emit("loadMap", $state.save.position);
+    this.emit("gotoMap", $state.save.position);
   },
 
   loadGame(data, { $state, $config }) {
-    Object.assign($state.save, $config.save, loadGame());
-    this.emit("loadMap", $state.save.position);
+    $state.save = Object.assign(clone($config.save), loadGame());
+    this.emit("gotoMap", $state.save.position);
   },
 
   saveGame(data, { $state }) {
@@ -25,7 +25,7 @@ export default {
     this.emit("message", "ok");
   },
 
-  loadMap(data, { $state, $loader }) {
+  gotoMap(data, { $state, $loader }) {
     $state.save.position = data;
     $state.mapKey = Math.random();
     $loader.loadMap($state.save.position.map).then((map) => {
