@@ -9,8 +9,10 @@ export default {
     };
   },
 
-  onClick({ event, data }, e) {
+  onClick({ event, data, props }, e) {
+    console.log(arguments)
     debugger
+    console.log(props)
     if (event) {
       this.$event.emit(event, data);
     }
@@ -71,10 +73,10 @@ export default {
     const size = { width: 1, height: 1 };
 
     return (
-      <operation {...this.wrapProps}>
+      <view {...this.wrapProps}>
         {rowProperty.map(({ sposition, text, event }, index) => {
           return (
-            <wrap
+            <view
               position={{ y: index * 1.2 + 0.2 }}
               size={{ width: 4 }}
               event={event}
@@ -89,10 +91,10 @@ export default {
               >
                 {text}
               </text>
-            </wrap>
+            </view>
           );
         })}
-      </operation>
+      </view>
     );
   },
 };

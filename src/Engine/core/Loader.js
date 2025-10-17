@@ -32,6 +32,10 @@ export default class Loader {
     this.loadSprite();
   }
 
+  getResource(name) {
+    return this.$resource[name];
+  }
+
   checkStatus() {
     if (this.loaded === this.total) {
       this.loading = false;

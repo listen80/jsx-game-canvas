@@ -8,6 +8,7 @@ import Title from "@/ui/scene/Title"; // 游戏选择界面
 import ScrollText from "@/ui/scene/ScrollText"; // 滚动文字 过场界面
 import Movie from "@/ui/scene/Movie"; // 过场电影
 import Window from "@/ui/scene/Window"; // Map 游戏地图
+import Demo from "@/ui/demo"; // 统计信息
 
 import Modal from "@/components/Layout/Modal"; // Modal
 
@@ -74,6 +75,7 @@ export default {
         <Modal show={showShopList}>
           <ShopList />
         </Modal>
+
         <Modal show={shopId}>
           <Shop />
         </Modal>
@@ -81,6 +83,7 @@ export default {
         <Modal show={showConfig}>
           <Config />
         </Modal>
+
         <Modal show={showStatistics}>
           <Statistics />
         </Modal>
@@ -92,42 +95,8 @@ export default {
     );
   },
 
-  renderDemo() {
-    return (
-      <view
-        onClick={() => alert(1)}
-        style={{ font: "18px 楷体" }}
-        position={{ x: 4, y: 5 }}
-        textAlign='center'
-        size={{ width: 5, height: 5 }}
-        bgColor='red'
-      >
-        <view
-          position={{ x: 1, y: 1 }}
-          style={{ font: "22px 楷体" }}
-          bgColor='blue'
-          size={{ width: 2, height: 2 }}
-          onClick={() => alert(2)}
-        >
-          textProps
-          <view
-            position={{ x: 1, y: 1 }}
-            size={{ width: 2, height: 2 }}
-            bgColor='yellow'
-            onClick={(e) => {
-              e.stopPropagation();
-              alert(3);
-            }}
-          >
-            222
-          </view>
-        </view>
-      </view>
-    );
-  },
-
   render() {
-    // return this.renderDemo();
+    // return <Demo />
 
     const { $loader } = this;
     if ($loader.loading) {

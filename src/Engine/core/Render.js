@@ -8,6 +8,7 @@ import {
   isElement,
   isUndefined,
 } from "../utils/type";
+
 export default class Render extends Draw {
   constructor(config, $loader) {
     super();

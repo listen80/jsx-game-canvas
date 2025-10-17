@@ -1,9 +1,9 @@
 import Animate from "@/components/Base/Animate";
 
-function transform(value, $resource) {
-  const mapInfo = $resource.mapping[value];
+function transform(value, $loader) {
+  const mapInfo = $loader.getResource("mapping")[value];
   const { type, name } = mapInfo;
-  const spritesInfo = $resource.sprites[type][name];
+  const spritesInfo = $loader.getResource("sprites")[type][name];
 
   const typeToMaxTick = {
     animates: 4,
@@ -31,7 +31,7 @@ export default {
   onCreate() {
     this.value = this.props.value;
     if (this.value) {
-      this.data = transform(this.props.value, this.$resource);
+      this.data = transform(this.props.value, this.$loader);
       this.event = this.props.event;
     }
   },
