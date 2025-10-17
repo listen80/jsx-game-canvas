@@ -15,12 +15,13 @@ export default {
       },
     };
     const { mapId } = this.$state;
-    this.mapJSON = this.$resource.maps[mapId];
+    this.mapJSON = this.$loader.getResource("maps")[mapId];
 
     this.mapsDestroyTerrains = this.$state.save.mapsDestroyTerrains;
     this.mapsDestroyEvents = this.$state.save.mapsDestroyEvents;
 
-    const bgm = this.mapJSON;
+    console.log(this.mapJSON)
+    const { bgm } = this.mapJSON;
     if (bgm) {
       this.mapBgm = this.$sound.play("bgm", bgm);
     }
@@ -37,6 +38,7 @@ export default {
   getKey(mapId, x, y) {
     return String([mapId, x, y]);
   },
+
   destoryTerrains({ props }) {
     const { position } = props;
     const { mapId } = this.$state;
@@ -45,6 +47,7 @@ export default {
     this.mapsDestroyTerrains[key] = true;
     this.mapTerrainsData[y][x] = null;
   },
+
   getMapTerrainsDataX() {
     const { mapId } = this.$state;
     return this.mapJSON.mapTerrains.map((row, y) => {
@@ -89,12 +92,17 @@ export default {
     const gameY = e.gameY;
     this.$state.save.position.x = gameX - this.position.x;
     this.$state.save.position.y = gameY - this.position.y;
+    
   },
 
   onkeydown(e) {
     console.log(e);
   },
   render() {
+    // 1 障碍物
+    // 2 敌人
+    // 3 道具
+    // 4 事件
     return (
       <view {...this.mapContainerProps} onClick={this.onClickx}>
         {this.mapTerrainsData.map((row, y) => {
@@ -103,7 +111,7 @@ export default {
           });
         })}
         {this.mapEventsData.map((item) => {
-          return <EventBlock {...item} />;
+          return <EventBlock {...item} onClick={console.log} />;
         })}
         <Hero />
       </view>

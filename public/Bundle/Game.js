@@ -1,1 +1,2282 @@
-var t={onCreate(){this.attr={style:{textAlign:"right",textBaseline:"top"},position:{x:this.$config.screen.width},text:""}},getFps(){const t=performance.now();this.timeStamp&&(this.attr.text=(1e3/(t-this.timeStamp)).toFixed()+"fps"),this.timeStamp=t},render(){return this.getFps(),this.$createElement("view",this.attr)}};var e={onMessage(t){const{width:e,pixelRatio:i}=this.$config.screen,s={message:t+="",tick:60,messageStyle:{position:{x:e/2},size:{width:8*(function(t){let e=0;for(let i=0;i<t.length;i++)t.charCodeAt(i)>127?e+=2:e+=1;return e}(t)+1)/i},border:{width:2,color:"white"}}};this.messages.unshift(s)},onCreate(){this.messages=[],this.$event.on("message",this.onMessage)},onDestroy(){this.$event.off("message",this.onMessage)},calc(){this.messages=this.messages.filter((t=>(t.tick--,t.tick>0)))},render(){return this.calc(),this.messages.map(((t,e)=>{const{message:i,messageStyle:s,tick:n}=t,o={globalAlpha:n/60};return this.$createElement("view",{style:o,align:"center",text:i,position:s.position,size:{height:1,width:5},bgColor:"rgba(0,0,0,.7)"})}))}},i={onCreate(){this.$event.on("talk",((t,e,i)=>{this.talks=e,this.next=i}))},onClose(){this.talks=null,this.next()},render(){return this.talks?this.$createElement(Talk,{talks:this.talks,onClose:this.onClose}):null}},s={onCreate(){const{$config:t}=this;this.progressBar={align:"center",position:{x:t.screen.width/2,y:9},size:{width:7,height:.2},bgColor:"#fff"},this.progress={size:{height:.2},bgColor:"#666"}},getProgressOn(){const{$loader:t}=this,e=t.loaded/t.total;this.progress.size.width=this.progressBar.size.width*e},render(){this.getProgressOn();const{progressBar:t,progress:e}=this;return this.$createElement("view",t,this.$createElement("view",e))}},n={onCreate(){this.textProps={position:{x:this.$config.screen.width/2,y:4},text:"Loading",style:{font:"128px 楷体"}}},render(){return this.$createElement("view",null,this.$createElement("view",this.textProps),this.$createElement(s,null))}},o={onCreate(){const{activeIndex:t=0}=this.props;this.activeIndex=t,this.optionSize=this.props.optionSize||{},this.optionSize.width=this.optionSize.width||this.props?.style?.width,this.optionSize.height=this.optionSize.height||1},onChange(){this.props.onChange?.(this.props.options[this.activeIndex],this.activeIndex)},onConfirm(){this.props.options[this.activeIndex]&&this.props.onConfirm?.(this.props.options[this.activeIndex],this.activeIndex)},onClick({props:t}){this.activeIndex=t.index,this.onConfirm()},onMouseMove({props:t}){this.activeIndex=t.index,this.onChange()},render(){const t=this.props.options.map((({text:t},e)=>this.$createElement("view",{text:t,position:{x:0,y:1.2*e},size:{height:1,width:3},border:{width:3,height:5},index:e,onClick:this.onClick})));return this.$createElement("view",this.props,t)}},h={onCreate(){this.textProps={position:{x:this.$config.screen.width/2,y:4},text:this.$config.title,style:{font:"128px 楷体"},bgColor:"red"},this.style={font:"24px 楷体"},this.position={x:this.$config.screen.width/2,y:8},this.options=[{text:"开始",event:"startGame"},{text:"继续",event:"loadGame"}]},onConfirm({event:t}){t&&this.$event.emit(t)},render(){return this.$createElement("view",null,this.$createElement("view",this.textProps),this.$createElement(o,{style:this.style,position:this.position,size:{height:5,width:3},align:"center",options:this.options,onConfirm:this.onConfirm}))}};function r(){return r=Object.assign?Object.assign.bind():function(t){for(var e=1;e<arguments.length;e++){var i=arguments[e];for(var s in i)({}).hasOwnProperty.call(i,s)&&(t[s]=i[s])}return t},r.apply(null,arguments)}var a={onCreate(){const{text:t,bgm:e}=this.$state.map;this.mapBgm=this.$sound.play("bgm",e),this.textArr=t.split("\n");const i=this.$config.screen.width,s=this.$config.screen.height;this.scrollSpeed=1/16,this.scrollSpeed=1,this.lineHeight=1.5;this.scrollText={position:{x:1,y:13},style:{font:"24px 楷体",textAlign:"left",textBaseline:"top"}},this.continueMessage={align:"center",verticalAlign:"middle",style:{font:"64px 楷体"},position:{x:i/2,y:s/2},bgColor:"red"},this.max=this.textArr.length*this.lineHeight},onDestroy(){this.mapBgm.pause()},onClick(){this.$event.emit("startGame")},renderContinue(){return this.$createElement("view",r({},this.continueMessage,{onClick:this.onClick,text:"点击继续"}))},renderScrollText(){const{lineHeight:t}=this;return this.$createElement("view",this.scrollText,this.textArr.map(((e,i)=>this.$createElement("view",{position:{y:i*t},text:e}))))},render(){const t=this.scrollText.position;return t.y+this.max>0?t.y-=this.scrollSpeed:this.ready=!0,this.ready?this.renderContinue():this.renderScrollText()}},l={render(){}},c={onCreate(){this.wrapProps={position:{x:1,y:1},style:{font:"24px 楷体"}}},onClick({event:t,data:e},i){t&&this.$event.emit(t,e)},render(){const{wrapProps:t,$state:e}=this,{save:i}=e,s=[{text:i.hero.lv,sposition:{sy:2},event:"message",data:"属性"},{text:i.hero.hp,sposition:{sy:3},event:"message",data:"属性"},{text:i.hero.atk,sposition:{sy:4},event:"message",data:"属性"},{text:i.hero.def,sposition:{sy:5},event:"message",data:"属性"},{text:i.hero.exp,sposition:{sy:6},event:"message",data:"属性"},{text:i.money,sposition:{sy:7},event:"message",data:"属性"},{text:i.items.yellowKey,sposition:{sy:8},event:"message",data:"属性"},{text:i.items.blueKey,sposition:{sy:9},event:"message",data:"属性"},{text:i.items.redKey,sposition:{sy:10},event:"message",data:"属性"}],n={width:1,height:1};return this.$createElement("view",t,s.map((({sposition:t,text:e,event:i,data:s},o)=>this.$createElement("view",{position:{y:1.2*o+.2},size:{width:4},event:i,data:s,onClick:this.onClick},this.$createElement("view",{image:"icons",size:n,sposition:t}),this.$createElement("view",{position:{x:1.5},size:{height:1,width:2.5},bgColor:"rgba(0,0,0,.5)",text:e})))))}},p={onCreate(){this.wrapProps={position:{x:18,y:1},style:{font:"24px 楷体"},onClick:function(){console.log(this)}}},onClick({event:t,data:e},i){t&&this.$event.emit(t,e)},render(){const{mapId:t}=this.$state,e=this.$loader.$resource.maps[t],i=[{text:this.$config.title,sposition:{sy:0},event:"message",data:"啦啦啦"},{text:e.name,sposition:{sy:1},event:"message",data:"啦啦啦"},{text:"怪物",sposition:{sy:11},event:"toggleShowEnemyInfo"},{text:"罗盘",sposition:{sy:12},event:"toggleShowCompass"},{text:"商店",sposition:{sy:13},event:"toggleShowShopList"},{text:"统计",sposition:{sy:17},event:"toggleStaticList"},{text:"读档",sposition:{sy:15},event:"loadGame"},{text:"存档",sposition:{sy:14},event:"saveGame"},{text:"设置",sposition:{sy:16},event:"toggleShowConfig"}],s={width:1,height:1};return this.$createElement("operation",this.wrapProps,i.map((({sposition:t,text:e,event:i},n)=>this.$createElement("wrap",{position:{y:1.2*n+.2},size:{width:4},event:i,onClick:this.onClick},this.$createElement("icon",{image:"icons",size:s,sposition:t}),this.$createElement("text",{position:{x:1.5},size:{height:1,width:2.5},bgColor:"rgba(0,0,0,.5)"},e)))))}},m={render(){return this.$createElement("view",null,this.$createElement("view",{size:{width:this.$config.screen.width,height:1},bgImage:"Background/blueWall.png"}),this.$createElement("view",{position:{y:this.$config.screen.height-1},size:{width:this.$config.screen.width,height:1},bgImage:"Background/blueWall.png"}),this.$createElement("view",{position:{y:1},size:{width:1,height:13},bgImage:"Background/blueWall.png"}),this.$createElement("view",{position:{x:this.$config.screen.width-1,y:1},size:{width:1,height:13},bgImage:"Background/blueWall.png"}))}};var d={name:"EventBlock",onCreate(){this.value=this.props.value,this.value&&(this.data=function(t,e){const i=e.mapping[t],{type:s,name:n}=i,o=e.sprites[s][n],h={animates:4,terrains:1,items:1,npcs:2,enemy:2}[s];return{image:s,sy:o.sy,type:s,name:n,maxInterval:10,maxTick:h}}(this.props.value,this.$resource),this.event=this.props.event)},runEvent(t=0){const e=this.event[t];if(!e)return;const{data:i,type:s,next:n,condition:o,yes:h,no:r}=e;"if"===s?this.$event.emit("checkSaveByStr",o)?(this.event=h,this.runEvent()):Array.isArray(r)?(this.event=r,this.runEvent()):this.runEvent(t+1):"removeSelf"===s?this.$event.emit("removeMapEventByKey",this.props.id,(()=>this.runEvent(t+1))):this.$event.emit(s,i,(()=>this.runEvent(t+1)))},onZhuangji(){const{type:t,enemy:e,name:i}=this.data;if(this.props.event)return this.event=this.props.event,void this.runEvent();if("enemys"===t)this.event=[{type:"battle",data:e},{type:"removeMapEventByKey",data:this.props.id}],this.runEvent();else{if("items"===t){const t=this.$state.items[i],{type:e,property:s}=t;return"normal"===e||"special"===e?(this.event=[{type:"message",data:`获得${t.name}`},{type:"getItem",data:i},{type:"removeMapEventByKey",data:this.props.id}],this.runEvent()):"update"===e&&(this.event=[{type:"setSaveByStr",data:s},{type:"removeMapEventByKey",data:this.props.id}],this.runEvent(),this.$sound.play("se","item.mp3")),!0}if("terrains"===t){const t=["yellowDoor","redDoor","blueDoor"];if(t.includes(i)){const e=i.slice(0,-4)+"Key";if(this.$state.save.items[e])return this.$state.save.items[e]--,this.$event.emit("removeMapEventByKey",this.props.id),this.$sound.play("se","door.mp3"),!0;const s=["黄色钥匙","红色钥匙","蓝色钥匙"];this.$event.emit("message",`你没有${s[t.indexOf(i)]}`)}}}},onClick(){return this.data,this.props?.onClick?.(this),!0},render(){if(!this.value)return null;const{x:t,y:e}=this.props;return this.$createElement("view",{position:{x:t,y:e},style:{width:1,height:1,x:t,y:e},onClick:this.onClick},this.$createElement("view",{size:{height:1,width:1},image:this.data.image,sposition:{sy:this.data.sy}}),this.enemy)}};var g={onCreate(){this.moving=!1,this.$event.on("setPath",((t,e)=>{this.setPath(e)}))},setPath({dist:t,map:e}){this.map=e,this.dist=t,this.needFind=!0},runSteps(){if(this.current)return void this.runOneStep();const t=this.props.map;if(this.needFind){const{x:t,y:e}=this.dist;this.path=((t,e,i)=>{const{map:s,height:n,width:o}=i,h=new Map,r=[];if(t.x===e.x&&t.y===e.y)return[];function a(i){const{x:a,y:l}=i;if(a===e.x&&l===e.y){for(;i.start;)r.push(i),i=i.start;return!1}return!(a<0||l<0||a>=o||l>=n||s[l][a]||h.has([a,l]+"")||a===t.x&&l===t.y||(h.set([a,l]+"",1),0))}function l(t){const{x:e,y:i}=t;return[{x:e-1,y:i,sy:1,rad:Math.PI,dir:"left"},{x:e+1,y:i,sy:2,rad:0,dir:"right"},{x:e,y:i+1,sy:0,rad:.5*Math.PI,dir:"bottom"},{x:e,y:i-1,sy:3,rad:1.5*Math.PI,dir:"top"}].map((e=>(e.start=t,e))).filter(a)}const c=(t,e)=>{if(0===e)return;if(0===t.length)return;const i=[];for(const e of t){const t=l(e);if(r.length)return;i.push(...t)}return c(i,e-1),i};return c([t],1/0),r.map((t=>(delete t.start,t)))})(this.$state.save.position,{x:t,y:e},this.map),this.needFind=!1}if(this.path&&this.path.length){const e=this.path.pop(),{x:i,y:s,sy:n}=e;t[s][i]||(this.current=e,this.loop=this.createLoop(1/4,1.25,1,1/4),this.runOneStep()),this.$state.save.position.sy=n}},runOneStep(){},onKeyDown(t){console.log(t)},onClick(t){t.stopPropagation(),this.step=1,this.stepMax=8,this.count=0,this.isWalking=!0},render(){return this.runOneStep(),this.$createElement("view",{image:"Characters/hero.png",position:this.$state.save.position,size:{width:1,height:1}})}},w={name:"Floor",onCreate(){this.position={x:5,y:0},this.mapContainerProps={position:this.position,size:{width:13,height:13}};const{mapId:t}=this.$state;this.mapJSON=this.$resource.maps[t],this.mapsDestroyTerrains=this.$state.save.mapsDestroyTerrains,this.mapsDestroyEvents=this.$state.save.mapsDestroyEvents;const e=this.mapJSON;e&&(this.mapBgm=this.$sound.play("bgm",e)),this.mapTerrainsData=this.getMapTerrainsDataX(),this.mapEventsData=this.getMapEventsDataX()},onDestroy(){this.mapBgm&&this.mapBgm.pause()},getKey:(t,e,i)=>String([t,e,i]),destoryTerrains({props:t}){const{position:e}=t,{mapId:i}=this.$state,{x:s,y:n}=e,o=this.getKey(i,s,n);this.mapsDestroyTerrains[o]=!0,this.mapTerrainsData[n][s]=null},getMapTerrainsDataX(){const{mapId:t}=this.$state;return this.mapJSON.mapTerrains.map(((e,i)=>e.map(((e,s)=>{if(0===e)return null;const n=this.getKey(t,s,i);return this.mapsDestroyTerrains[n]?null:e}))))},getMapEventsDataX(){return this.mapJSON.mapEvents.slice()},onEventClick(t){const{x:e,y:i}=t.props,{height:s,width:n}=this.$state.map,{map:o}=this;this.$event.emit("setPath",{map:{height:s,width:n,map:o},dist:{x:e,y:i}})},renderMapTerrains(){return this.mapTerrainsData.map((t=>t.map((t=>t?this.$createElement("view",t):null))))},onClickx(t){const e=t.gameX,i=t.gameY;this.$state.save.position.x=e-this.position.x,this.$state.save.position.y=i-this.position.y},onkeydown(t){console.log(t)},render(){return this.$createElement("view",r({},this.mapContainerProps,{onClick:this.onClickx}),this.mapTerrainsData.map(((t,e)=>t.map(((t,i)=>t?this.$createElement(d,{value:t,x:i,y:e}):null)))),this.mapEventsData.map((t=>this.$createElement(d,t))),this.$createElement(g,null))}},y={name:"window",onCreate(){this.wrapProps={bgImage:"Background/ground.png",size:{width:this.$config.screen.width,height:this.$config.screen.height}}},render(){return this.$createElement("view",this.wrapProps,this.$createElement(m,null),this.$createElement(c,null),this.$createElement(p,null),this.$createElement(w,null))}},v={onCreate(){const{width:t,height:e}=this.$config.screen;this.wrapProps={size:{width:t,height:e},bgColor:"rgba(0,0,0,0.4)",onClick(){this.props.onClick?.()}},this.closeButtonProps={text:"X",size:{height:1,width:1},position:{x:1,y:1}}},render(){if(this.props.show)return this.$createElement("view",this.wrapProps,this.$createElement("view",this.closeButtonProps),this.children)}},$={render(){let t=0;const{render:e=[],...i}=this.props;return this.$createElement("view",i,e.map((e=>{if(!e)return null;const{height:i=1}={},s=this.$createElement("view",{position:{y:t}},e);return t+=i,s})))}};const u="toggleShowEnemyInfo",x="toggleShowCompass",E="toggleShowShopList",f="toggleStaticList",C="toggleShowConfig";var k={[u](t,{$state:e}){e.showEnemyInfo=!e.showEnemyInfo},[x](t,{$state:e}){e.showCompass=!e.showCompass},[f](t,{$state:e}){e.showStatistics=!e.showStatistics},[C](t,{$state:e}){e.showConfig=!e.showConfig},[E](t,{$state:e}){e.showShopList=!e.showShopList}};function S(t){return e="game",i=t,localStorage.setItem(e,JSON.stringify(i));var e,i}function b(){return function(t){try{return JSON.parse(localStorage.getItem(t))}catch(t){return null}}("game")}function I(t){return JSON.parse(JSON.stringify(t))}const z="startGame",M="endGame",B="loadGame",D="saveGame",P="gotoMap",O="gotoTitle",T="openShop",A="closeShop";var J={[z](t,{$state:e,$config:i}){e.save=I(i.save),this.emit("gotoMap",e.save.mapId)},[M](t,{$state:e,$config:i}){window.close()},[B](t,{$state:e,$config:i}){e.save=Object.assign(I(i.save),b()),this.emit("gotoMap",e.save.mapId),this.emit("message","读档成功")},[D](t,{$state:e}){S(e.save),this.emit("message","存档成功")},[P]:(t,{$state:e,$loader:i})=>(e.mapId=null,i.loadMap(t).then((i=>{const s=setTimeout((()=>{e.mapId=t,clearTimeout(s)}))}))),[O](t,{$state:e}){e.mapId=null},[T]:(t,{$state:e,$loader:i})=>i.loadShop(t).then((i=>{e.shopId=t})),[A](t,{$state:e,$loader:i}){e.shopId=null}};const N={width:1,color:"white"},K={width:2,color:"white"},W="25px 楷体";var L={onClick({text:t}){this.$event.emit(E),this.$event.emit(T,t)},render(){return this.$createElement("view",{position:{x:this.$config.screen.width/2,y:this.$config.screen.height/2},size:{width:9,height:8},align:"center",verticalAlign:"middle",bgColor:"black",border:K},this.$createElement("view",{text:"选择商店",position:{x:4.5,y:.8},style:{font:W}}),this.$createElement($,{position:{x:1,y:1.5},render:this.$state.save.shops.map((t=>this.$createElement("view",{text:t,size:{height:.7,width:7},bgColor:"rgba(0,0,0,.5)",border:N,onClick:this.onClick})))}))}},G={render(){const{render:t,columns:e=3,columnWidth:i=3,...s}=this.props;return this.$createElement("view",this.props,t.map(((t,s)=>{const n=s%e,o=s/e|0;return this.$createElement("view",{position:{x:n*i,y:o}},t)})))}};var F={onClick({text:t}){this.$event.emit("toggleShowCompass"),this.$event.emit("gotoMap",{map:t,x:6,y:11,sx:0,sy:0})},render(){return this.$createElement("view",{align:"center",verticalAlign:"middle",position:{x:this.$config.screen.width/2,y:this.$config.screen.height/2},size:{width:10,height:11},bgColor:"black",border:{width:2,color:"white"}},this.$createElement("view",{text:"选择楼层",position:{x:5,y:.8},style:{font:W}}),this.$createElement(G,{align:"center",position:{x:5,y:1.5},size:{width:9,height:11},columns:3,columnWidth:3,render:this.$state.save.floors.map((t=>this.$createElement("view",{text:t,position:{x:.2},size:{height:.9,width:2.6},border:{width:1,color:"white"},onClick:this.onClick})))}))}};var j={onCreate(){const{shopId:t}=this.$state;this.shopJSON=this.$loader.$resource.shops[t],this.$state.save.shops.includes(t)||this.$state.save.shops.push(t),this.textArr=this.shopJSON.text.split(/\n/)},onConfirm(t,e){const{need:i,effect:s}=t;i?this.$event.emit("checkSaveByStr",i)?(this.$event.emit("setSaveByStr",i),this.$event.emit("setSaveByStr",s)):this.$event.emit("message","不行"):this.$state.shopId=null},renderText(){return this.textArr.map(((t,e)=>this.$createElement("view",{position:{y:e/2},text:t})))},render(){return this.$createElement("view",{position:{x:this.$config.screen.width/2,y:this.$config.screen.height/2},size:{width:8,height:9},align:"center",verticalAlign:"middle",bgColor:"black",border:K},this.$createElement("view",{text:this.shopJSON.title,position:{x:4,y:.8},style:{font:W}}),this.$createElement("view",{position:{x:4,y:2}},this.renderText()),this.$createElement(o,{position:{x:4,y:5},options:this.shopJSON.choices,onConfirm:this.onConfirm}))}},X={onCreate(){this.enemy=JSON.parse(JSON.stringify(this.$state.enemy)),this.callback=callback,this.turn=!1,this.tick=0,this.battleMsg=null,this.styles={battle:{x:1,y:1,width:16,height:11,fontSize:20,borderWidth:3,borderColor:"#deb887",swidth:20,sheight:10},enemy:{x:1,y:1},hero:{x:10,y:1},heroImageStyle:{x:1,y:4.5,swidth:1,sheight:1,width:2,height:2,sy:0},enemyImageStyle:{x:1,y:4.5,swidth:1,sheight:1,width:2,height:2}},this.loop=this.createLoop(1.5,2,2,1/32,!0),this.proprety=[{text:"名称",key:"name"},{text:"生命",key:"hp"},{text:"攻击",key:"atk"},{text:"防御",key:"def"}]},onClick(){return this.battleMsg&&(this.enemy=null,this.callback&&this.callback()),!0},calc(){const t=this.enemy,e=this.$state.save,i=e.hero;if(t.hp>0&&(this.tick++,3===this.tick)){if(this.turn){const e=t.atk-i.def;e>0&&(i.hp-=e)}else{const s=i.atk-t.def;if(s>0&&(t.hp-=s),t.hp<=0){t.hp=0;const{exp:s,money:n}=t;i.exp+=s,e.money+=n,this.battleMsg=`战斗胜利，获得${n}金币，${s}经验`}}this.turn=!this.turn,this.tick=0}},render(){this.calc();const t=this.enemy,e=this.$state.save.hero;t.sy;const i={x:6.5,y:2,height:64,width:64},s=this.loop(),{styles:n}=this;return this.$createElement("view",{image:"Battlebacks/mota.jpg",style:this.styles.battle,onClick:this.onClick},this.battleMsg&&this.$createElement("view",{style:{fontSize:24,height:1,y:8,width:15,textAlign:"center"}},this.battleMsg,this.$createElement("view",{style:{x:8,y:s,height:1}},"↓")),this.$createElement("view",{style:this.styles.enemy},this.$createElement("view",{image:"enemys",style:n.enemyImageStyle}),this.proprety.map(((e,i)=>this.$createElement("view",{style:{x:0,y:1*i}},this.$createElement("view",{style:{width:4,textAlign:"left",height:1}},e.text),this.$createElement("view",{style:{width:4,textAlign:"right",height:1}},t[e.key]))))),this.$createElement("view",{style:i},"VS"),this.$createElement("view",{style:this.styles.hero},this.$createElement("view",{image:"Characters/hero.png",style:n.heroImageStyle}),this.proprety.map(((t,i)=>this.$createElement("view",{style:{x:0,y:1*i}},this.$createElement("view",{style:{width:4,textAlign:"left",height:1}},e[t.key]),this.$createElement("view",{style:{width:4,textAlign:"right",height:1}},t.text))))))}},H={render(){const{dataSource:t,columns:e,dataExtra:i}=this.props;let s=1;return this.$createElement("view",this.props,t.map(((t,n)=>{let o=0;return e.map(((e,h)=>{const{title:r,dataIndex:a,width:l=1,height:c=1,render:p}=e;return this.$createElement("view",{position:{x:o,y:n},right:o+=l,bottom:s+=c},p?p.call(this,{rowData:t,rowIndex:n,columnIndex:h,column:e,dataExtra:i}):this.$createElement("view",{text:t[a]}))}))})))}};const R=[{title:null,width:1,height:1.2,render({rowIndex:t}){return this.$createElement("view",{image:"enemys",sposition:{sx:0,sy:t},size:{width:1,height:1}})}},{title:"名字",width:2.5,height:1,dataIndex:"name",render({rowData:t,column:e}){return this.$createElement("view",{text:t[e.dataIndex],size:{width:e.width,height:e.height}})}},{title:"生命",width:1.5,height:1,dataIndex:"hp",render({rowData:t,column:e}){return this.$createElement("view",{text:t[e.dataIndex],size:{width:e.width,height:e.height}})}},{title:"攻击",width:2,height:1,dataIndex:"atk",render({rowData:t,column:e}){return this.$createElement("view",{text:t[e.dataIndex],size:{width:e.width,height:e.height}})}},{title:"防御",width:2,height:1,dataIndex:"def",render({rowData:t,column:e}){return this.$createElement("view",{text:t[e.dataIndex],size:{width:e.width,height:e.height}})}},{title:"损失",width:2,height:.7,dataIndex:"battleResult",render({rowData:t,column:e}){return this.$createElement("view",{text:t[e.dataIndex],size:{width:e.width,height:e.height}})}}];var V={onCreate(){this.dataSource=Object.values(this.$loader.$resource.sprites.enemys).slice(0,5)},onClick(){this.$event.emit(u)},render(){const{dataSource:t}=this;return this.$createElement("view",{position:{x:this.$config.screen.width/2,y:this.$config.screen.height/2},size:{width:9,height:11},align:"center",verticalAlign:"middle",bgColor:"black",border:{width:2,color:"white"},onClick:this.onClick},this.$createElement(H,{dataSource:t,columns:R}))}};var Y={onClick({text:t}){this.$event.emit("toggleShowCompass"),this.$event.emit("gotoMap",{map:t,x:6,y:11,sx:0,sy:0})},render(){return this.$createElement("view",{align:"center",verticalAlign:"middle",position:{x:this.$config.screen.width/2,y:this.$config.screen.height/2},size:{width:10,height:11},bgColor:"black",border:{width:2,color:"white"}},this.$createElement("view",{text:"选择楼层",position:{x:5,y:.8},style:{font:W}}),this.$createElement(G,{align:"center",position:{x:5,y:1.5},size:{width:9,height:11},columns:3,columnWidth:3,render:this.$state.save.floors.map((t=>this.$createElement("view",{text:t,position:{x:.2},size:{height:.9,width:2.6},border:{width:1,color:"white"},onClick:this.onClick})))}))}};var Z={onClick({text:t}){this.$event.emit("toggleShowCompass"),this.$event.emit("gotoMap",{map:t,x:6,y:11,sx:0,sy:0})},render(){return this.$createElement("view",{align:"center",verticalAlign:"middle",position:{x:this.$config.screen.width/2,y:this.$config.screen.height/2},size:{width:10,height:11},bgColor:"black",border:{width:2,color:"white"}},this.$createElement("view",{text:"选择楼层",position:{x:5,y:.8},style:{font:W}}),this.$createElement(G,{align:"center",position:{x:5,y:1.5},size:{width:9,height:11},columns:3,columnWidth:3,render:this.$state.save.floors.map((t=>this.$createElement("view",{text:t,position:{x:.2},size:{height:.9,width:2.6},border:{width:1,color:"white"},onClick:this.onClick})))}))}};const q="playSound";var Q={[q]:(t,{$state:e,$sound:i,$loader:s})=>i.play(t)},U={onCreate(){console.log(this),this.$event.registry(J,k,Q)},renderWindow(){const{$state:t}=this,{mapId:e}=t,i=this.$loader.$resource.maps[e];if(i){const{text:t,movie:e}=i;return t?this.$createElement(a,null):e?this.$createElement(l,null):this.$createElement(y,null)}return this.$createElement(h,null)},renderModal(){const{$state:t}=this,{shopId:e,showShopList:i,showEnemyInfo:s,showCompass:n,showBattle:o,showConfig:h,showStatistics:r}=t||{};return this.$createElement("view",null,this.$createElement(v,{show:s,onClose:()=>t.showEnemyInfo=!1},this.$createElement(V,null)),this.$createElement(v,{show:n},this.$createElement(F,null)),this.$createElement(v,{show:i},this.$createElement(L,null)),this.$createElement(v,{show:e},this.$createElement(j,null)),this.$createElement(v,{show:h},this.$createElement(Y,null)),this.$createElement(v,{show:r},this.$createElement(Z,null)),this.$createElement(v,{show:o},this.$createElement(X,null)))},renderDemo(){return this.$createElement("view",{onClick:()=>alert(1),style:{font:"18px 楷体"},position:{x:4,y:5},textAlign:"center",size:{width:5,height:5},bgColor:"red"},this.$createElement("view",{position:{x:1,y:1},style:{font:"22px 楷体"},bgColor:"blue",size:{width:2,height:2},onClick:()=>alert(2)},"textProps",this.$createElement("view",{position:{x:1,y:1},size:{width:2,height:2},bgColor:"yellow",onClick:t=>{t.stopPropagation(),alert(3)}},"222")))},render(){const{$loader:s}=this;return s.loading?this.$createElement(n,null):this.$createElement("view",null,this.renderWindow(),this.renderModal(),this.$createElement(e,null),this.$createElement(i,null),this.$createElement(t,null))}};export{U as default};
+var FPS = {
+  onCreate() {
+    this.attr = {
+      style: {
+        textAlign: 'right',
+        textBaseline: 'top'
+      },
+      position: {
+        x: this.$config.screen.width
+      },
+      text: ''
+    };
+  },
+  getFps() {
+    const timeStamp = performance.now();
+    if (this.timeStamp) {
+      this.attr.text = (1000 / (timeStamp - this.timeStamp)).toFixed() + 'fps';
+    }
+    this.timeStamp = timeStamp;
+  },
+  render() {
+    this.getFps();
+    return this.$createElement("view", this.attr);
+  }
+};
+
+function calcLength(str) {
+  let len = 0;
+  for (let i = 0; i < str.length; i++) {
+    if (str.charCodeAt(i) > 127) {
+      len += 2;
+    } else {
+      len += 1;
+    }
+  }
+  return len;
+}
+
+var Msg = {
+  onMessage(data) {
+    const {
+      width,
+      pixelRatio
+    } = this.$config.screen;
+    data = data + "";
+    const length = calcLength(data);
+    const fontSize = 16;
+    const fontWidth = fontSize / 2 * (length + 1) / pixelRatio;
+    const msg = {
+      message: data,
+      tick: 60,
+      messageStyle: {
+        position: {
+          x: width / 2
+        },
+        size: {
+          width: fontWidth
+        },
+        border: {
+          width: 2,
+          color: "white"
+        }
+      }
+    };
+    this.messages.unshift(msg);
+  },
+  onCreate() {
+    this.messages = [];
+    this.$event.on("message", this.onMessage);
+  },
+  onDestroy() {
+    this.$event.off("message", this.onMessage);
+  },
+  calc() {
+    this.messages = this.messages.filter(config => {
+      config.tick--;
+      return config.tick > 0;
+    });
+  },
+  render() {
+    this.calc();
+    return this.messages.map((config, index) => {
+      const {
+        message,
+        messageStyle,
+        tick
+      } = config;
+      const style = {
+        globalAlpha: tick / 60
+      };
+      return this.$createElement("view", {
+        style: style,
+        align: "center",
+        text: message,
+        position: messageStyle.position,
+        size: {
+          height: 1,
+          width: 5
+        },
+        bgColor: "rgba(0,0,0,.7)"
+      });
+    });
+  }
+};
+
+var Talk$1 = {
+  onCreate() {
+    this.$event.on("talk", ($state, data, next) => {
+      this.talks = data;
+      this.next = next;
+    });
+  },
+  onClose() {
+    this.talks = null;
+    this.next();
+  },
+  render() {
+    return this.talks ? this.$createElement(Talk, {
+      talks: this.talks,
+      onClose: this.onClose
+    }) : null;
+  }
+};
+
+var Progress = {
+  onCreate() {
+    const {
+      $config
+    } = this;
+    const y = 9;
+    const width = 7;
+    const height = 0.2;
+    this.progressBar = {
+      align: "center",
+      position: {
+        x: $config.screen.width / 2,
+        y
+      },
+      size: {
+        width,
+        height
+      },
+      bgColor: "#fff"
+    };
+    this.progress = {
+      size: {
+        height
+      },
+      bgColor: "#666"
+    };
+  },
+  getProgressOn() {
+    const {
+      $loader
+    } = this;
+    const rate = $loader.loaded / $loader.total;
+    this.progress.size.width = this.progressBar.size.width * rate;
+  },
+  render() {
+    this.getProgressOn();
+    const {
+      progressBar,
+      progress
+    } = this;
+    return this.$createElement("view", progressBar, this.$createElement("view", progress));
+  }
+};
+
+var Loading = {
+  onCreate() {
+    this.textProps = {
+      position: {
+        x: this.$config.screen.width / 2,
+        y: 4
+      },
+      text: "Loading",
+      style: {
+        font: "128px 楷体"
+      }
+    };
+  },
+  render() {
+    return this.$createElement("view", null, this.$createElement("view", this.textProps), this.$createElement(Progress, null));
+  }
+};
+
+var Select = {
+  onCreate() {
+    const {
+      activeIndex = 0
+    } = this.props;
+    this.activeIndex = activeIndex;
+    this.optionSize = this.props.optionSize || {};
+    this.optionSize.width = this.optionSize.width || this.props?.style?.width;
+    this.optionSize.height = this.optionSize.height || 1;
+  },
+  onChange() {
+    this.props.onChange?.(this.props.options[this.activeIndex], this.activeIndex);
+  },
+  onConfirm() {
+    const option = this.props.options[this.activeIndex];
+    if (option) {
+      this.props.onConfirm?.(this.props.options[this.activeIndex], this.activeIndex);
+    }
+  },
+  onClick({
+    props
+  }) {
+    debugger;
+    this.activeIndex = props.index;
+    this.onConfirm();
+  },
+  onMouseMove({
+    props
+  }) {
+    this.activeIndex = props.index;
+    this.onChange();
+  },
+  render() {
+    const selects = this.props.options.map(({
+      text
+    }, y) => {
+      const select = this.$createElement("view", {
+        text: text,
+        position: {
+          x: 0,
+          y: y * 1.2
+        },
+        size: {
+          height: 1,
+          width: 3
+        },
+        border: {
+          width: 3,
+          height: 5
+        },
+        index: y
+        // bgColor={`rgba(244,244,31,.5)`}
+        ,
+        onClick: this.onClick
+      });
+      return select;
+    });
+    return this.$createElement("view", this.props, selects);
+  }
+};
+
+var Title = {
+  onCreate() {
+    this.textProps = {
+      position: {
+        x: this.$config.screen.width / 2,
+        y: 4
+      },
+      text: this.$config.title,
+      style: {
+        font: "128px 楷体"
+      },
+      bgColor: "red"
+    };
+    this.style = {
+      font: "24px 楷体"
+    };
+    this.position = {
+      x: this.$config.screen.width / 2,
+      y: 8
+    };
+    this.options = [{
+      text: "开始",
+      event: "startGame"
+    }, {
+      text: "继续",
+      event: "loadGame"
+    }];
+    {
+      this.$event.emit("loadGame");
+    }
+  },
+  onConfirm({
+    event
+  }) {
+    if (event) {
+      this.$event.emit(event);
+    }
+  },
+  render() {
+    return this.$createElement("view", null, this.$createElement("view", this.textProps), this.$createElement(Select, {
+      style: this.style,
+      position: this.position,
+      size: {
+        height: 5,
+        width: 3
+      },
+      align: "center",
+      options: this.options,
+      onConfirm: this.onConfirm
+    }));
+  }
+};
+
+function _extends() {
+  return _extends = Object.assign ? Object.assign.bind() : function (n) {
+    for (var e = 1; e < arguments.length; e++) {
+      var t = arguments[e];
+      for (var r in t) ({}).hasOwnProperty.call(t, r) && (n[r] = t[r]);
+    }
+    return n;
+  }, _extends.apply(null, arguments);
+}
+
+var ScrollText = {
+  onCreate() {
+    const {
+      text,
+      bgm
+    } = this.$state.map;
+    this.mapBgm = this.$sound.play("bgm", bgm);
+    this.textArr = text.split("\n");
+    const screenWidth = this.$config.screen.width;
+    const screenHeight = this.$config.screen.height;
+    this.scrollSpeed = 1 / 16;
+    this.scrollSpeed = 1;
+    this.lineHeight = 1.5;
+    const continueMessageFontSize = 64;
+    this.scrollText = {
+      position: {
+        x: 1,
+        y: 13
+      },
+      style: {
+        font: "24px 楷体",
+        textAlign: "left",
+        textBaseline: "top"
+      }
+    };
+    this.continueMessage = {
+      align: "center",
+      verticalAlign: "middle",
+      style: {
+        font: `${continueMessageFontSize}px 楷体`
+      },
+      // size: {
+      //   width: (continueMessageFontSize / 32) * 4,
+      //   height: continueMessageFontSize / 32,
+      // },
+      position: {
+        x: screenWidth / 2,
+        y: screenHeight / 2
+      },
+      bgColor: "red"
+      // border: { width: 3 }
+    };
+    this.max = this.textArr.length * this.lineHeight;
+    // this.onClick()
+  },
+  onDestroy() {
+    this.mapBgm.pause();
+  },
+  onClick() {
+    this.$event.emit('startGame');
+    // if (this.$state.map.events) {
+    //   this.$state.map.events.forEach((event) => {
+    //     const { type, data } = event;
+    //     this.$event.emit(type, data);
+    //   });
+    // }
+  },
+  renderContinue() {
+    return this.$createElement("view", _extends({}, this.continueMessage, {
+      onClick: this.onClick,
+      text: "\u70B9\u51FB\u7EE7\u7EED"
+    }));
+  },
+  renderScrollText() {
+    const {
+      lineHeight
+    } = this;
+    return this.$createElement("view", this.scrollText, this.textArr.map((text, index) => this.$createElement("view", {
+      position: {
+        y: index * lineHeight
+      },
+      text: text
+    })));
+  },
+  render() {
+    const scrollTextStyle = this.scrollText.position;
+    if (scrollTextStyle.y + this.max > 0) {
+      scrollTextStyle.y -= this.scrollSpeed;
+    } else {
+      this.ready = true;
+    }
+    return this.ready ? this.renderContinue() : this.renderScrollText();
+  }
+};
+
+var Movie = {
+  render() {}
+};
+
+var StatusBar = {
+  onCreate() {
+    this.wrapProps = {
+      position: {
+        x: 1,
+        y: 1
+      },
+      style: {
+        font: "24px 楷体"
+      }
+    };
+  },
+  onClick({
+    event,
+    data
+  }, e) {
+    if (event) {
+      this.$event.emit(event, data);
+    }
+  },
+  render() {
+    const {
+      wrapProps,
+      $state
+    } = this;
+    const {
+      save
+    } = $state;
+    const rowProperty = [{
+      text: save.hero.lv,
+      sposition: {
+        sy: 2
+      },
+      event: "message",
+      data: "属性"
+    }, {
+      text: save.hero.hp,
+      sposition: {
+        sy: 3
+      },
+      event: "message",
+      data: "属性"
+    }, {
+      text: save.hero.atk,
+      sposition: {
+        sy: 4
+      },
+      event: "message",
+      data: "属性"
+    }, {
+      text: save.hero.def,
+      sposition: {
+        sy: 5
+      },
+      event: "message",
+      data: "属性"
+    }, {
+      text: save.hero.exp,
+      sposition: {
+        sy: 6
+      },
+      event: "message",
+      data: "属性"
+    }, {
+      text: save.money,
+      sposition: {
+        sy: 7
+      },
+      event: "message",
+      data: "属性"
+    }, {
+      text: save.items.yellowKey,
+      sposition: {
+        sy: 8
+      },
+      event: "message",
+      data: "属性"
+    }, {
+      text: save.items.blueKey,
+      sposition: {
+        sy: 9
+      },
+      event: "message",
+      data: "属性"
+    }, {
+      text: save.items.redKey,
+      sposition: {
+        sy: 10
+      },
+      event: "message",
+      data: "属性"
+    }];
+    const size = {
+      width: 1,
+      height: 1
+    };
+    return this.$createElement("view", wrapProps, rowProperty.map(({
+      sposition,
+      text,
+      event,
+      data
+    }, index) => {
+      return this.$createElement("view", {
+        position: {
+          y: index * 1.2 + 0.2
+        },
+        size: {
+          width: 4
+        },
+        event: event,
+        data: data,
+        onClick: this.onClick
+      }, this.$createElement("view", {
+        image: "icons",
+        size: size,
+        sposition: sposition
+      }), this.$createElement("view", {
+        position: {
+          x: 1.5
+        },
+        size: {
+          height: 1,
+          width: 2.5
+        },
+        bgColor: "rgba(0,0,0,.5)",
+        text: text
+      }));
+    }));
+  }
+};
+
+var OperationBar = {
+  onCreate() {
+    this.wrapProps = {
+      position: {
+        x: 18,
+        y: 1
+      },
+      style: {
+        font: "24px 楷体"
+      },
+      onClick: function () {
+        console.log(this);
+      }
+    };
+  },
+  onClick({
+    event,
+    data,
+    props
+  }, e) {
+    console.log(arguments);
+    debugger;
+    console.log(props);
+    if (event) {
+      this.$event.emit(event, data);
+    }
+  },
+  render() {
+    const {
+      mapId
+    } = this.$state;
+    const map = this.$loader.$resource.maps[mapId];
+    const rowProperty = [{
+      text: this.$config.title,
+      sposition: {
+        sy: 0
+      },
+      event: "message",
+      data: "啦啦啦"
+    }, {
+      text: map.name,
+      sposition: {
+        sy: 1
+      },
+      event: "message",
+      data: "啦啦啦"
+    }, {
+      text: "怪物",
+      sposition: {
+        sy: 11
+      },
+      event: "toggleShowEnemyInfo"
+    }, {
+      text: "罗盘",
+      sposition: {
+        sy: 12
+      },
+      event: "toggleShowCompass"
+    }, {
+      text: "商店",
+      sposition: {
+        sy: 13
+      },
+      event: "toggleShowShopList"
+    }, {
+      text: "统计",
+      sposition: {
+        sy: 17
+      },
+      event: "toggleStaticList"
+    }, {
+      text: "读档",
+      sposition: {
+        sy: 15
+      },
+      event: "loadGame"
+    }, {
+      text: "存档",
+      sposition: {
+        sy: 14
+      },
+      event: "saveGame"
+    }, {
+      text: "设置",
+      sposition: {
+        sy: 16
+      },
+      event: "toggleShowConfig"
+    }];
+    const size = {
+      width: 1,
+      height: 1
+    };
+    return this.$createElement("view", this.wrapProps, rowProperty.map(({
+      sposition,
+      text,
+      event
+    }, index) => {
+      return this.$createElement("view", {
+        position: {
+          y: index * 1.2 + 0.2
+        },
+        size: {
+          width: 4
+        },
+        event: event,
+        onClick: this.onClick
+      }, this.$createElement("icon", {
+        image: "icons",
+        size: size,
+        sposition: sposition
+      }), this.$createElement("text", {
+        position: {
+          x: 1.5
+        },
+        size: {
+          height: 1,
+          width: 2.5
+        }
+        // text={text}
+        ,
+        bgColor: "rgba(0,0,0,.5)"
+      }, text));
+    }));
+  }
+};
+
+var BlueWall = {
+  render() {
+    return this.$createElement("view", null, this.$createElement("view", {
+      size: {
+        width: this.$config.screen.width,
+        height: 1
+      },
+      bgImage: "Background/blueWall.png"
+    }), this.$createElement("view", {
+      position: {
+        y: this.$config.screen.height - 1
+      },
+      size: {
+        width: this.$config.screen.width,
+        height: 1
+      },
+      bgImage: "Background/blueWall.png"
+    }), this.$createElement("view", {
+      position: {
+        y: 1
+      },
+      size: {
+        width: 1,
+        height: 13
+      },
+      bgImage: "Background/blueWall.png"
+    }), this.$createElement("view", {
+      position: {
+        x: this.$config.screen.width - 1,
+        y: 1
+      },
+      size: {
+        width: 1,
+        height: 13
+      },
+      bgImage: "Background/blueWall.png"
+    }));
+  }
+};
+
+function transform(value, $loader) {
+  const mapInfo = $loader.getResource("mapping")[value];
+  const {
+    type,
+    name
+  } = mapInfo;
+  const spritesInfo = $loader.getResource("sprites")[type][name];
+  const typeToMaxTick = {
+    animates: 4,
+    terrains: 1,
+    items: 1,
+    npcs: 2,
+    enemy: 2
+  };
+  const maxTick = typeToMaxTick[type];
+  const data = {
+    image: type,
+    sy: spritesInfo.sy,
+    type,
+    name,
+    maxInterval: 10,
+    maxTick
+  };
+  return data;
+}
+var EventBlock = {
+  name: "EventBlock",
+  onCreate() {
+    this.value = this.props.value;
+    if (this.value) {
+      this.data = transform(this.props.value, this.$loader);
+      this.event = this.props.event;
+    }
+  },
+  runEvent(i = 0) {
+    const e = this.event[i];
+    if (!e) {
+      return;
+    }
+    const {
+      data,
+      type,
+      next,
+      condition,
+      yes,
+      no
+    } = e;
+    if (type === "if") {
+      if (this.$event.emit("checkSaveByStr", condition)) {
+        this.event = yes;
+        this.runEvent();
+      } else {
+        if (Array.isArray(no)) {
+          this.event = no;
+          this.runEvent();
+        } else {
+          this.runEvent(i + 1);
+        }
+      }
+    } else if (type === "removeSelf") {
+      this.$event.emit("removeMapEventByKey", this.props.id, () => this.runEvent(i + 1));
+    } else {
+      this.$event.emit(type, data, () => this.runEvent(i + 1));
+    }
+  },
+  onZhuangji() {
+    const {
+      type,
+      enemy,
+      name
+    } = this.data;
+    if (this.props.event) {
+      this.event = this.props.event;
+      this.runEvent();
+      return;
+    }
+    if (type === "enemys") {
+      this.event = [{
+        type: "battle",
+        data: enemy
+      }, {
+        type: "removeMapEventByKey",
+        data: this.props.id
+      }];
+      this.runEvent();
+    } else if (type === "items") {
+      const item = this.$state.items[name];
+      const {
+        type,
+        property
+      } = item;
+      if (type === "normal" || type === "special") {
+        this.event = [{
+          type: "message",
+          data: `获得${item.name}`
+        }, {
+          type: "getItem",
+          data: name
+        }, {
+          type: "removeMapEventByKey",
+          data: this.props.id
+        }];
+        this.runEvent();
+      } else if (type === "update") {
+        this.event = [{
+          type: "setSaveByStr",
+          data: property
+        }, {
+          type: "removeMapEventByKey",
+          data: this.props.id
+        }];
+        // "propertyNames": {
+        //   "hero": "勇士",
+        //   "lv": "等级",
+        //   "money": "金币",
+        //   "hp": "生命",
+        //   "atk": "攻击",
+        //   "def": "防御",
+        //   "exp": "经验"
+        // }
+        // const propertyNames = this.$state.config.propertyNames
+        // const [name, property] = item.property;
+        // let msg = `获得${item.name}`;
+        // property.forEach((property) => {
+        //   const [key, value] = property;
+        //   let propertyName = key;
+        //   if (name === "hero") {
+        //     propertyName = propertyNames[key];
+        //   } else if (name === "items") {
+        //     propertyName = this.$state.items[key].name;
+        //   } else if (key === "money") {
+        //     propertyName = "金币";
+        //   }
+        //   msg += ` ${propertyName}${value > 0 ? "+" : "-"}${value}`;
+        //   this.$event.emit('message', msg);
+        // });
+        this.runEvent();
+        this.$sound.play("se", "item.mp3");
+      }
+      return true;
+    } else if (type === "terrains") {
+      const terrains = ["yellowDoor", "redDoor", "blueDoor"];
+      if (terrains.includes(name)) {
+        const key = name.slice(0, -4) + "Key";
+        if (this.$state.save.items[key]) {
+          this.$state.save.items[key]--;
+          this.$event.emit("removeMapEventByKey", this.props.id);
+          this.$sound.play("se", "door.mp3");
+          return true;
+        }
+        const i18n = ["黄色钥匙", "红色钥匙", "蓝色钥匙"];
+        this.$event.emit("message", `你没有${i18n[terrains.indexOf(name)]}`);
+      }
+    }
+  },
+  onClick() {
+    this.data;
+    this.props?.onClick?.(this);
+    return true;
+  },
+  render() {
+    if (!this.value) {
+      return null;
+    }
+    const {
+      x,
+      y
+    } = this.props;
+    const size = {
+      height: 1,
+      width: 1
+    };
+    return this.$createElement("view", {
+      position: {
+        x,
+        y
+      },
+      style: {
+        width: 1,
+        height: 1,
+        x,
+        y
+      },
+      onClick: this.onClick
+    }, this.$createElement("view", {
+      size: size,
+      image: this.data.image,
+      sposition: {
+        sy: this.data.sy
+      }
+    }), this.enemy);
+  }
+};
+
+const findPath = (start, dist, mapJSON) => {
+  const {
+    map,
+    height,
+    width
+  } = mapJSON;
+  const arrivedMap = new Map();
+  const path = [];
+  if (start.x === dist.x && start.y === dist.y) {
+    return [];
+  }
+  function checkStep(step) {
+    const {
+      x,
+      y
+    } = step;
+    if (x === dist.x && y === dist.y) {
+      while (step.start) {
+        path.push(step);
+        step = step.start;
+      }
+      return false;
+    }
+    if (x < 0 || y < 0 || x >= width || y >= height || map[y][x] || arrivedMap.has([x, y] + '') || x === start.x && y === start.y) {
+      return false;
+    }
+    arrivedMap.set([x, y] + '', 1);
+    return true;
+  }
+  function getNextSteps(start) {
+    const {
+      x,
+      y
+    } = start;
+    const arr = [{
+      x: x - 1,
+      y,
+      sy: 1,
+      rad: Math.PI,
+      dir: 'left'
+    }, {
+      x: x + 1,
+      y,
+      sy: 2,
+      rad: 0,
+      dir: 'right'
+    }, {
+      x,
+      y: y + 1,
+      sy: 0,
+      rad: Math.PI * 0.5,
+      dir: 'bottom'
+    }, {
+      x,
+      y: y - 1,
+      sy: 3,
+      rad: Math.PI * 1.5,
+      dir: 'top'
+    }].map(v => {
+      v.start = start;
+      return v;
+    }).filter(checkStep);
+    return arr;
+  }
+  const find = (starts, depth) => {
+    if (depth === 0) {
+      return;
+    }
+    if (starts.length === 0) {
+      return;
+    }
+    const next = [];
+    for (const start of starts) {
+      const t = getNextSteps(start);
+      if (path.length) {
+        return;
+      }
+      next.push(...t);
+    }
+    find(next, depth - 1);
+    return next;
+  };
+  find([start], Infinity);
+  return path.map(v => {
+    delete v.start;
+    return v;
+  });
+};
+
+var Hero = {
+  onCreate() {
+    this.moving = false;
+    this.$event.on("setPath", ($state, data) => {
+      this.setPath(data);
+    });
+  },
+  setPath({
+    dist,
+    map
+  }) {
+    this.map = map;
+    this.dist = dist;
+    this.needFind = true;
+  },
+  runSteps() {
+    if (this.current) {
+      this.runOneStep();
+      return;
+    }
+    const map = this.props.map;
+    if (this.needFind) {
+      const {
+        x,
+        y
+      } = this.dist;
+      this.path = findPath(this.$state.save.position, {
+        x,
+        y
+      }, this.map);
+      this.needFind = false;
+    }
+    if (this.path && this.path.length) {
+      const path = this.path.pop();
+      const {
+        x,
+        y,
+        sy
+      } = path;
+      if (map[y][x]) {
+        // this.props.terrains[y][x].$context.onZhuangji(this);
+        this.$state.save.position.sy = sy;
+      } else {
+        this.current = path;
+        this.loop = this.createLoop(1 / 4, 1 + 1 / 4, 1, 1 / 4);
+        this.runOneStep();
+        // this.$state.save.position.x = x;
+        // this.$state.save.position.y = y;
+        this.$state.save.position.sy = sy;
+      }
+    }
+  },
+  runOneStep() {
+    // const a = this.loop();
+    // this.$state.save.position.x += (1 / 4) * Math.cos(this.current.rad);
+    // this.$state.save.position.y += (1 / 4) * Math.sin(this.current.rad);
+    // if (a === 1) {
+    //   this.current = null;
+    // }
+    // if (this.isWalking) {
+    //   if (this.count === 20) {
+    //     this.count = 0;
+    //     this.step++;
+    //     this.$state.save.position.x += 1 / 8;
+    //     console.log(this.$state.save.position);
+    //     if (this.step === this.stepMax) {
+    //       this.isWalking = false;
+    //     }
+    //   } else {
+    //     this.count++;
+    //   }
+    // }
+  },
+  onKeyDown(e) {
+    console.log(e);
+    // e.st
+  },
+  onClick(e) {
+    e.stopPropagation();
+    this.step = 1;
+    this.stepMax = 8;
+    this.count = 0;
+    this.isWalking = true;
+  },
+  render() {
+    this.runOneStep();
+    return this.$createElement("view", {
+      image: "Characters/hero.png",
+      position: this.$state.save.position,
+      size: {
+        width: 1,
+        height: 1
+      }
+    });
+  }
+};
+
+var Floor = {
+  name: "Floor",
+  onCreate() {
+    this.position = {
+      x: 5,
+      y: 0
+    };
+    this.mapContainerProps = {
+      position: this.position,
+      size: {
+        width: 13,
+        height: 13
+      }
+    };
+    const {
+      mapId
+    } = this.$state;
+    this.mapJSON = this.$loader.getResource("maps")[mapId];
+    this.mapsDestroyTerrains = this.$state.save.mapsDestroyTerrains;
+    this.mapsDestroyEvents = this.$state.save.mapsDestroyEvents;
+    console.log(this.mapJSON);
+    const {
+      bgm
+    } = this.mapJSON;
+    if (bgm) {
+      this.mapBgm = this.$sound.play("bgm", bgm);
+    }
+    this.mapTerrainsData = this.getMapTerrainsDataX();
+    this.mapEventsData = this.getMapEventsDataX();
+  },
+  onDestroy() {
+    if (this.mapBgm) {
+      this.mapBgm.pause();
+    }
+  },
+  getKey(mapId, x, y) {
+    return String([mapId, x, y]);
+  },
+  destoryTerrains({
+    props
+  }) {
+    const {
+      position
+    } = props;
+    const {
+      mapId
+    } = this.$state;
+    const {
+      x,
+      y
+    } = position;
+    const key = this.getKey(mapId, x, y);
+    this.mapsDestroyTerrains[key] = true;
+    this.mapTerrainsData[y][x] = null;
+  },
+  getMapTerrainsDataX() {
+    const {
+      mapId
+    } = this.$state;
+    return this.mapJSON.mapTerrains.map((row, y) => {
+      return row.map((mapIndexValue, x) => {
+        // 地图上就是空
+        if (mapIndexValue === 0) {
+          return null;
+        }
+        //
+        const key = this.getKey(mapId, x, y);
+        if (this.mapsDestroyTerrains[key]) {
+          return null;
+        }
+        return mapIndexValue;
+      });
+    });
+  },
+  getMapEventsDataX() {
+    return this.mapJSON.mapEvents.slice();
+  },
+  onEventClick(block) {
+    const {
+      x,
+      y
+    } = block.props;
+    const {
+      height,
+      width
+    } = this.$state.map;
+    const {
+      map
+    } = this;
+    this.$event.emit("setPath", {
+      map: {
+        height,
+        width,
+        map
+      },
+      dist: {
+        x,
+        y
+      }
+    });
+  },
+  renderMapTerrains() {
+    return this.mapTerrainsData.map(row => row.map(props => props ? this.$createElement("view", props) : null));
+  },
+  onClickx(e) {
+    const gameX = e.gameX;
+    const gameY = e.gameY;
+    this.$state.save.position.x = gameX - this.position.x;
+    this.$state.save.position.y = gameY - this.position.y;
+  },
+  onkeydown(e) {
+    console.log(e);
+  },
+  render() {
+    // 1 障碍物
+    // 2 敌人
+    // 3 道具
+    // 4 事件
+    return this.$createElement("view", _extends({}, this.mapContainerProps, {
+      onClick: this.onClickx
+    }), this.mapTerrainsData.map((row, y) => {
+      return row.map((value, x) => {
+        return value ? this.$createElement(EventBlock, {
+          value: value,
+          x: x,
+          y: y
+        }) : null;
+      });
+    }), this.mapEventsData.map(item => {
+      return this.$createElement(EventBlock, _extends({}, item, {
+        onClick: console.log
+      }));
+    }), this.$createElement(Hero, null));
+  }
+};
+
+var Window = {
+  name: "window",
+  onCreate() {
+    this.wrapProps = {
+      bgImage: "Background/ground.png",
+      size: {
+        width: this.$config.screen.width,
+        height: this.$config.screen.height
+      }
+    };
+  },
+  render() {
+    return this.$createElement("view", this.wrapProps, this.$createElement(BlueWall, null), this.$createElement(StatusBar, null), this.$createElement(OperationBar, null), this.$createElement(Floor, null));
+  }
+};
+
+var Modal = {
+  onCreate() {
+    const {
+      width,
+      height
+    } = this.$config.screen;
+    this.wrapProps = {
+      size: {
+        width,
+        height
+      },
+      bgColor: "rgba(0,0,0,0.4)",
+      onClick() {
+        this.props.onClick?.();
+      }
+    };
+    this.closeButtonProps = {
+      text: "X",
+      size: {
+        height: 1,
+        width: 1
+      },
+      position: {
+        x: 1,
+        y: 1
+      }
+    };
+  },
+  render() {
+    if (this.props.show) {
+      return this.$createElement("view", this.wrapProps, this.$createElement("view", this.closeButtonProps), this.children);
+    }
+  }
+};
+
+var Column = {
+  render() {
+    let y = 0;
+    const {
+      render = [],
+      ...others
+    } = this.props;
+    return this.$createElement("view", others, render.map(child => {
+      if (!child) {
+        return null;
+      }
+      const {
+        height = 1
+      } = {};
+      const rowEle = this.$createElement("view", {
+        position: {
+          y
+        }
+      }, child);
+      y += height;
+      return rowEle;
+    }));
+  }
+};
+
+const toggleShowEnemyInfo = "toggleShowEnemyInfo";
+const toggleShowCompass = "toggleShowCompass";
+const toggleShowShopList = "toggleShowShopList";
+const toggleStaticList = "toggleStaticList";
+const toggleShowConfig = "toggleShowConfig";
+var motaEvent = {
+  [toggleShowEnemyInfo](data, {
+    $state
+  }) {
+    $state.showEnemyInfo = !$state.showEnemyInfo;
+  },
+  [toggleShowCompass](data, {
+    $state
+  }) {
+    $state.showCompass = !$state.showCompass;
+  },
+  [toggleStaticList](data, {
+    $state
+  }) {
+    $state.showStatistics = !$state.showStatistics;
+  },
+  [toggleShowConfig](data, {
+    $state
+  }) {
+    $state.showConfig = !$state.showConfig;
+  },
+  [toggleShowShopList](data, {
+    $state
+  }) {
+    $state.showShopList = !$state.showShopList;
+  }
+};
+
+function setStorage(key, value) {
+  return localStorage.setItem(key, JSON.stringify(value));
+}
+function getStorage(key) {
+  try {
+    return JSON.parse(localStorage.getItem(key));
+  } catch (e) {
+    return null;
+  }
+}
+
+function saveGame$1(save) {
+  return setStorage('game', save);
+}
+function loadGame$1() {
+  return getStorage('game');
+}
+
+function clone(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+const startGame = "startGame";
+const endGame = "endGame";
+const loadGame = "loadGame";
+const saveGame = "saveGame";
+const gotoMap = "gotoMap";
+const gotoTitle = "gotoTitle";
+const openShop = "openShop";
+const closeShop = "closeShop";
+var commonEvent = {
+  [startGame](data, {
+    $state,
+    $config
+  }) {
+    $state.save = clone($config.save);
+    this.emit("gotoMap", $state.save.mapId);
+  },
+  [endGame](data, {
+    $state,
+    $config
+  }) {
+    window.close();
+  },
+  [loadGame](data, {
+    $state,
+    $config
+  }) {
+    $state.save = Object.assign(clone($config.save), loadGame$1());
+    this.emit("gotoMap", $state.save.mapId);
+    this.emit("message", "读档成功");
+  },
+  [saveGame](data, {
+    $state
+  }) {
+    saveGame$1($state.save);
+    this.emit("message", "存档成功");
+  },
+  [gotoMap](mapId, {
+    $state,
+    $loader
+  }) {
+    $state.mapId = null;
+    return $loader.loadMap(mapId).then(map => {
+      const timer = setTimeout(() => {
+        $state.mapId = mapId;
+        clearTimeout(timer);
+      });
+    });
+  },
+  [gotoTitle](data, {
+    $state
+  }) {
+    $state.mapId = null;
+  },
+  [openShop](shopId, {
+    $state,
+    $loader
+  }) {
+    return $loader.loadShop(shopId).then(map => {
+      $state.shopId = shopId;
+    });
+  },
+  [closeShop](shopId, {
+    $state,
+    $loader
+  }) {
+    $state.shopId = null;
+  }
+};
+
+const thinWhiteBorder = {
+  width: 1,
+  color: "white"
+};
+const mediumWhiteBorder = {
+  width: 2,
+  color: "white"
+};
+
+const font25 = "25px 楷体";
+
+var ShopList = {
+  onClick({
+    text
+  }) {
+    this.$event.emit(toggleShowShopList);
+    this.$event.emit(openShop, text);
+  },
+  render() {
+    return this.$createElement("view", {
+      position: {
+        x: this.$config.screen.width / 2,
+        y: this.$config.screen.height / 2
+      },
+      size: {
+        width: 9,
+        height: 8
+      },
+      align: "center",
+      verticalAlign: "middle",
+      bgColor: "black",
+      border: mediumWhiteBorder
+    }, this.$createElement("view", {
+      text: "\u9009\u62E9\u5546\u5E97",
+      position: {
+        x: 4.5,
+        y: 0.8
+      },
+      style: {
+        font: font25
+      }
+    }), this.$createElement(Column, {
+      position: {
+        x: 1,
+        y: 1.5
+      },
+      render: this.$state.save.shops.map(shopId => {
+        // const shop = this.$config.shopList[shopId];
+        return this.$createElement("view", {
+          text: shopId,
+          size: {
+            height: 0.7,
+            width: 7
+          },
+          bgColor: "rgba(0,0,0,.5)",
+          border: thinWhiteBorder
+          // shop={shop}
+          ,
+          onClick: this.onClick
+        });
+      })
+    }));
+  }
+};
+
+var Grid = {
+  render() {
+    const {
+      render,
+      columns = 3,
+      columnWidth = 3,
+      ...others
+    } = this.props;
+    return this.$createElement("view", this.props, render.map((el, index) => {
+      const rowIndex = index % columns;
+      const columnIndex = index / columns | 0;
+      return this.$createElement("view", {
+        position: {
+          x: rowIndex * columnWidth,
+          y: columnIndex
+        }
+      }, el);
+    }));
+  }
+};
+
+const width$3 = 10;
+const height$3 = 11;
+var Compass = {
+  onClick({
+    text
+  }) {
+    this.$event.emit("toggleShowCompass");
+    this.$event.emit("gotoMap", {
+      map: text,
+      x: 6,
+      y: 11,
+      sx: 0,
+      sy: 0
+    });
+  },
+  render() {
+    return this.$createElement("view", {
+      align: "center",
+      verticalAlign: "middle",
+      position: {
+        x: this.$config.screen.width / 2,
+        y: this.$config.screen.height / 2
+      },
+      size: {
+        width: width$3,
+        height: height$3
+      },
+      bgColor: "black",
+      border: {
+        width: 2,
+        color: "white"
+      }
+    }, this.$createElement("view", {
+      text: "\u9009\u62E9\u697C\u5C42",
+      position: {
+        x: width$3 / 2,
+        y: 0.8
+      },
+      style: {
+        font: font25
+      }
+    }), this.$createElement(Grid, {
+      align: "center",
+      position: {
+        x: width$3 / 2,
+        y: 1.5
+      },
+      size: {
+        width: width$3 - 1,
+        height: height$3
+      },
+      columns: 3,
+      columnWidth: 3,
+      render: this.$state.save.floors.map(floor => {
+        return this.$createElement("view", {
+          text: floor,
+          position: {
+            x: 0.2
+          },
+          size: {
+            height: 0.9,
+            width: 2.6
+          },
+          border: {
+            width: 1,
+            color: "white"
+          },
+          onClick: this.onClick
+        });
+      })
+    }));
+  }
+};
+
+const width$2 = 8;
+const height$2 = 9;
+var Shop = {
+  onCreate() {
+    const {
+      shopId
+    } = this.$state;
+    this.shopJSON = this.$loader.$resource.shops[shopId];
+    if (!this.$state.save.shops.includes(shopId)) {
+      this.$state.save.shops.push(shopId);
+    }
+    this.textArr = this.shopJSON.text.split(/\n/);
+  },
+  onConfirm(option, index) {
+    const {
+      need,
+      effect
+    } = option;
+    if (need) {
+      if (this.$event.emit("checkSaveByStr", need)) {
+        this.$event.emit("setSaveByStr", need);
+        this.$event.emit("setSaveByStr", effect);
+      } else {
+        this.$event.emit("message", "不行");
+      }
+    } else {
+      this.$state.shopId = null;
+    }
+  },
+  renderText() {
+    return this.textArr.map((text, index) => this.$createElement("view", {
+      position: {
+        y: index / 2
+      },
+      text: text
+    }));
+  },
+  render() {
+    return this.$createElement("view", {
+      position: {
+        x: this.$config.screen.width / 2,
+        y: this.$config.screen.height / 2
+      },
+      size: {
+        width: width$2,
+        height: height$2
+      },
+      align: "center",
+      verticalAlign: "middle",
+      bgColor: "black",
+      border: mediumWhiteBorder
+    }, this.$createElement("view", {
+      text: this.shopJSON.title,
+      position: {
+        x: width$2 / 2,
+        y: 0.8
+      },
+      style: {
+        font: font25
+      }
+    }), this.$createElement("view", {
+      position: {
+        x: width$2 / 2,
+        y: 2
+      }
+    }, this.renderText()), this.$createElement(Select, {
+      position: {
+        x: width$2 / 2,
+        y: 5
+      },
+      options: this.shopJSON.choices,
+      onConfirm: this.onConfirm
+    }));
+  }
+};
+
+var Battle = {
+  onCreate() {
+    this.enemy = JSON.parse(JSON.stringify(this.$state.enemy));
+    this.callback = callback;
+    this.turn = false;
+    this.tick = 0;
+    this.battleMsg = null;
+    this.styles = {
+      battle: {
+        x: 1,
+        y: 1,
+        width: 16,
+        height: 11,
+        fontSize: 20,
+        borderWidth: 3,
+        borderColor: '#deb887',
+        swidth: 640 / 32,
+        sheight: 320 / 32
+      },
+      enemy: {
+        x: 1,
+        y: 1
+      },
+      hero: {
+        x: 10,
+        y: 1
+      },
+      heroImageStyle: {
+        x: 1,
+        y: 4.5,
+        swidth: 1,
+        sheight: 1,
+        width: 2,
+        height: 2,
+        sy: 0
+      },
+      enemyImageStyle: {
+        x: 1,
+        y: 4.5,
+        swidth: 1,
+        sheight: 1,
+        width: 2,
+        height: 2
+      }
+    };
+    this.loop = this.createLoop(1.5, 2, 2, 1 / 32, true);
+    this.proprety = [{
+      text: '名称',
+      key: 'name'
+    }, {
+      text: '生命',
+      key: 'hp'
+    }, {
+      text: '攻击',
+      key: 'atk'
+    }, {
+      text: '防御',
+      key: 'def'
+    }];
+    // this.$event.on("battle", ($state, enemy, callback) => {
+    //   this.enemy = JSON.parse(JSON.stringify(enemy));
+    //   this.callback = callback;
+    //   this.turn = false;
+    //   this.tick = 0;
+    //   this.battleMsg = null;
+    // });
+
+    // this.$event.on("enemy", ($state, id, callback) => {});
+  },
+  onClick() {
+    if (this.battleMsg) {
+      this.enemy = null;
+      this.callback && this.callback();
+    }
+    return true;
+  },
+  calc() {
+    const enemy = this.enemy;
+    const save = this.$state.save;
+    const hero = save.hero;
+    const tick = 3;
+    if (enemy.hp > 0) {
+      this.tick++;
+      if (this.tick === tick) {
+        // isDev || this.$sound.play('se', 'attack.mp3')
+
+        if (this.turn) {
+          const atk = enemy.atk - hero.def;
+          if (atk > 0) {
+            hero.hp -= atk;
+          }
+        } else {
+          const atk = hero.atk - enemy.def;
+          if (atk > 0) {
+            enemy.hp -= atk;
+          }
+          if (enemy.hp <= 0) {
+            enemy.hp = 0;
+            const {
+              exp,
+              money
+            } = enemy;
+            hero.exp += exp;
+            save.money += money;
+            this.battleMsg = `战斗胜利，获得${money}金币，${exp}经验`;
+          }
+        }
+        this.turn = !this.turn;
+        this.tick = 0;
+      }
+    }
+  },
+  render() {
+    this.calc();
+    const enemy = this.enemy;
+    const hero = this.$state.save.hero;
+    ({
+      x: 1,
+      y: 4.5,
+      swidth: 1,
+      sheight: 1,
+      width: 2,
+      height: 2,
+      sy: enemy.sy * 1
+    });
+    const size64 = 64;
+    const vsStyle = {
+      x: 5 + 1.5,
+      y: 2,
+      height: size64,
+      width: size64
+    };
+    const y = this.loop();
+    const msgStyle = {
+      fontSize: 24,
+      height: 1,
+      y: 8,
+      width: 15,
+      textAlign: 'center'
+    };
+    const {
+      styles
+    } = this;
+    return this.$createElement("view", {
+      image: "Battlebacks/mota.jpg",
+      style: this.styles.battle,
+      onClick: this.onClick
+    }, this.battleMsg && this.$createElement("view", {
+      style: msgStyle
+    }, this.battleMsg, this.$createElement("view", {
+      style: {
+        x: 8,
+        y,
+        height: 1
+      }
+    }, "\u2193")), this.$createElement("view", {
+      style: this.styles.enemy
+    }, this.$createElement("view", {
+      image: "enemys",
+      style: styles.enemyImageStyle
+    }), this.proprety.map((item, index) => {
+      return this.$createElement("view", {
+        style: {
+          x: 0 * 1,
+          y: index * 1
+        }
+      }, this.$createElement("view", {
+        style: {
+          width: 4,
+          textAlign: 'left',
+          height: 1
+        }
+      }, item.text), this.$createElement("view", {
+        style: {
+          width: 4,
+          textAlign: 'right',
+          height: 1
+        }
+      }, enemy[item.key]));
+    })), this.$createElement("view", {
+      style: vsStyle
+    }, "VS"), this.$createElement("view", {
+      style: this.styles.hero
+    }, this.$createElement("view", {
+      image: "Characters/hero.png",
+      style: styles.heroImageStyle
+    }), this.proprety.map((item, index) => {
+      return this.$createElement("view", {
+        style: {
+          x: 0 * 1,
+          y: index * 1
+        }
+      }, this.$createElement("view", {
+        style: {
+          width: 4,
+          textAlign: 'left',
+          height: 1
+        }
+      }, hero[item.key]), this.$createElement("view", {
+        style: {
+          width: 4,
+          textAlign: 'right',
+          height: 1
+        }
+      }, item.text));
+    })));
+  }
+};
+
+var Table = {
+  render() {
+    const {
+      dataSource,
+      columns,
+      dataExtra
+    } = this.props;
+    let y = 1;
+    return this.$createElement("view", this.props, dataSource.map((rowData, rowIndex) => {
+      let x = 0;
+      return columns.map((column, columnIndex) => {
+        const {
+          title,
+          dataIndex,
+          width = 1,
+          height = 1,
+          render
+        } = column;
+        return this.$createElement("view", {
+          position: {
+            x: x,
+            y: rowIndex
+          }
+          // size={{ width, height }}
+          ,
+          right: x = x + width,
+          bottom: y = y + height
+        }, render ? render.call(this, {
+          rowData,
+          rowIndex,
+          columnIndex,
+          column,
+          // data: rowData[dataIndex],
+          dataExtra
+        }) : this.$createElement("view", {
+          text: rowData[dataIndex]
+        }));
+      });
+    }));
+  }
+};
+
+const columns = [{
+  title: null,
+  width: 1,
+  height: 1.2,
+  render({
+    rowIndex
+  }) {
+    return this.$createElement("view", {
+      image: "enemys"
+      // position={{ x, y }}
+      ,
+      sposition: {
+        sx: 0,
+        sy: rowIndex
+      },
+      size: {
+        width: 1,
+        height: 1
+      }
+      // bgColor={"yellow"}
+      // border={{ width: 3 }}
+    });
+  }
+}, {
+  title: "名字",
+  width: 2.5,
+  height: 1,
+  dataIndex: "name",
+  render({
+    rowData,
+    column
+  }) {
+    return this.$createElement("view", {
+      text: rowData[column.dataIndex],
+      size: {
+        width: column.width,
+        height: column.height
+      }
+      // bgColor={"red"}
+    });
+  }
+}, {
+  title: "生命",
+  width: 1.5,
+  height: 1,
+  dataIndex: "hp",
+  render({
+    rowData,
+    column
+  }) {
+    return this.$createElement("view", {
+      text: rowData[column.dataIndex],
+      size: {
+        width: column.width,
+        height: column.height
+      }
+      // bgColor={"#ccc"}
+    });
+  }
+}, {
+  title: "攻击",
+  width: 2,
+  height: 1,
+  dataIndex: "atk",
+  render({
+    rowData,
+    column
+  }) {
+    return this.$createElement("view", {
+      text: rowData[column.dataIndex],
+      size: {
+        width: column.width,
+        height: column.height
+      }
+      // bgColor={"#abc"}
+    });
+  }
+}, {
+  title: "防御",
+  width: 2,
+  height: 1,
+  dataIndex: "def",
+  render({
+    rowData,
+    column
+  }) {
+    return this.$createElement("view", {
+      text: rowData[column.dataIndex],
+      size: {
+        width: column.width,
+        height: column.height
+      }
+      // bgColor={"#eee"}
+    });
+  }
+}, {
+  title: "损失",
+  width: 2,
+  height: 0.7,
+  dataIndex: "battleResult",
+  render({
+    rowData,
+    column
+  }) {
+    return this.$createElement("view", {
+      text: rowData[column.dataIndex],
+      size: {
+        width: column.width,
+        height: column.height
+      }
+    });
+  }
+}];
+var EnemyInfo = {
+  onCreate() {
+    this.dataSource = Object.values(this.$loader.$resource.sprites.enemys).slice(0, 5);
+  },
+  onClick() {
+    this.$event.emit(toggleShowEnemyInfo);
+  },
+  render() {
+    const {
+      dataSource
+    } = this;
+    return this.$createElement("view", {
+      position: {
+        x: this.$config.screen.width / 2,
+        y: this.$config.screen.height / 2
+      },
+      size: {
+        width: 9,
+        height: 11
+      },
+      align: "center",
+      verticalAlign: "middle",
+      bgColor: "black",
+      border: {
+        width: 2,
+        color: "white"
+      },
+      onClick: this.onClick
+    }, this.$createElement(Table, {
+      dataSource: dataSource,
+      columns: columns
+    }));
+  }
+};
+
+const width$1 = 10;
+const height$1 = 11;
+var Config = {
+  onClick({
+    text
+  }) {
+    this.$event.emit("toggleShowCompass");
+    this.$event.emit("gotoMap", {
+      map: text,
+      x: 6,
+      y: 11,
+      sx: 0,
+      sy: 0
+    });
+  },
+  render() {
+    return this.$createElement("view", {
+      align: "center",
+      verticalAlign: "middle",
+      position: {
+        x: this.$config.screen.width / 2,
+        y: this.$config.screen.height / 2
+      },
+      size: {
+        width: width$1,
+        height: height$1
+      },
+      bgColor: "black",
+      border: {
+        width: 2,
+        color: "white"
+      }
+    }, this.$createElement("view", {
+      text: "\u9009\u62E9\u697C\u5C42",
+      position: {
+        x: width$1 / 2,
+        y: 0.8
+      },
+      style: {
+        font: font25
+      }
+    }), this.$createElement(Grid, {
+      align: "center",
+      position: {
+        x: width$1 / 2,
+        y: 1.5
+      },
+      size: {
+        width: width$1 - 1,
+        height: height$1
+      },
+      columns: 3,
+      columnWidth: 3,
+      render: this.$state.save.floors.map(floor => {
+        return this.$createElement("view", {
+          text: floor,
+          position: {
+            x: 0.2
+          },
+          size: {
+            height: 0.9,
+            width: 2.6
+          },
+          border: {
+            width: 1,
+            color: "white"
+          },
+          onClick: this.onClick
+        });
+      })
+    }));
+  }
+};
+
+const width = 10;
+const height = 11;
+var Statistics = {
+  onClick({
+    text
+  }) {
+    this.$event.emit("toggleShowCompass");
+    this.$event.emit("gotoMap", {
+      map: text,
+      x: 6,
+      y: 11,
+      sx: 0,
+      sy: 0
+    });
+  },
+  render() {
+    return this.$createElement("view", {
+      align: "center",
+      verticalAlign: "middle",
+      position: {
+        x: this.$config.screen.width / 2,
+        y: this.$config.screen.height / 2
+      },
+      size: {
+        width,
+        height
+      },
+      bgColor: "black",
+      border: {
+        width: 2,
+        color: "white"
+      }
+    }, this.$createElement("view", {
+      text: "\u9009\u62E9\u697C\u5C42",
+      position: {
+        x: width / 2,
+        y: 0.8
+      },
+      style: {
+        font: font25
+      }
+    }), this.$createElement(Grid, {
+      align: "center",
+      position: {
+        x: width / 2,
+        y: 1.5
+      },
+      size: {
+        width: width - 1,
+        height
+      },
+      columns: 3,
+      columnWidth: 3,
+      render: this.$state.save.floors.map(floor => {
+        return this.$createElement("view", {
+          text: floor,
+          position: {
+            x: 0.2
+          },
+          size: {
+            height: 0.9,
+            width: 2.6
+          },
+          border: {
+            width: 1,
+            color: "white"
+          },
+          onClick: this.onClick
+        });
+      })
+    }));
+  }
+};
+
+const playSound = "playSound";
+var soundEvent = {
+  [playSound](data, {
+    $state,
+    $sound,
+    $loader
+  }) {
+    return $sound.play(data);
+  }
+};
+
+var index = {
+  onCreate() {
+    this.$event.registry(commonEvent, motaEvent, soundEvent);
+  },
+  renderWindow() {
+    const {
+      $state
+    } = this;
+    const {
+      mapId
+    } = $state;
+    const map = this.$loader.$resource.maps[mapId];
+    // const map = null;
+    if (map) {
+      const {
+        text,
+        movie
+      } = map;
+      if (text) {
+        return this.$createElement(ScrollText, null);
+      } else if (movie) {
+        return this.$createElement(Movie, null);
+      } else {
+        return this.$createElement(Window, null);
+      }
+    } else {
+      return this.$createElement(Title, null);
+    }
+  },
+  renderModal() {
+    const {
+      $state
+    } = this;
+    const {
+      shopId,
+      showShopList,
+      showEnemyInfo,
+      showCompass,
+      showBattle,
+      showConfig,
+      showStatistics
+    } = $state || {};
+    return this.$createElement("view", null, this.$createElement(Modal, {
+      show: showEnemyInfo,
+      onClose: () => $state.showEnemyInfo = false
+    }, this.$createElement(EnemyInfo, null)), this.$createElement(Modal, {
+      show: showCompass
+    }, this.$createElement(Compass, null)), this.$createElement(Modal, {
+      show: showShopList
+    }, this.$createElement(ShopList, null)), this.$createElement(Modal, {
+      show: shopId
+    }, this.$createElement(Shop, null)), this.$createElement(Modal, {
+      show: showConfig
+    }, this.$createElement(Config, null)), this.$createElement(Modal, {
+      show: showStatistics
+    }, this.$createElement(Statistics, null)), this.$createElement(Modal, {
+      show: showBattle
+    }, this.$createElement(Battle, null)));
+  },
+  render() {
+    // return <Demo />
+
+    const {
+      $loader
+    } = this;
+    if ($loader.loading) {
+      return this.$createElement(Loading, null);
+    } else {
+      return this.$createElement("view", null, this.renderWindow(), this.renderModal(), this.$createElement(Msg, null), this.$createElement(Talk$1, null), this.$createElement(FPS, null));
+    }
+  }
+};
+
+export { index as default };
+//# sourceMappingURL=Game.js.map
