@@ -544,13 +544,12 @@ var OperationBar = {
     };
   },
   onClick({
-    event,
-    data,
     props
-  }, e) {
-    console.log(arguments);
-    debugger;
-    console.log(props);
+  }) {
+    const {
+      event,
+      data
+    } = props;
     if (event) {
       this.$event.emit(event, data);
     }
@@ -559,7 +558,7 @@ var OperationBar = {
     const {
       mapId
     } = this.$state;
-    const map = this.$loader.$resource.maps[mapId];
+    const map = this.$loader.getResource("maps")[mapId];
     const rowProperty = [{
       text: this.$config.title,
       sposition: {
@@ -1233,6 +1232,8 @@ var Modal = {
       width,
       height
     } = this.$config.screen;
+    console.log(this.props);
+    const props = this.props;
     this.wrapProps = {
       size: {
         width,
@@ -1240,7 +1241,7 @@ var Modal = {
       },
       bgColor: "rgba(0,0,0,0.4)",
       onClick() {
-        this.props.onClick?.();
+        props.onClick?.();
       }
     };
     this.closeButtonProps = {
@@ -1370,7 +1371,7 @@ var commonEvent = {
   }) {
     $state.save = Object.assign(clone($config.save), loadGame$1());
     this.emit("gotoMap", $state.save.mapId);
-    this.emit("message", "读档成功");
+    this.emit("message", "到" + $state.save.mapId + "成功");
   },
   [saveGame](data, {
     $state
@@ -1480,29 +1481,32 @@ var Grid = {
   render() {
     const {
       render,
-      columns = 3,
-      columnWidth = 3,
+      data,
+      columns = 1,
       ...others
     } = this.props;
-    return this.$createElement("view", this.props, render.map((el, index) => {
+    return this.$createElement("view", others, data.map((el, index) => {
       const rowIndex = index % columns;
       const columnIndex = index / columns | 0;
-      return this.$createElement("view", {
-        position: {
-          x: rowIndex * columnWidth,
-          y: columnIndex
-        }
-      }, el);
+      return render(el, {
+        rowIndex,
+        columnIndex,
+        x: rowIndex,
+        y: columnIndex
+      });
     }));
   }
 };
 
-const width$3 = 10;
+const width$3 = 11;
 const height$3 = 11;
 var Compass = {
   onClick({
-    text
+    props
   }) {
+    const {
+      text
+    } = props;
     this.$event.emit("toggleShowCompass");
     this.$event.emit("gotoMap", {
       map: text,
@@ -1533,7 +1537,7 @@ var Compass = {
       text: "\u9009\u62E9\u697C\u5C42",
       position: {
         x: width$3 / 2,
-        y: 0.8
+        y: 0.75
       },
       style: {
         font: font25
@@ -1545,16 +1549,19 @@ var Compass = {
         y: 1.5
       },
       size: {
-        width: width$3 - 1,
-        height: height$3
+        width: width$3
       },
       columns: 3,
-      columnWidth: 3,
-      render: this.$state.save.floors.map(floor => {
+      data: this.$state.save.floors,
+      render: (item, {
+        rowIndex,
+        columnIndex
+      }) => {
         return this.$createElement("view", {
-          text: floor,
+          text: item,
           position: {
-            x: 0.2
+            x: 0.6 + rowIndex * 3,
+            y: columnIndex * 0.9
           },
           size: {
             height: 0.9,
@@ -1566,7 +1573,7 @@ var Compass = {
           },
           onClick: this.onClick
         });
-      })
+      }
     }));
   }
 };
@@ -1578,7 +1585,7 @@ var Shop = {
     const {
       shopId
     } = this.$state;
-    this.shopJSON = this.$loader.$resource.shops[shopId];
+    this.shopJSON = this.$loader.getResource("shops")[shopId];
     if (!this.$state.save.shops.includes(shopId)) {
       this.$state.save.shops.push(shopId);
     }
@@ -2013,12 +2020,13 @@ const columns = [{
 }];
 var EnemyInfo = {
   onCreate() {
-    this.dataSource = Object.values(this.$loader.$resource.sprites.enemys).slice(0, 5);
+    this.dataSource = Object.values(this.$loader.getResource("sprites").enemys);
+    console.log(this.dataSource);
   },
   onClick() {
     this.$event.emit(toggleShowEnemyInfo);
   },
-  render() {
+  render2() {
     const {
       dataSource
     } = this;
@@ -2042,6 +2050,40 @@ var EnemyInfo = {
     }, this.$createElement(Table, {
       dataSource: dataSource,
       columns: columns
+    }));
+  },
+  render() {
+    return this.$createElement("view", {
+      position: {
+        x: this.$config.screen.width / 2,
+        y: this.$config.screen.height / 2
+      },
+      size: {
+        width: 9,
+        height: 11
+      },
+      align: "center",
+      verticalAlign: "middle",
+      bgColor: "black",
+      border: {
+        width: 2,
+        color: "white"
+      },
+      onClick: this.onClick
+    }, this.$createElement(Grid, {
+      data: this.dataSource,
+      render: (item, {
+        x,
+        y
+      }) => {
+        return this.$createElement("view", {
+          position: {
+            x: x,
+            y: y
+          },
+          text: item.name
+        });
+      }
     }));
   }
 };
@@ -2216,7 +2258,7 @@ var index = {
     const {
       mapId
     } = $state;
-    const map = this.$loader.$resource.maps[mapId];
+    const map = this.$loader.getResource("maps")[mapId];
     // const map = null;
     if (map) {
       const {
@@ -2270,7 +2312,7 @@ var index = {
     const {
       $loader
     } = this;
-    if ($loader.loading) {
+    if ($loader.getLoading()) {
       return this.$createElement(Loading, null);
     } else {
       return this.$createElement("view", null, this.renderWindow(), this.renderModal(), this.$createElement(Msg, null), this.$createElement(Talk$1, null), this.$createElement(FPS, null));

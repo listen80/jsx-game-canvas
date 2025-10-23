@@ -9,7 +9,7 @@ const height = 9;
 export default {
   onCreate() {
     const { shopId } = this.$state;
-    this.shopJSON = this.$loader.$resource.shops[shopId];
+    this.shopJSON = this.$loader.getResource("shops")[shopId];
 
     if (!this.$state.save.shops.includes(shopId)) {
       this.$state.save.shops.push(shopId);

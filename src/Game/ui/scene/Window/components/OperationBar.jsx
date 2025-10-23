@@ -9,10 +9,8 @@ export default {
     };
   },
 
-  onClick({ event, data, props }, e) {
-    console.log(arguments)
-    debugger
-    console.log(props)
+  onClick({ props }) {
+    const { event, data } = props;
     if (event) {
       this.$event.emit(event, data);
     }
@@ -20,7 +18,7 @@ export default {
 
   render() {
     const { mapId } = this.$state;
-    const map = this.$loader.$resource.maps[mapId];
+    const map = this.$loader.getResource("maps")[mapId];
     const rowProperty = [
       {
         text: this.$config.title,

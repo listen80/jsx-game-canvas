@@ -24,7 +24,7 @@ export default {
   [loadGame](data, { $state, $config }) {
     $state.save = Object.assign(clone($config.save), save.loadGame());
     this.emit("gotoMap", $state.save.mapId);
-    this.emit("message", "读档成功");
+    this.emit("message", "到" + $state.save.mapId + "成功");
   },
 
   [saveGame](data, { $state }) {
