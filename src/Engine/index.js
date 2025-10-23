@@ -72,7 +72,8 @@ export default class Engine {
 
   gameKeyFrame() {
     this.$eventStream.calc(this.$root);
-    this.$root = patchNode(this.$root, createNode.call(this, this.$app, null));
+    const newRoot = createNode.call(this, this.$app, null);
+    this.$root = patchNode(this.$root, newRoot);
     this.$render.render(this.$root); // 渲染开始
   }
 }

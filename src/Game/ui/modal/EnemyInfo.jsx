@@ -1,6 +1,7 @@
 import Table from "@/components/Data/Table";
 import { transform } from "@/transform";
 import { toggleShowEnemyInfo } from '@/events/mota'
+import Grid from "@/components/Grid/Grid";
 
 const columns = [
   {
@@ -117,13 +118,14 @@ function checkBattle(enemy, hero) {
 export default {
   onCreate() {
     this.dataSource = Object.values(
-      this.$loader.$resource.sprites.enemys
-    ).slice(0, 5);
+      this.$loader.getResource("sprites").enemys
+    )
+    console.log(this.dataSource);
   },
   onClick() {
     this.$event.emit(toggleShowEnemyInfo)
   },
-  render() {
+  render2() {
     const { dataSource } = this;
 
     return (
@@ -142,5 +144,34 @@ export default {
         <Table dataSource={dataSource} columns={columns} />
       </view>
     );
+  },
+  render() {
+    return (
+      <view
+        position={{
+          x: this.$config.screen.width / 2,
+          y: this.$config.screen.height / 2,
+        }}
+        size={{ width: 9, height: 11 }}
+        align="center"
+        verticalAlign="middle"
+        bgColor="black"
+        border={{ width: 2, color: "white" }}
+        onClick={this.onClick}
+      >
+        <Grid
+        data={this.dataSource}
+        render={(item, { x,y }) => {
+          return (
+            <view
+              position={{ x: x, y: y  }}
+              text={item.name}
+            ></view>
+          );
+        }}
+      />
+      </view>
+    );
+    
   },
 };

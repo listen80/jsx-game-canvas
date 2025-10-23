@@ -32,7 +32,7 @@ export default {
   renderWindow() {
     const { $state } = this;
     const { mapId } = $state;
-    const map = this.$loader.$resource.maps[mapId];
+    const map = this.$loader.getResource("maps")[mapId];
     // const map = null;
     if (map) {
       const { text, movie } = map;
@@ -99,7 +99,7 @@ export default {
     // return <Demo />
 
     const { $loader } = this;
-    if ($loader.loading) {
+    if ($loader.getLoading()) {
       return <Loading />;
     } else {
       return (

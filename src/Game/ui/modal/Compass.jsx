@@ -1,11 +1,12 @@
 import Grid from "@/components/Grid/Grid";
 import { font25 } from "@/constant/font";
 
-const width = 10;
+const width = 11;
 const height = 11;
 
 export default {
-  onClick({ text }) {
+  onClick({ props }) {
+    const { text } = props;
     this.$event.emit("toggleShowCompass");
     this.$event.emit("gotoMap", {
       map: text,
@@ -31,27 +32,27 @@ export default {
       >
         <view
           text="选择楼层"
-          position={{ x: width / 2, y: 0.8 }}
+          position={{ x: width / 2, y: 0.75 }}
           style={{ font: font25 }}
-        ></view>
+        />
         <Grid
           align="center"
           position={{ x: width / 2, y: 1.5 }}
-          size={{ width: width - 1, height }}
+          size={{ width: width }}
           columns={3}
-          columnWidth={3}
-          render={this.$state.save.floors.map((floor) => {
+          data={this.$state.save.floors}
+          render={(item, { rowIndex, columnIndex }) => {
             return (
               <view
-                text={floor}
-                position={{ x: 0.2 }}
+                text={item}
+                position={{ x: 0.6 + rowIndex * 3, y: columnIndex * 0.9 }}
                 size={{ height: 0.9, width: 2.6 }}
                 border={{ width: 1, color: "white" }}
                 onClick={this.onClick}
-              ></view>
-            );
-          })}
-        ></Grid>
+              />
+            )
+          }}
+        />
       </view>
     );
   },

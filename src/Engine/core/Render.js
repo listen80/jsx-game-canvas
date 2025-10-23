@@ -18,7 +18,7 @@ export default class Render extends Draw {
   }
 
   getImage(src) {
-    const image = this.$loader.$resource.image[src];
+    const image = this.$loader.getResource("image")[src];
     return image;
   }
 
