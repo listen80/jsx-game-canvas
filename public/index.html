@@ -37,6 +37,40 @@
         vertical-align: top;
       }
 
+      /* 虚拟摇杆：独立于 #game，不随横屏旋转，屏幕坐标方向交给引擎换算 */
+      #joystick {
+        position: fixed;
+        left: 24px;
+        bottom: 24px;
+        width: 132px;
+        height: 132px;
+        z-index: 9999;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      #joystick-base {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.1);
+        border: 2px solid rgba(255, 255, 255, 0.35);
+        box-sizing: border-box;
+      }
+      #joystick-knob {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 56px;
+        height: 56px;
+        margin: -28px 0 0 -28px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.45);
+        border: 2px solid rgba(255, 255, 255, 0.75);
+        box-sizing: border-box;
+        pointer-events: none;
+      }
+
       @media screen and (max-width: 575px) {
         #game {
           transform: rotateZ(90deg);
@@ -53,10 +87,84 @@
 
   <body>
     <div id="game"></div>
+    <div id="joystick" aria-label="虚拟摇杆">
+      <div id="joystick-base"></div>
+      <div id="joystick-knob"></div>
+    </div>
     <script type="module">
       import Engine from "./Bundle/Engine.js";
       import Mota from "./Bundle/Game.js";
       window.mota = new Engine(Mota);
+    </script>
+    <script>
+      (function () {
+        var joy = document.getElementById("joystick");
+        var knob = document.getElementById("joystick-knob");
+        if (!joy || !knob) return;
+
+        var active = false;
+        var pointerId = null;
+        var radius = 40; // 摇杆最大位移（像素）
+        var deadZone = 12;
+
+        function center() {
+          var r = joy.getBoundingClientRect();
+          return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+        }
+
+        function apply(clientX, clientY) {
+          var c = center();
+          var dx = clientX - c.x;
+          var dy = clientY - c.y;
+          var len = Math.sqrt(dx * dx + dy * dy);
+          var kx = dx;
+          var ky = dy;
+          if (len > radius) {
+            kx = (dx / len) * radius;
+            ky = (dy / len) * radius;
+          }
+          knob.style.transform =
+            "translate(" + kx + "px," + ky + "px)";
+
+          var state = window.mota && window.mota.$state;
+          if (!state) return;
+          if (len < deadZone) {
+            state.joyDir = null;
+            return;
+          }
+          // 传给引擎的是屏幕方向单位向量，Floor 按屏幕旋转换算到游戏方向
+          state.joyDir = { dx: kx / radius, dy: ky / radius };
+        }
+
+        function reset() {
+          active = false;
+          pointerId = null;
+          knob.style.transform = "translate(0,0)";
+          if (window.mota && window.mota.$state) {
+            window.mota.$state.joyDir = null;
+          }
+        }
+
+        joy.addEventListener("pointerdown", function (e) {
+          e.preventDefault();
+          active = true;
+          pointerId = e.pointerId;
+          try { joy.setPointerCapture(e.pointerId); } catch (err) {}
+          apply(e.clientX, e.clientY);
+        });
+        joy.addEventListener("pointermove", function (e) {
+          if (!active || e.pointerId !== pointerId) return;
+          e.preventDefault();
+          apply(e.clientX, e.clientY);
+        });
+        joy.addEventListener("pointerup", function (e) {
+          if (e.pointerId === pointerId) reset();
+        });
+        joy.addEventListener("pointercancel", function (e) {
+          if (e.pointerId === pointerId) reset();
+        });
+        window.addEventListener("blur", reset);
+      })();
     </script>
   </body>
 </html>

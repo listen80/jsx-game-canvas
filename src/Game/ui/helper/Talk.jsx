@@ -8,7 +8,7 @@ export default {
 
   onClose() {
     this.talks = null;
-    this.next();
+    this.next && this.next();
   },
 
   render() {

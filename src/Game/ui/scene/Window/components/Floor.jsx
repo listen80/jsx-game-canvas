@@ -1,7 +1,11 @@
 import EventBlock from "@/ui/event/EventBlock";
 import Hero from "@/ui/event/Hero";
 
-import { transform } from "@/transform";
+import { findPath } from "@/utils/physics";
+
+// 每格行走补间时长（毫秒）。逻辑坐标 save.position 始终是整数格，
+// heroView 是渲染用的浮点坐标，补间期间两者分离，避免碰撞/存档读到半个格子。
+const STEP_MS = 140;
 
 export default {
   name: "Floor",
@@ -17,22 +21,49 @@ export default {
     const { mapId } = this.$state;
     this.mapJSON = this.$loader.getResource("maps")[mapId];
 
-    this.mapsDestroyTerrains = this.$state.save.mapsDestroyTerrains;
-    this.mapsDestroyEvents = this.$state.save.mapsDestroyEvents;
+    this.mapsDestroyTerrains =
+      this.$state.save.mapsDestroyTerrains ||
+      (this.$state.save.mapsDestroyTerrains = {});
+    this.mapsDestroyEvents =
+      this.$state.save.mapsDestroyEvents ||
+      (this.$state.save.mapsDestroyEvents = {});
 
-    console.log(this.mapJSON)
     const { bgm } = this.mapJSON;
     if (bgm) {
       this.mapBgm = this.$sound.play("bgm", bgm);
     }
     this.mapTerrainsData = this.getMapTerrainsDataX();
     this.mapEventsData = this.getMapEventsDataX();
+
+    // 换层后同步渲染坐标，清掉上一层的行走状态
+    const pos = this.$state.save.position;
+    this.$state.heroView = { x: pos.x, y: pos.y };
+    this.$state.heroFrame = 0;
+    this.tween = null;
+    this.path = [];
+    this.pendingInteract = null;
+
+    // 图块点击通过 floorRef 交回本层统一寻路（先走过去，再触发事件）
+    this.$state.floorRef = this;
   },
 
   onDestroy() {
     if (this.mapBgm) {
       this.mapBgm.pause();
     }
+    if (this.$state.floorRef === this) {
+      this.$state.floorRef = null;
+    }
+  },
+
+  // 屏幕提示，带节流避免摇杆持续撞墙时刷屏
+  tip(msg) {
+    const now = Date.now();
+    if (now - (this.lastTipTime || 0) < 800) {
+      return;
+    }
+    this.lastTipTime = now;
+    this.$event.emit("message", msg);
   },
 
   getKey(mapId, x, y) {
@@ -52,66 +83,315 @@ export default {
     const { mapId } = this.$state;
     return this.mapJSON.mapTerrains.map((row, y) => {
       return row.map((mapIndexValue, x) => {
-        // 地图上就是空
         if (mapIndexValue === 0) {
           return null;
         }
-        //
         const key = this.getKey(mapId, x, y);
         if (this.mapsDestroyTerrains[key]) {
           return null;
         }
-
         return mapIndexValue;
       });
     });
   },
 
   getMapEventsDataX() {
-    return this.mapJSON.mapEvents.slice();
+    const { mapId } = this.$state;
+    return this.mapJSON.mapEvents
+      .filter((item) => !this.mapsDestroyTerrains[this.getKey(mapId, item.x, item.y)])
+      .slice();
   },
 
-  onEventClick(block) {
-    const { x, y } = block.props;
-    const { height, width } = this.$state.map;
-    const { map } = this;
-    this.$event.emit("setPath", {
-      map: { height, width, map },
-      dist: { x, y },
-    });
-  },
-
-  renderMapTerrains() {
-    return this.mapTerrainsData.map((row) =>
-      row.map((props) => (props ? <view {...props} /> : null))
+  // 弹窗打开时暂停一切移动
+  modalOpen() {
+    const s = this.$state;
+    return !!(
+      s.showBattle ||
+      s.showShopList ||
+      s.shopId ||
+      s.showCompass ||
+      s.showEnemyInfo ||
+      s.showConfig ||
+      s.showStatistics
     );
   },
 
+  // 寻路到目标格。reachable 为 false 时把 block 视为可站立的终点，
+  // 这样敌人/道具/楼梯虽然占据格子，仍能走到它旁边完成交互。
+  findPathTo(tx, ty) {
+    const pos = this.$state.save.position;
+    if (tx === pos.x && ty === pos.y) {
+      return [];
+    }
+    // findPath 把非空 map[y][x] 当障碍，终点格会被单独放行；
+    // 用当前地形快照寻路，墙、未开的门都会挡路。
+    return (
+      findPath(
+        { x: pos.x, y: pos.y },
+        { x: tx, y: ty },
+        {
+          map: this.mapTerrainsData,
+          width: this.mapJSON.width,
+          height: this.mapJSON.height,
+        }
+      ) || []
+    );
+  },
+
+  // 点击空地：寻路后一格格走过去，不再瞬移到鼠标位置
   onClickx(e) {
-    const gameX = e.gameX;
-    const gameY = e.gameY;
-    this.$state.save.position.x = gameX - this.position.x;
-    this.$state.save.position.y = gameY - this.position.y;
-    
+    if (this.tween || this.modalOpen()) {
+      return;
+    }
+    const tx = e.gameX - this.position.x;
+    const ty = e.gameY - this.position.y;
+    if (tx < 0 || ty < 0 || tx >= this.mapJSON.width || ty >= this.mapJSON.height) {
+      return;
+    }
+    const path = this.findPathTo(tx, ty);
+    const pos = this.$state.save.position;
+    if (!path.length && (tx !== pos.x || ty !== pos.y)) {
+      this.tip("无法到达那里");
+      return;
+    }
+    if (path.length) {
+      this.path = path;
+      this.pollPath();
+    }
+  },
+
+  // 点击具体图块：先走到该格，落格后再触发事件（拾取/战斗/换层）
+  // floorRef 由本层 onCreate 注入，换层后指向新层，不会串层。
+  interactBlock(x, y) {
+    if (this.tween || this.modalOpen()) {
+      return;
+    }
+    const pos = this.$state.save.position;
+    const path = this.findPathTo(x, y);
+    if (!path.length) {
+      // 站在目标格上：直接触发，无需移动
+      if (pos.x === x && pos.y === y) {
+        const block = (this.$state.blockRegistry || {})[this.getKey(this.$state.mapId, x, y)];
+        if (block && block.onZhuangji) {
+          block.onZhuangji();
+        }
+        return;
+      }
+      this.tip("无法到达那里");
+      return;
+    }
+    // 记录落格后要触发的图块坐标；走到终点时由 updateTween 调用
+    this.pendingInteract = { x, y };
+    this.path = path;
+    this.pollPath();
+  },
+
+  // 推进补间：完成时把逻辑坐标落到整格，渲染坐标同步到位
+  updateTween() {
+    if (!this.tween) {
+      return;
+    }
+    const { fromX, fromY, toX, toY, start } = this.tween;
+    let p = (Date.now() - start) / STEP_MS;
+    const view = this.$state.heroView;
+    if (p >= 1) {
+      p = 1;
+      this.tween = null;
+      const pos = this.$state.save.position;
+      pos.x = toX;
+      pos.y = toY;
+      // 渲染坐标精确落格，保证事件触发瞬间主角视觉也在目标格
+      view.x = toX;
+      view.y = toY;
+      this.$state.heroFrame = 0;
+      // 先移动到位，再触发图块事件
+      const pending = this.pendingInteract;
+      if (pending && pending.x === toX && pending.y === toY) {
+        this.pendingInteract = null;
+        const block = (this.$state.blockRegistry || {})[this.getKey(this.$state.mapId, toX, toY)];
+        if (block && block.onZhuangji) {
+          block.onZhuangji();
+        }
+      }
+      return;
+    }
+    view.x = fromX + (toX - fromX) * p;
+    view.y = fromY + (toY - fromY) * p;
+    // 4 列是走路动画帧，按补间进度切列
+    this.$state.heroFrame = Math.min(3, Math.floor(p * 4));
+  },
+
+  // 摇杆输入换算：竖屏 canvas 被 rotateZ(90deg)，屏幕方向要转成游戏方向
+  stepByJoy(dir) {
+    let gx = dir.dx;
+    let gy = dir.dy;
+    const canvas = this.$render && this.$render.canvas;
+    if (canvas) {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.height > rect.width) {
+        gx = dir.dy;
+        gy = -dir.dx;
+      }
+    }
+    if (gx && gy) {
+      if (Math.abs(gx) >= Math.abs(gy)) {
+        gy = 0;
+      } else {
+        gx = 0;
+      }
+    }
+    this.tryMove(Math.sign(gx), Math.sign(gy));
+  },
+
+  startStep(pos, tx, ty) {
+    this.tween = {
+      fromX: pos.x,
+      fromY: pos.y,
+      toX: tx,
+      toY: ty,
+      start: Date.now(),
+    };
+    this.playStep();
+    return true;
+  },
+
+  // 走一格：先补间走到目标格，落格后再触发事件。
+  // 空地直接走；墙/无钥匙门不可进入并弹 tips；道具/敌人/楼梯/NPC 走上去再触发。
+  tryMove(dx, dy) {
+    if (this.tween) {
+      return false;
+    }
+    // 永远只走一格，杜绝异常大跳（点击寻路的 step 本就是单格）
+    dx = Math.sign(dx);
+    dy = Math.sign(dy);
+    const { save } = this.$state;
+    const pos = save.position;
+    if (dx < 0) {
+      pos.sy = 1;
+    } else if (dx > 0) {
+      pos.sy = 2;
+    } else if (dy > 0) {
+      pos.sy = 0;
+    } else if (dy < 0) {
+      pos.sy = 3;
+    }
+    if (!dx && !dy) {
+      return false;
+    }
+
+    const map = this.mapJSON;
+    const tx = pos.x + dx;
+    const ty = pos.y + dy;
+    if (tx < 0 || ty < 0 || tx >= map.width || ty >= map.height) {
+      this.tip("无法到达那里");
+      return false;
+    }
+
+    const key = this.getKey(this.$state.mapId, tx, ty);
+    const destroyed = save.mapsDestroyTerrains;
+    const wasDestroyed = !!(destroyed && destroyed[key]);
+    const block = (this.$state.blockRegistry || {})[key];
+
+    if (!block || wasDestroyed) {
+      // 空地：直接走过去
+      this.pendingInteract = null;
+      return this.startStep(pos, tx, ty);
+    }
+
+    const { type, name } = block.data || {};
+    // 墙：不可进入，弹 tips
+    if (type === "terrains" && /Wall$/.test(name || "")) {
+      this.tip("前面是墙，无法通过");
+      return false;
+    }
+    // 门：门前先判钥匙，开门成功才走上去（门事件当场触发，不延后到落格）
+    if (type === "terrains" && /Door$/.test(name || "")) {
+      block.onZhuangji();
+      const nowDestroyed = !!(destroyed && destroyed[key]);
+      if (!nowDestroyed) {
+        return false; // 无钥匙，onZhuangji 已弹 tips
+      }
+      this.pendingInteract = null;
+      return this.startStep(pos, tx, ty);
+    }
+    // 道具/敌人/楼梯/NPC：先走上去，落格后再触发事件
+    this.pendingInteract = { x: tx, y: ty };
+    return this.startStep(pos, tx, ty);
+  },
+
+  playStep() {
+    try {
+      this.$sound && this.$sound.play("se", "step.mp3");
+    } catch (e) {
+      // 音效缺失不影响移动
+    }
+  },
+
+  pollJoy() {
+    const $state = this.$state;
+    const dir = $state.joyDir;
+    if (!dir || (!dir.dx && !dir.dy) || !$state.mapId) {
+      return;
+    }
+    // 手动接管时放弃点击寻路的剩余路径与待触发事件
+    if (this.path.length) {
+      this.path = [];
+      this.pendingInteract = null;
+    }
+    if (this.tween || this.modalOpen()) {
+      return;
+    }
+    const now = Date.now();
+    if (now - (this.lastJoyStep || 0) < STEP_MS) {
+      return;
+    }
+    this.lastJoyStep = now;
+    this.stepByJoy(dir);
+  },
+
+  pollPath() {
+    if (this.tween || !this.path.length || this.modalOpen()) {
+      return;
+    }
+    // findPath 返回的是「目标 → 起点」逆序，pop 才是从主角旁边那格开始走
+    const step = this.path.pop();
+    const pos = this.$state.save.position;
+    const ok = this.tryMove(step.x - pos.x, step.y - pos.y);
+    if (!ok) {
+      this.path = [];
+    }
+  },
+
+  tick() {
+    this.updateTween();
+    this.pollJoy();
+    this.pollPath();
   },
 
   onkeydown(e) {
     console.log(e);
   },
+
   render() {
-    // 1 障碍物
-    // 2 敌人
-    // 3 道具
-    // 4 事件
+    this.tick();
     return (
       <view {...this.mapContainerProps} onClick={this.onClickx}>
         {this.mapTerrainsData.map((row, y) => {
           return row.map((value, x) => {
-            return value ? <EventBlock value={value} x={x} y={y} /> : null;
+            // key 必须含 mapId：diff 按 props.key 复用实例，换层时若只按 index
+            // 复用，EventBlock.onCreate 不重跑，key/value 仍是上一层的，导致楼梯/图块失效
+            return value ? (
+              <EventBlock key={this.getKey(this.$state.mapId, x, y)} value={value} x={x} y={y} />
+            ) : null;
           });
         })}
         {this.mapEventsData.map((item) => {
-          return <EventBlock {...item} onClick={console.log} />;
+          return (
+            <EventBlock
+              key={this.getKey(this.$state.mapId, item.x, item.y)}
+              {...item}
+            />
+          );
         })}
         <Hero />
       </view>

@@ -19,6 +19,23 @@ export function createNode(createtor, props, ...children) {
   };
 }
 
+// 供组件内部驱动简单循环动画，例如战斗画面里的箭头
+export function createLoop(start = 0, end = 1, step = 1, interval = 1, repeat = true) {
+  let value = start
+  let tick = 0
+  return () => {
+    tick++
+    if (tick >= interval) {
+      tick = 0
+      value += step
+      if (value > end) {
+        value = repeat ? start : end
+      }
+    }
+    return value
+  }
+}
+
 function createInstance(next) {
   const $instance = Object.create(null);
   const $parent = next.$parent;
@@ -31,6 +48,7 @@ function createInstance(next) {
   });
 
   $instance.$createElement = createNode;
+  $instance.createLoop = createLoop;
 
   $instance.$config = $parent.$config;
   $instance.$state = $parent.$state;

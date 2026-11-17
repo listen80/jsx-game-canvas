@@ -6,7 +6,8 @@ export default {
     };
   },
 
-  onClick({ event, data }, e) {
+  onClick({ props }) {
+    const { event, data } = props;
     if (event) {
       this.$event.emit(event, data);
     }

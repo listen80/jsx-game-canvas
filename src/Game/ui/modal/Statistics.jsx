@@ -7,13 +7,7 @@ const height = 11;
 export default {
   onClick({ text }) {
     this.$event.emit("toggleShowCompass");
-    this.$event.emit("gotoMap", {
-      map: text,
-      x: 6,
-      y: 11,
-      sx: 0,
-      sy: 0,
-    });
+    this.$event.emit("gotoMap", { mapId: text });
   },
 
   render() {

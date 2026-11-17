@@ -11,9 +11,17 @@ export default class EventEmitter {
   }
 
   // 发送监听
-  emit (type, data) {
+  // 第三个参数 next 供需要延续事件链的场景使用（例如战斗结束后移除地图块）
+  emit (type, data, next) {
     this.event[type] = this.event[type] || []
-    this.event[type].forEach((fn) => fn.call(this, data, this.mixin))
+    let result
+    this.event[type].forEach((fn) => {
+      const value = fn.call(this, data, this.mixin, next)
+      if (value !== undefined) {
+        result = value
+      }
+    })
+    return result
   }
 
   // 移除监听器

@@ -15,10 +15,12 @@ function transform(value, $loader) {
   const maxTick = typeToMaxTick[type];
 
   const data = {
+    ...spritesInfo,
     image: type,
     sy: spritesInfo.sy,
     type,
     name,
+    cnName: spritesInfo.name,
     maxInterval: 10,
     maxTick,
   };
@@ -29,11 +31,20 @@ function transform(value, $loader) {
 export default {
   name: "EventBlock",
   onCreate() {
+    // Floor 带 key=mapId，换层会重建此实例，onCreate 用当前层 props 算 key
     this.value = this.props.value;
+    this.key = String([this.$state.mapId, this.props.x, this.props.y]);
     if (this.value) {
       this.data = transform(this.props.value, this.$loader);
-      this.event = this.props.event;
+      this.event = this.props.event || this.props.events;
+    } else {
+      this.event = this.props.event || this.props.events;
     }
+    this.$event.emit("registerBlock", { key: this.key, block: this });
+  },
+
+  onDestroy() {
+    this.$event.emit("unregisterBlock", this.key);
   },
 
   runEvent(i = 0) {
@@ -41,32 +52,32 @@ export default {
     if (!e) {
       return;
     }
-    const { data, type, next, condition, yes, no } = e;
+    const { data, type, condition, yes, no } = e;
     if (type === "if") {
-      if (this.$event.emit("checkSaveByStr", condition)) {
-        this.event = yes;
+      const branch = this.$event.emit("checkSaveByStr", condition) ? yes : no;
+      if (Array.isArray(branch)) {
+        this.event = branch;
         this.runEvent();
       } else {
-        if (Array.isArray(no)) {
-          this.event = no;
-          this.runEvent();
-        } else {
-          this.runEvent(i + 1);
-        }
+        this.runEvent(i + 1);
       }
-    } else if (type === "removeSelf") {
-      this.$event.emit("removeMapEventByKey", this.props.id, () =>
-        this.runEvent(i + 1)
-      );
+    } else if (type === "battle") {
+      // 战斗是异步的：战斗面板关闭后才会执行回调，继续后续事件
+      this.$event.emit("battle", data, () => this.runEvent(i + 1));
+    } else if (type === "removeSelf" || type === "removeBlock") {
+      this.$event.emit("removeBlock", this.key, () => this.runEvent(i + 1));
     } else {
-      this.$event.emit(type, data, () => this.runEvent(i + 1));
+      this.$event.emit(type, data);
+      this.runEvent(i + 1);
     }
   },
 
   onZhuangji() {
+    if (!this.data) {
+      return;
+    }
     const { type, enemy, name } = this.data;
-    if (this.props.event) {
-      this.event = this.props.event;
+    if (this.event) {
       this.runEvent();
       return;
     }
@@ -75,16 +86,20 @@ export default {
       this.event = [
         {
           type: "battle",
-          data: enemy,
+          data: this.data,
         },
         {
-          type: "removeMapEventByKey",
-          data: this.props.id,
+          type: "removeBlock",
+          data: this.key,
         },
       ];
       this.runEvent();
     } else if (type === "items") {
-      const item = this.$state.items[name];
+      // 道具定义放在图集数据里；save.items 只记录持有数量
+      const item = this.$loader.getResource("sprites").items[name];
+      if (!item) {
+        return;
+      }
       const { type, property } = item;
       if (type === "normal" || type === "special") {
         this.event = [
@@ -97,8 +112,8 @@ export default {
             data: name,
           },
           {
-            type: "removeMapEventByKey",
-            data: this.props.id,
+            type: "removeBlock",
+            data: this.key,
           },
         ];
         this.runEvent();
@@ -109,8 +124,8 @@ export default {
             data: property,
           },
           {
-            type: "removeMapEventByKey",
-            data: this.props.id,
+            type: "removeBlock",
+            data: this.key,
           },
         ];
         // "propertyNames": {
@@ -149,7 +164,7 @@ export default {
         const key = name.slice(0, -4) + "Key";
         if (this.$state.save.items[key]) {
           this.$state.save.items[key]--;
-          this.$event.emit("removeMapEventByKey", this.props.id);
+          this.$event.emit("removeBlock", this.key);
           this.$sound.play("se", "door.mp3");
           return true;
         }
@@ -160,14 +175,22 @@ export default {
     }
   },
 
-  onClick() {
-    const { type, enemy, name } = this.data;
-    this.props?.onClick?.(this);
+  onClick(e) {
+    // 阻止冒泡到 Floor.onClickx 造成重复寻路
+    e.cancelBubble = true;
+    // 先走到图块所在格，落格后再触发事件（Floor.updateTween）
+    const floor = this.$state.floorRef;
+    if (floor && floor.interactBlock) {
+      floor.interactBlock(this.props.x, this.props.y);
+    } else {
+      // 兜底：拿不到 Floor 时保持旧行为，直接触发
+      this.onZhuangji();
+    }
     return true;
   },
 
   render() {
-    if (!this.value) {
+    if (!this.value || this.$state.save.mapsDestroyTerrains?.[this.key]) {
       return null
     }
     const { x, y } = this.props;
