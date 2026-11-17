@@ -1,48 +1,13 @@
 export default {
   onCreate () {
     this.enemy = JSON.parse(JSON.stringify(this.$state.enemy))
-    this.callback = callback
+    this.callback = this.$state.battleCallback || null
     this.turn = false
     this.tick = 0
     this.battleMsg = null
 
     this.styles = {
-      battle: {
-        x: 1,
-        y: 1,
-        width: 16,
-        height: 11,
-        fontSize: 20,
-        borderWidth: 3,
-        borderColor: '#deb887',
-        swidth: 640 / 32,
-        sheight: 320 / 32,
-      },
-      enemy: {
-        x: 1,
-        y: 1,
-      },
-      hero: {
-        x: 10,
-        y: 1,
-      },
-      heroImageStyle: {
-        x: 1,
-        y: 4.5,
-        swidth: 1,
-        sheight: 1,
-        width: 2,
-        height: 2,
-        sy: 0,
-      },
-      enemyImageStyle: {
-        x: 1,
-        y: 4.5,
-        swidth: 1,
-        sheight: 1,
-        width: 2,
-        height: 2,
-      },
+      battle: { x: 1, y: 1, width: 16, height: 11, fontSize: 20 },
     }
     this.loop = this.createLoop(1.5, 2, 2, 1 / 32, true)
 
@@ -52,35 +17,28 @@ export default {
       { text: '攻击', key: 'atk' },
       { text: '防御', key: 'def' },
     ]
-    // this.$event.on("battle", ($state, enemy, callback) => {
-    //   this.enemy = JSON.parse(JSON.stringify(enemy));
-    //   this.callback = callback;
-    //   this.turn = false;
-    //   this.tick = 0;
-    //   this.battleMsg = null;
-    // });
-
-    // this.$event.on("enemy", ($state, id, callback) => {});
   },
 
   onClick () {
     if (this.battleMsg) {
-      this.enemy = null
-      this.callback && this.callback()
+      const callback = this.callback
+      this.$event.emit('closeBattle')
+      callback && callback()
     }
     return true
   },
 
   calc () {
     const enemy = this.enemy
+    if (!enemy) {
+      return
+    }
     const save = this.$state.save
     const hero = save.hero
     const tick = 3
     if (enemy.hp > 0) {
       this.tick++
       if (this.tick === tick) {
-        // isDev || this.$sound.play('se', 'attack.mp3')
-
         if (this.turn) {
           const atk = enemy.atk - hero.def
           if (atk > 0) {
@@ -105,79 +63,88 @@ export default {
     }
   },
 
+  renderProperty (data, align) {
+    return this.proprety.map((item, index) => {
+      const value = item.key === 'name' ? data.cnName || data.name : data[item.key]
+      return (
+        <view position={{ y: index }} key={item.key}>
+          <view
+            text={item.text}
+            position={{ x: 0 }}
+            size={{ width: 4, height: 1 }}
+            style={{ textAlign: 'left' }}
+          />
+          <view
+            text={value}
+            position={{ x: 4 }}
+            size={{ width: 4, height: 1 }}
+            style={{ textAlign: align }}
+          />
+        </view>
+      )
+    })
+  },
+
   render () {
     this.calc()
     const enemy = this.enemy
+    if (!enemy) {
+      return null
+    }
     const hero = this.$state.save.hero
-
-    const enemyImageStyle = {
-      x: 1,
-      y: 4.5,
-      swidth: 1,
-      sheight: 1,
-      width: 2,
-      height: 2,
-      sy: enemy.sy * 1,
-    }
-    const size64 = 64
-    const vsStyle = {
-      x: 5 + 1.5,
-      y: 2,
-      height: size64,
-      width: size64,
-    }
     const y = this.loop()
-    const msgStyle = {
-      fontSize: 24,
-      height: 1,
-      y: 8,
-      width: 15,
-      textAlign: 'center',
-    }
-    const { styles } = this
+    const s = this.styles.battle
+
     return (
       <view
         image="Battlebacks/mota.jpg"
-        style={this.styles.battle}
+        position={{ x: s.x, y: s.y }}
+        size={{ width: s.width, height: s.height }}
+        style={{ font: `${s.fontSize}px 楷体` }}
         onClick={this.onClick}
       >
         {this.battleMsg && (
-          <view style={msgStyle}>
-            {this.battleMsg}
-            <view style={{ x: 8, y, height: 1 }}>↓</view>
+          <view
+            position={{ y: 8 }}
+            size={{ width: 15, height: 1 }}
+            style={{ font: '24px 楷体', textAlign: 'center' }}
+          >
+            <view text={this.battleMsg} size={{ width: 15, height: 1 }} />
+            <view
+              text="↓"
+              position={{ x: 8, y }}
+              size={{ width: 1, height: 1 }}
+            />
           </view>
         )}
 
-        <view style={this.styles.enemy}>
-          <view image="enemys" style={styles.enemyImageStyle} />
-          {this.proprety.map((item, index) => {
-            return (
-              <view style={{ x: 0 * 1, y: index * 1 }}>
-                <view style={{ width: 4, textAlign: 'left', height: 1 }}>
-                  {item.text}
-                </view>
-                <view style={{ width: 4, textAlign: 'right', height: 1 }}>
-                  {enemy[item.key]}
-                </view>
-              </view>
-            )
-          })}
+        <view position={{ x: 1, y: 1 }}>
+          <view
+            image="enemys"
+            position={{ x: 1, y: 4.5 }}
+            size={{ width: 2, height: 2 }}
+            sposition={{ sx: 0, sy: enemy.sy }}
+            spixelRatio={{ swidth: 1, sheight: 1 }}
+          />
+          {this.renderProperty(enemy, 'right')}
         </view>
-        <view style={vsStyle}>VS</view>
-        <view style={this.styles.hero}>
-          <view image="Characters/hero.png" style={styles.heroImageStyle} />
-          {this.proprety.map((item, index) => {
-            return (
-              <view style={{ x: 0 * 1, y: index * 1 }}>
-                <view style={{ width: 4, textAlign: 'left', height: 1 }}>
-                  {hero[item.key]}
-                </view>
-                <view style={{ width: 4, textAlign: 'right', height: 1 }}>
-                  {item.text}
-                </view>
-              </view>
-            )
-          })}
+
+        <view
+          text="VS"
+          position={{ x: 6.5, y: 2 }}
+          size={{ width: 2, height: 2 }}
+          style={{ font: '24px 楷体' }}
+        />
+
+        <view position={{ x: 10, y: 1 }}>
+          <view
+            image="Characters/hero.png"
+            position={{ x: 1, y: 4.5 }}
+            size={{ width: 2, height: 2 }}
+            sposition={{ sx: 0, sy: 0 }}
+            spixelRatio={{ swidth: 1, sheight: 1 }}
+          />
+          {this.renderProperty(hero, 'left')}
         </view>
       </view>
     )

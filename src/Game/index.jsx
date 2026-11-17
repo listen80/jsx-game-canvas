@@ -23,10 +23,20 @@ import Statistics from "@/ui/modal/Statistics"; // 统计信息
 import commonEvent from "@/events/common"; // 全局事件
 import soundEvent from "@/events/sound"; // 全局声音事件
 import motaEvent from "@/events/mota"; // 全局魔塔
+import itemEvent from "@/events/item"; // 道具拾取（getItem/getItems）
 
 export default {
   onCreate() {
-    this.$event.registry(commonEvent, motaEvent, soundEvent);
+    this.$event.registry(commonEvent, motaEvent, soundEvent, itemEvent);
+
+    // 地图图块注册表：EventBlock 挂载/销毁时登记，供摇杆逐格移动复用交互逻辑
+    this.$state.blockRegistry = Object.create(null);
+    this.$event.on("registerBlock", ({ key, block }) => {
+      this.$state.blockRegistry[key] = block;
+    });
+    this.$event.on("unregisterBlock", (key) => {
+      delete this.$state.blockRegistry[key];
+    });
   },
 
   renderWindow() {
@@ -41,7 +51,9 @@ export default {
       } else if (movie) {
         return <Movie />;
       } else {
-        return <Window />;
+        // key=mapId：换层时强制重建 Window→Floor 子树，否则 diff 复用实例，
+        // Floor.onCreate 不重跑，mapJSON/mapTerrainsData 停留在上一层
+        return <Window key={mapId} />;
       }
     } else {
       return <Title />;

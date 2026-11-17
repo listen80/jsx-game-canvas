@@ -9,9 +9,9 @@ const typeToMaxTick = {
 };
 
 export function transform($loader, value) {
-  const mapInfo = $loader.$resource.mapping[value];
+  const mapInfo = $loader.getResource("mapping")[value];
   const { type, name } = mapInfo;
-  const spritesInfo = $loader.$resource.sprites[type][name];
+  const spritesInfo = $loader.getResource("sprites")[type][name];
 
   const maxTick = typeToMaxTick[type];
 

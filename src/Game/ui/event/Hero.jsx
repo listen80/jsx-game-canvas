@@ -81,10 +81,13 @@ export default {
 
   render() {
     this.runOneStep();
+    const { heroView, heroFrame = 0, save } = this.$state;
+    const sy = save.position.sy || 0;
     return (
       <view
         image={"Characters/hero.png"}
-        position={this.$state.save.position}
+        position={heroView || save.position}
+        sposition={{ sx: heroFrame, sy }}
         size={{
           width: 1,
           height: 1,

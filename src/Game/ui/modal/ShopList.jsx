@@ -5,7 +5,8 @@ import { mediumWhiteBorder, thinWhiteBorder } from "@/constant/border";
 import { font25 } from "@/constant/font";
 
 export default {
-  onClick({ text }) {
+  onClick({ props }) {
+    const { text } = props;
     this.$event.emit(toggleShowShopList);
     this.$event.emit(openShop, text);
   },

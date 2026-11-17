@@ -15,7 +15,7 @@ const mouseEvents = [
   // "MouseUp",
   // "MouseMove",
 ];
-const figureEvents = ["TouchStart", "TouchUp", "TouchMove"];
+const figureEvents = ["TouchStart", "TouchEnd", "TouchMove", "TouchCancel"];
 
 const keyEvents = ["KeyDown", "KeyUp"];
 
@@ -41,14 +41,46 @@ export default class EventStream {
   callback = (e) => {
     const canvas = this.canvas;
     const { pixelRatio = 32 } = this.$engine.$config;
-    const { $offsetWidth, $offsetHeight, width, height } = canvas;
+    const width = canvas.width;
+    const height = canvas.height;
 
-    e.canvasX = (e.offsetX / $offsetWidth) * width;
-    e.canvasY = (e.offsetY / $offsetHeight) * height;
-    e.gameX = Math.floor(e.canvasX / pixelRatio);
-    e.gameY = Math.floor(e.canvasY / pixelRatio);
+    // 触摸事件没有 offsetX/offsetY，统一从 touches / clientX 取指针坐标
+    const touch =
+      (e.changedTouches && e.changedTouches[0]) ||
+      (e.touches && e.touches[0]);
+    const clientX = touch ? touch.clientX : e.clientX;
+    const clientY = touch ? touch.clientY : e.clientY;
+
+    const rect = canvas.getBoundingClientRect();
+    let nx, ny;
+    if (rect.width && rect.height) {
+      nx = (clientX - rect.left) / rect.width;
+      ny = (clientY - rect.top) / rect.height;
+    } else {
+      nx = (clientX - (canvas.$offsetLeft || 0)) / (canvas.$offsetWidth || width);
+      ny = (clientY - (canvas.$offsetTop || 0)) / (canvas.$offsetHeight || height);
+    }
+
+    // 竖屏时 #game 被 rotateZ(90deg)，屏幕坐标轴与 canvas 轴互换并翻转
+    const rotated = rect.height > rect.width;
+    let canvasX, canvasY;
+    if (rotated) {
+      canvasX = ny * width;
+      canvasY = (1 - nx) * height;
+    } else {
+      canvasX = nx * width;
+      canvasY = ny * height;
+    }
+
+    e.canvasX = canvasX;
+    e.canvasY = canvasY;
+    e.gameX = Math.floor(canvasX / pixelRatio);
+    e.gameY = Math.floor(canvasY / pixelRatio);
     e.name = map[e.type];
-    // e.preventDefault();
+    // 仅 touchmove 阻止页面滚动；touchstart/end 放行以保留浏览器合成的 click
+    if (e.type === "touchmove") {
+      e.preventDefault();
+    }
     this.colletEvent(e);
   };
   colletEvent(e) {

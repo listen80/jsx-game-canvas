@@ -21,7 +21,7 @@ export default {
         <BlueWall />
         <StatusBar />
         <OperationBar />
-        <Floor />
+        <Floor key={this.$state.mapId} />
       </view>
     );
   },

@@ -1,4 +1,4 @@
-import { loadJSON, loadText, loadImage } from "../utils/http";
+import { loadJSON, loadText, loadImage, loadMovie } from "../utils/http";
 
 const emptyImage = new Image();
 
