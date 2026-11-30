@@ -5,9 +5,6 @@ export function convertPropertyStr (str) {
     if (arr.length === 1) {
       arr.unshift('')
     }
-    if (arr.length === 3) {
-      console.error(str)
-    }
     const [context, propertyStr] = arr
     o[context] = {}
     propertyStr.split(';').forEach(v => {

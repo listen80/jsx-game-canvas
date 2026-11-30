@@ -14,8 +14,11 @@ export default class Engine {
       this.$loader = new Loader();
       this.$loader
         .loadConfig()
-        .catch((error) => alert("config.json不存在" + error))
-        .then((config) => this.init(config));
+        .catch((error) => {
+          alert("config.json不存在" + error);
+          return null;
+        })
+        .then((config) => config && this.init(config));
     } else {
       alert("不能直接运行index.html 或者 Chrome版本太老");
     }

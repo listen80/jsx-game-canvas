@@ -2,6 +2,7 @@ import EventBlock from "@/ui/event/EventBlock";
 import Hero from "@/ui/event/Hero";
 
 import { findPath } from "@/utils/physics";
+import { getBlockKey } from "@/utils/block";
 
 // 每格行走补间时长（毫秒）。逻辑坐标 save.position 始终是整数格，
 // heroView 是渲染用的浮点坐标，补间期间两者分离，避免碰撞/存档读到半个格子。
@@ -24,9 +25,6 @@ export default {
     this.mapsDestroyTerrains =
       this.$state.save.mapsDestroyTerrains ||
       (this.$state.save.mapsDestroyTerrains = {});
-    this.mapsDestroyEvents =
-      this.$state.save.mapsDestroyEvents ||
-      (this.$state.save.mapsDestroyEvents = {});
 
     this.mapTerrainsData = this.getMapTerrainsDataX();
     this.mapEventsData = this.getMapEventsDataX();
@@ -60,7 +58,7 @@ export default {
   },
 
   getKey(mapId, x, y) {
-    return String([mapId, x, y]);
+    return getBlockKey(mapId, x, y);
   },
 
   destoryTerrains({ props }) {
@@ -364,10 +362,6 @@ export default {
     this.updateTween();
     this.pollJoy();
     this.pollPath();
-  },
-
-  onkeydown(e) {
-    console.log(e);
   },
 
   render() {

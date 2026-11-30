@@ -3,9 +3,8 @@ export default {
     this.wrapProps = {
       position: { x: 18, y: 1 },
       style: { font: "24px 楷体" },
-      onClick: function () {
-        console.log(this);
-      },
+      // 保留空 handler：该 view 需占据命中区域，删掉会改变点击分发
+      onClick() {},
     };
   },
 

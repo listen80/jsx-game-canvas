@@ -16,15 +16,11 @@ export default {
   onConfirm() {
     const option = this.props.options[this.activeIndex];
     if (option) {
-      this.props.onConfirm?.(
-        this.props.options[this.activeIndex],
-        this.activeIndex
-      );
+      this.props.onConfirm?.(option, this.activeIndex);
     }
   },
 
   onClick({ props }) {
-    debugger;
     this.activeIndex = props.index;
     this.onConfirm();
   },
@@ -43,7 +39,6 @@ export default {
           size={{ height: 1, width: 3 }}
           border={{ width: 3, height: 5 }}
           index={y}
-          // bgColor={`rgba(244,244,31,.5)`}
           onClick={this.onClick}
         ></view>
       );

@@ -11,7 +11,6 @@ export default {
             return (
               <view
                 position={{ x: x, y: startY + rowIndex * rowStep }}
-                // size={{ width, height }}
                 right={(x = x + width)}
                 bottom={(y = y + height)}
               >
@@ -21,7 +20,6 @@ export default {
                     rowIndex,
                     columnIndex,
                     column,
-                    // data: rowData[dataIndex],
                     dataExtra,
                   })
                 ) : (

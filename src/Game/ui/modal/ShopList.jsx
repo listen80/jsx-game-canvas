@@ -32,14 +32,12 @@ export default {
         <Column
           position={{ x: 1, y: 1.5 }}
           render={this.$state.save.shops.map((shopId) => {
-            // const shop = this.$config.shopList[shopId];
             return (
               <view
                 text={shopId}
                 size={{ height: 0.7, width: 7 }}
                 bgColor={"rgba(0,0,0,.5)"}
                 border={thinWhiteBorder}
-                // shop={shop}
                 onClick={this.onClick}
               ></view>
             );

@@ -105,7 +105,6 @@ function renderNode(next) {
 }
 
 export function patchNode(preNode, nextNode) {
-  // console.log("-----", preNode, nextNode);
   // undefined null
   // string number
   // array

@@ -8,7 +8,6 @@ export default {
     const screenWidth = this.$config.screen.width;
     const screenHeight = this.$config.screen.height;
 
-    this.scrollSpeed = 1 / 16;
     this.scrollSpeed = 1;
     this.lineHeight = 1.5;
 
@@ -43,23 +42,13 @@ export default {
         y: screenHeight / 2,
       },
       bgColor: "red",
-      // border: { width: 3 }
     };
 
     this.max = this.textArr.length * this.lineHeight;
-    // this.onClick()
   },
 
-  onDestroy() {},
-
   onClick() {
-    this.$event.emit('startGame')
-    // if (this.$state.map.events) {
-    //   this.$state.map.events.forEach((event) => {
-    //     const { type, data } = event;
-    //     this.$event.emit(type, data);
-    //   });
-    // }
+    this.$event.emit("startGame");
   },
 
   renderContinue() {

@@ -1,4 +1,4 @@
-import Animate from "@/components/Base/Animate";
+import { getBlockKey } from "@/utils/block";
 
 function transform(value, $loader) {
   const mapInfo = $loader.getResource("mapping")[value];
@@ -33,7 +33,7 @@ export default {
   onCreate() {
     // Floor 带 key=mapId，换层会重建此实例，onCreate 用当前层 props 算 key
     this.value = this.props.value;
-    this.key = String([this.$state.mapId, this.props.x, this.props.y]);
+    this.key = getBlockKey(this.$state.mapId, this.props.x, this.props.y);
     if (this.value) {
       this.data = transform(this.props.value, this.$loader);
       this.event = this.props.event || this.props.events;

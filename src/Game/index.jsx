@@ -8,7 +8,6 @@ import Title from "@/ui/scene/Title"; // 游戏选择界面
 import ScrollText from "@/ui/scene/ScrollText"; // 滚动文字 过场界面
 import Movie from "@/ui/scene/Movie"; // 过场电影
 import Window from "@/ui/scene/Window"; // Map 游戏地图
-import Demo from "@/ui/demo"; // 统计信息
 
 import Modal from "@/components/Layout/Modal"; // Modal
 
@@ -43,7 +42,6 @@ export default {
     const { $state } = this;
     const { mapId } = $state;
     const map = this.$loader.getResource("maps")[mapId];
-    // const map = null;
     if (map) {
       const { text, movie } = map;
       if (text) {
@@ -108,8 +106,6 @@ export default {
   },
 
   render() {
-    // return <Demo />
-
     const { $loader } = this;
     if ($loader.getLoading()) {
       return <Loading />;

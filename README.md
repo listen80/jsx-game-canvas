@@ -283,3 +283,13 @@ public/
 | 换层重建（避免图块错位） | `Game/index.jsx` 的 `<Window key={mapId}>`、`Window/index.jsx` 的 `<Floor key={mapId}>`、`Floor.jsx` 的 `<EventBlock key={getKey(...)}>` |
 | 道具拾取计数 | `src/Game/events/item.js` 的 `getItem`（由 `src/Game/index.jsx` 注册） |
 | 节点 diff 与生命周期 | `src/Engine/core/Node.js` |
+| 罗盘/设置/统计三个楼层弹窗 | `src/Game/ui/modal/FloorListModal.jsx` 的 `createFloorListModal()`，三个文件只传差异参数 |
+| 图块键与障碍标记 | `src/Game/utils/block.js` 的 `getBlockKey()` / `markDestroyed()` |
+
+## 代码优化记录
+
+等价重构，不改游戏行为；每阶段 `npm run build` 通过，最终全链路实玩回归零异常。源码从 4262 行降到 3730 行（-532，约 12.5%）。
+
+- 死代码与调试残留（第四轮）：清掉全部 `debugger` / `console.log` / `console.error`（现为 0 处），删除零引用的 `demo`、`Move.jsx`、`transform.js`、`Engine/const/box.js`（原件备份在 `.workbuddy/backup-optimization/2026-11-30/`）；删除未使用的 import、导出与大型注释废弃块，包括 `Hero.jsx` 里整套不可达的旧寻路实现、`EventStream.unbindEvents`、`Loader.loadMovie/loadImageNext/getLoaded`、三个弹窗各 58 行的重复副本。
+- 重复逻辑抽取（第四轮）：罗盘/设置/统计合并为 `createFloorListModal()` 工厂（三者仅标题、宽度、网格偏移、关闭事件不同）；`getBlockKey()` 统一 `String([mapId,x,y])` 与 `[mapId,x,y].join(",")` 两种键写法，`markDestroyed()` 合并两个移除 handler；`OFFSET_ALIGN` / `OFFSET_VERTICAL_ALIGN` 共享给渲染与命中判定（同时消除每节点每帧新建对象的开销）；`Draw.drawTextAt()` 合并两个逐字相同的绘制方法；`StatusBar` 九个条目改数据驱动；`Battle` 复用 `clone()` 并合并三处 `closeBattle`。
+- 顺带修正的低风险问题（第四轮）：`Loader.loadMapping()` 补 `checkStatus()`（原本只剩 mapping 类资源时 `loading` 永不置 false）；`Progress` 在 `total=0` 时进度改 0 避免 NaN 宽度；`Engine` 的 config 加载失败不再用 `undefined` 进入 `init()`；`Title` 删除 dev 模式自动读档（此前换层时 mapId 短暂置空会让 Title 闪现并触发读档，把刚切好的层覆盖回 MT0）。

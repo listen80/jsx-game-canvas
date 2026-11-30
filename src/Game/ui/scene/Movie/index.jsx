@@ -1,7 +1,5 @@
-
 export default {
-
-  render () {
-
+  render() {
+    return null;
   },
-}
+};

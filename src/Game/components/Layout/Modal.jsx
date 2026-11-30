@@ -1,7 +1,6 @@
 export default {
   onCreate() {
     const { width, height } = this.$config.screen;
-    console.log(this.props);
     const props = this.props;
     this.wrapProps = {
       size: { width, height },

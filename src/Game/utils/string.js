@@ -9,26 +9,3 @@ export function calcLength (str) {
   }
   return len
 }
-
-export function splitStringByWidth (str, w) {
-  let len = 0
-  let start = 0
-  const re = []
-  let i = 0
-  for (; i < str.length; i++) {
-    let c = 0
-    if (str.charCodeAt(i) > 127) {
-      c = 2
-    } else {
-      c = 1
-    }
-    len += c
-    if (len > w) {
-      re.push(str.substring(start, i))
-      start = i
-      len = c
-    }
-  }
-  re.push(str.substring(start, i))
-  return re
-}

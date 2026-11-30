@@ -1,6 +1,8 @@
+import { clone } from "@/utils/object";
+
 export default {
   onCreate () {
-    this.enemy = JSON.parse(JSON.stringify(this.$state.enemy))
+    this.enemy = clone(this.$state.enemy)
     this.callback = this.$state.battleCallback || null
     this.turn = false
     this.tick = 0
@@ -22,18 +24,16 @@ export default {
   onClick () {
     if (this.battleMsg) {
       const callback = this.callback
+      this.$event.emit('closeBattle')
       if (this.lose) {
         // 战败：敌人不移除，也不继续后续事件链；血量兜底回到 1 避免负数卡死
         this.$state.save.hero.hp = Math.max(1, this.$state.save.hero.hp)
-        this.$event.emit('closeBattle')
         this.$event.emit('message', '战斗失败，你被送回了序章')
         this.$event.emit('gotoMap', { mapId: 'MT0', position: { x: 6, y: 10 } })
       } else if (this.stalemate) {
         // 僵局：双方都破不了防，伤害恒为 0。允许撤退，敌人保留、事件链不推进
-        this.$event.emit('closeBattle')
         this.$event.emit('message', '攻击不足，已撤退')
       } else {
-        this.$event.emit('closeBattle')
         callback && callback()
       }
     }
