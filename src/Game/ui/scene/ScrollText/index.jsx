@@ -1,9 +1,7 @@
 
 export default {
   onCreate() {
-    const { text, bgm } = this.$state.map;
-
-    this.mapBgm = this.$sound.play("bgm", bgm);
+    const { text } = this.$state.map;
 
     this.textArr = text.split("\n");
 
@@ -52,9 +50,7 @@ export default {
     // this.onClick()
   },
 
-  onDestroy() {
-    this.mapBgm.pause();
-  },
+  onDestroy() {},
 
   onClick() {
     this.$event.emit('startGame')
