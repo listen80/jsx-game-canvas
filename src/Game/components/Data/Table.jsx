@@ -1,6 +1,6 @@
 export default {
   render() {
-    const { dataSource, columns, dataExtra } = this.props;
+    const { dataSource, columns, dataExtra, rowStep = 1, startY = 0 } = this.props;
     let y = 1;
     return (
       <view {...this.props}>
@@ -10,7 +10,7 @@ export default {
             const { title, dataIndex, width = 1, height = 1, render } = column;
             return (
               <view
-                position={{ x: x, y: rowIndex }}
+                position={{ x: x, y: startY + rowIndex * rowStep }}
                 // size={{ width, height }}
                 right={(x = x + width)}
                 bottom={(y = y + height)}

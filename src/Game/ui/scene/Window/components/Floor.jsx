@@ -28,10 +28,6 @@ export default {
       this.$state.save.mapsDestroyEvents ||
       (this.$state.save.mapsDestroyEvents = {});
 
-    const { bgm } = this.mapJSON;
-    if (bgm) {
-      this.mapBgm = this.$sound.play("bgm", bgm);
-    }
     this.mapTerrainsData = this.getMapTerrainsDataX();
     this.mapEventsData = this.getMapEventsDataX();
 
@@ -48,9 +44,6 @@ export default {
   },
 
   onDestroy() {
-    if (this.mapBgm) {
-      this.mapBgm.pause();
-    }
     if (this.$state.floorRef === this) {
       this.$state.floorRef = null;
     }

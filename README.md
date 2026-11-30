@@ -221,6 +221,8 @@ public/
 - 商店退出按钮（本轮）：商店面板高度 9→10，底部新增白框「退出」按钮，真实点击后 `shopId: keyShop1 → null`、弹窗关闭回到 MT0 地图，零异常。`onExit()` 统一走 `closeShop` handler（不直接改 `$state`），所有商店共用同一组件，均带该按钮。
 - 长时间全量测试（本轮）：逐层加载全部 27 层（MT0~MT24）零异常；实测修复 7 项缺陷后，从 MT0 自动驾驶打回 MT10，战斗/开门/拾取/换层全链路零异常。
 - 第二轮深度测试（本轮）：全量 DSL 类型递归扫描（11 类）逐一验证 handler 覆盖；MT22 三岔路（MT21/MT23w/MT23e/MT23s）换层落地正确，MT21→MT_END 通关层到达且「点击继续」可回 MT0；存档完整恢复（层号/坐标/全属性/道具/flags/floors）零差异；6 类商店全部打开、真实点击购买与钱不足拒绝均正常；5 个弹窗开关与遮罩点击关闭、摇杆逐格移动、MT2 enemy 链清门全部通过。最终 MT0→MT10 主流程回归零异常。
+- 第三轮深度测试（本轮）：5 个弹窗逐个打开截图核验渲染；敌人图鉴 31 条数据分 4 页、真实点击翻页正确（第 1→2 页，页码/图标/属性列均对）；战斗僵局（双方攻防相等）实测 5 秒 hp 不减、点击「撤退」后正常退出且血量保留；MT0 黄门无钥匙撞门不移动、有钥匙消耗 1 把并写入 `mapsDestroyTerrains`；MT_END「点击继续」回 MT0。全量 DSL 扫描发现 `setBlock`/`hide`（MT22 通关剧情）无 handler，但其目标地图 `MT_1` 与图块 181/octopus 均不存在，属原游戏废弃数据，静默丢弃不崩。最终综合回归（图鉴翻页→僵局撤退→主流程 autodrive）全程零异常。
+- 换层声音（第四轮）：隔离 dev 模式 `Title.onCreate` 自动读档的干扰后实测 MT0→MT1→MT19，每次换层旧 BGM 均被 pause 并从缓存移除、目标层 BGM 各播放一次，缓存始终只保留当前层，零异常。生产构建无 dev 自动读档，不受干扰。
 
 本次实玩定位并已修复的问题：
 
@@ -242,6 +244,9 @@ public/
 - 音效加载崩溃（第二轮）：MT22 剧情事件 `{"type":"playSound","name":"unlockCtrl.mp3"}` 把文件名放在 `name` 而非 `data`，`runEvent()` 只传 `data` 导致 handler 拼出 `Sound/undefined/undefined`；且 `loadSound()` 的 error 回调把 audio 当 `(src, el)` 第一个参数传入，使 `el=undefined`，`Sound.control()` 里 `el.loop` 赋值抛 `Cannot set properties of undefined (setting 'loop')`。修：`runEvent()` 对 playSound 传整事件；handler 兼容 `name`/`data`/字符串并默认按 `se` 目录；`loadSound()` error 回调改传 `(src, null)`；`Sound.control()` 对空 el 静默降级（文件 `unlockCtrl.mp3` 本就不存在，也不再崩）。
 - 结局「点击继续」无法命中（第二轮）：`ScrollText.continueMessage` 的 `size` 被注释掉，引擎命中判定按 `size.width/height` 算，宽高为 0 导致通关层 MT_END 的按钮永远点不到、游戏卡死。补 `size:{width:8,height:2}`，MT_END 点击后正确回 MT0 重开。
 - 弹窗遮罩关闭（第二轮）：`index.jsx` 里除 EnemyInfo 外 5 个 Modal 都没传 `onClose`，点遮罩关不掉罗盘/商店列表/商店/统计/设置。统一补 `onClose`（战斗弹窗刻意不接，避免绕过结算中断事件链）。
+- 战斗僵局卡死（第三轮）：双方攻防相等（`hero.atk<=enemy.def && enemy.atk<=hero.def`）时谁都扣不了血，`Battle.calc()` 的 tick 无限空转、`battleMsg` 永不出现，而 `onClick()` 只在 `battleMsg` 存在时才响应，导致战斗无法退出。加僵局检测直接给出「攻击不足以破防，点击撤退」提示，点击后 `closeBattle` 且敌人保留、事件链不推进、血量不损失。
+- 敌人图鉴退化与溢出（第三轮）：`EnemyInfo` 的 `render2()`（Table + 名字/生命/攻击/防御/损失完整列）被弃用，`render()` 改用简化 Grid 只列名字，属性列全丢；31 条敌人数据按 1 格行距排布远超 11 格弹窗、底部大量溢出黑框。恢复 Table 版并用 `checkBattle()` 补出「损失」列数据；改分页（每页 10 条、共 4 页）+ `Table` 新增 `rowStep` 压缩行距。另修翻页按钮无法命中：按钮 `position.y=10.1`、`size.height=0.9` 使命中区间 [11.1,12) 内无整数，而引擎 `gameY` 经 `Math.floor` 只取整数——改为整数 y=10、height=1 后命中正常。
+- 换层声音残留（第四轮）：`Sound.control()` 每次播放都新建 Audio 且不缓存引用，换层时 `Floor`/`ScrollText` 各自 pause 持有的对象，但 `loadSound` 的 `canplay` 回调异步触发，pause 之后回调仍可能 `play()`，旧 BGM 复活叠加；且 MT0 序章走 `ScrollText`（无 key），startGame 时 mapId 置 null 又回 MT0 在同一帧完成、组件不重建，停声后无人重播。改：`Sound` 按 `type/name` 缓存 Audio 并新增 `stopAll()`（pause + 清缓存 + 使在途 canplay 回调失效）；`gotoMap`/`gotoTitle` 入口统一 `stopAll()`；BGM 播放统一收归 `gotoMap` 的 loadMap 回调，`Floor`/`ScrollText` 不再各自播放或暂停；`ScrollText.onDestroy` 补空 Audio 防御。
 - 钥匙拾取（本轮）：根组件只 `registry()` 了 `common/mota/sound`，`events/item.js` 的 `getItem` 从未注册——红药水走 `setSaveByStr` 所以有效，钥匙走 `getItem` 因此拾取后不计数、门打不开。现补上 `itemEvent` 注册。
 - 行走补间（本轮）：`Floor` 把逻辑格坐标 `save.position` 与渲染浮点坐标 `$state.heroView` 分离，`tick()` 每帧推进 `updateTween()`，移动/点击/寻路统一走 `tryMove()` 的一格补间。修 `findPath()` 返回的「目标→起点」逆序被 `shift()` 当成正向取用，导致点击第一步瞬移到终点再倒走的问题（改 `pop()`），并给 `tryMove()` 加单格 `Math.sign` 保护。
 - 主角朝向/动画（本轮）：`Hero.render()` 漏传 `sposition`，主角恒定显示精灵图左上角第 0 帧。补 `sposition={{ sx: heroFrame, sy }}`，`Floor.updateTween()` 按补间进度写 `$state.heroFrame` 切换行走帧，`sy` 取 `save.position.sy`（0 下/1 左/2 右/3 上）。

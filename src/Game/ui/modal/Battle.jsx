@@ -28,6 +28,10 @@ export default {
         this.$event.emit('closeBattle')
         this.$event.emit('message', '战斗失败，你被送回了序章')
         this.$event.emit('gotoMap', { mapId: 'MT0', position: { x: 6, y: 10 } })
+      } else if (this.stalemate) {
+        // 僵局：双方都破不了防，伤害恒为 0。允许撤退，敌人保留、事件链不推进
+        this.$event.emit('closeBattle')
+        this.$event.emit('message', '攻击不足，已撤退')
       } else {
         this.$event.emit('closeBattle')
         callback && callback()
@@ -44,6 +48,13 @@ export default {
     const save = this.$state.save
     const hero = save.hero
     const tick = 3
+    // 僵局检测：双方攻击都不足以破防时，原逻辑 tick 会无限空转、battleMsg 永不出现，
+    // 玩家无法结束战斗。改为直接给出撤退提示，点击后退出且不推进事件链。
+    if (hero.atk - enemy.def <= 0 && enemy.atk - hero.def <= 0) {
+      this.stalemate = true
+      this.battleMsg = '攻击不足以破防，点击撤退'
+      return
+    }
     if (enemy.hp > 0) {
       this.tick++
       if (this.tick === tick) {

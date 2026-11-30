@@ -46,17 +46,26 @@ export default {
     this.emit("message", "存档成功");
   },
 
-  [gotoMap](data, { $state, $loader }) {
+  [gotoMap](data, { $state, $loader, $sound }) {
     const mapId = getMapId(data);
     if (!mapId) {
       return;
     }
+    // 换层先停掉上一层残留的 BGM/音效，避免新旧声音叠加。
+    // 放在这里统一处理，而不是依赖各场景 onDestroy 里各自 pause：
+    // Sound 的 canplay 回调异步触发，组件销毁时的 pause 可能被随后回调覆盖。
+    $sound && $sound.stopAll();
     const position = data && typeof data === "object" && data.position;
     $state.mapId = null;
     return $loader.loadMap(mapId).then((map) => {
       $state.map = map;
       // 同步存档层号：否则存档永远停留在初始 MT1，读档会回错层
       $state.save.mapId = mapId;
+      // BGM 统一由换层入口管理：上面 stopAll 停掉旧声，这里播目标层的 BGM。
+      // 不再由 Floor/ScrollText 各自播放，避免组件复用导致漏播或旧声复活。
+      if (map && map.bgm && $sound) {
+        $sound.play("bgm", map.bgm);
+      }
       if (position) {
         Object.assign($state.save.position, position);
       }
@@ -67,7 +76,8 @@ export default {
     });
   },
 
-  [gotoTitle](data, { $state }) {
+  [gotoTitle](data, { $state, $sound }) {
+    $sound && $sound.stopAll();
     $state.mapId = null;
   },
 
