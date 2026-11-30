@@ -29,10 +29,6 @@ export default {
         event: "loadGame",
       },
     ];
-
-    if (__DEV__) {
-      this.$event.emit("loadGame");
-    }
   },
 
   onConfirm({ event }) {

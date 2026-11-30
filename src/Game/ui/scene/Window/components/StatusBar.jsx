@@ -1,3 +1,16 @@
+// 状态栏各条目仅取值与图标帧不同，其余布局/事件完全一致。
+const STATUS_ROWS = [
+  { sy: 2, value: (save) => save.hero.lv },
+  { sy: 3, value: (save) => save.hero.hp },
+  { sy: 4, value: (save) => save.hero.atk },
+  { sy: 5, value: (save) => save.hero.def },
+  { sy: 6, value: (save) => save.hero.exp },
+  { sy: 7, value: (save) => save.money },
+  { sy: 8, value: (save) => save.items.yellowKey },
+  { sy: 9, value: (save) => save.items.blueKey },
+  { sy: 10, value: (save) => save.items.redKey },
+];
+
 export default {
   onCreate() {
     this.wrapProps = {
@@ -16,86 +29,27 @@ export default {
   render() {
     const { wrapProps, $state } = this;
     const { save } = $state;
-
-    const rowProperty = [
-      {
-        text: save.hero.lv,
-        sposition: { sy: 2 },
-        event: "message",
-        data: "属性",
-      },
-      {
-        text: save.hero.hp,
-        sposition: { sy: 3 },
-        event: "message",
-        data: "属性",
-      },
-      {
-        text: save.hero.atk,
-        sposition: { sy: 4 },
-        event: "message",
-        data: "属性",
-      },
-      {
-        text: save.hero.def,
-        sposition: { sy: 5 },
-        event: "message",
-        data: "属性",
-      },
-      {
-        text: save.hero.exp,
-        sposition: { sy: 6 },
-        event: "message",
-        data: "属性",
-      },
-      {
-        text: save.money,
-        sposition: { sy: 7 },
-        event: "message",
-        data: "属性",
-      },
-      {
-        text: save.items.yellowKey,
-        sposition: { sy: 8 },
-        event: "message",
-        data: "属性",
-      },
-      {
-        text: save.items.blueKey,
-        sposition: { sy: 9 },
-        event: "message",
-        data: "属性",
-      },
-      {
-        text: save.items.redKey,
-        sposition: { sy: 10 },
-        event: "message",
-        data: "属性",
-      },
-    ];
-
     const size = { width: 1, height: 1 };
+
     return (
       <view {...wrapProps}>
-        {rowProperty.map(({ sposition, text, event, data }, index) => {
-          return (
+        {STATUS_ROWS.map(({ sy, value }, index) => (
+          <view
+            position={{ y: index * 1.2 + 0.2 }}
+            size={{ width: 4 }}
+            event="message"
+            data="属性"
+            onClick={this.onClick}
+          >
+            <view image="icons" size={size} sposition={{ sy }} />
             <view
-              position={{ y: index * 1.2 + 0.2 }}
-              size={{ width: 4 }}
-              event={event}
-              data={data}
-              onClick={this.onClick}
-            >
-              <view image="icons" size={size} sposition={sposition} />
-              <view
-                position={{ x: 1.5 }}
-                size={{ height: 1, width: 2.5 }}
-                bgColor={"rgba(0,0,0,.5)"}
-                text={text}
-              ></view>
-            </view>
-          );
-        })}
+              position={{ x: 1.5 }}
+              size={{ height: 1, width: 2.5 }}
+              bgColor="rgba(0,0,0,.5)"
+              text={value(save)}
+            ></view>
+          </view>
+        ))}
       </view>
     );
   },

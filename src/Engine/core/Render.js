@@ -1,6 +1,6 @@
 import { baseStyle } from "../const/style";
+import { OFFSET_ALIGN, OFFSET_VERTICAL_ALIGN } from "../const/align";
 import Draw from "./Draw";
-import { defaultHeight, defaultWidth } from "../const/box";
 import {
   isArray,
   isDisalbedElement,
@@ -142,12 +142,10 @@ export default class Render extends Draw {
       const { width = 0, height = 0 } = size || {};
 
       const { align = "left", verticalAlign = "top" } = node.props;
-      const offsetAlign = { left: 0, center: -0.5, right: -1 };
-      const offsetAlignRate = offsetAlign[align];
+      const offsetAlignRate = OFFSET_ALIGN[align];
       offsetX += x + width * offsetAlignRate;
 
-      const offsetVerticalAlign = { top: 0, middle: -0.5, bottom: -1 };
-      const offsetVerticalAlignRate = offsetVerticalAlign[verticalAlign];
+      const offsetVerticalAlignRate = OFFSET_VERTICAL_ALIGN[verticalAlign];
       offsetY += y + height * offsetVerticalAlignRate;
     }
     this.drawNode(node, offsetX, offsetY, offsetParent);

@@ -1,6 +1,4 @@
-import { baseStyle } from "../const/style";
-import Draw from "./Draw";
-import { defaultHeight, defaultWidth } from "../const/box";
+import { OFFSET_ALIGN, OFFSET_VERTICAL_ALIGN } from "../const/align";
 import {
   isArray,
   isDisalbedElement,
@@ -81,9 +79,9 @@ export default class EventStream {
     if (e.type === "touchmove") {
       e.preventDefault();
     }
-    this.colletEvent(e);
+    this.collectEvent(e);
   };
-  colletEvent(e) {
+  collectEvent(e) {
     this.currentFramesList.push(e);
   }
   runEvent(element, name, e) {
@@ -102,8 +100,6 @@ export default class EventStream {
       const { name, $node } = e;
       this.runEvent($node, name, e);
     });
-    // const length = this.currentFramesList.length;
-    // this.currentFramesList.splice(0, length);
     this.currentFramesList = [];
   }
   bind(events, dom) {
@@ -118,15 +114,6 @@ export default class EventStream {
     this.bind(listEvents, canvas);
     this.bind(keyEvents, window);
   }
-  unbindEvents() {
-    const canvas = this.canvas;
-    listEvents.forEach((name) => {
-      document.addEventListener(name.toLowerCase(), this.callback, {
-        passive: false,
-      });
-    });
-  }
-
   calcChildren(node, offsetX, offsetY, offsetParent) {
     const { children } = node;
     children.forEach((child) =>
@@ -146,15 +133,13 @@ export default class EventStream {
 
       const { align, verticalAlign } = props;
       if (align) {
-        const offsetAlign = { left: 0, center: -0.5, right: -1 };
-        const offsetAlignRate = offsetAlign[align];
+        const offsetAlignRate = OFFSET_ALIGN[align];
         offsetX += x + width * offsetAlignRate;
       } else {
         offsetX += x;
       }
       if (verticalAlign) {
-        const offsetVerticalAlign = { top: 0, middle: -0.5, bottom: -1 };
-        const offsetVerticalAlignRate = offsetVerticalAlign[verticalAlign];
+        const offsetVerticalAlignRate = OFFSET_VERTICAL_ALIGN[verticalAlign];
         offsetY += y + height * offsetVerticalAlignRate;
       } else {
         offsetY += y;

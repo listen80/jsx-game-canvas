@@ -1,6 +1,7 @@
 import * as save from "../utils/save";
 
 import { clone } from "../utils/object.js";
+import { getBlockKey, markDestroyed } from "../utils/block.js";
 
 const getMapId = (data) =>
   typeof data === "string" ? data : data && (data.mapId || data.map);
@@ -31,7 +32,7 @@ export default {
     this.emit("gotoMap", $state.save.mapId);
   },
 
-  [endGame](data, { $state, $config }) {
+  [endGame]() {
     window.close();
   },
 
@@ -71,7 +72,6 @@ export default {
       }
       const timer = setTimeout(() => {
         $state.mapId = mapId;
-        clearTimeout(timer);
       });
     });
   },
@@ -82,11 +82,11 @@ export default {
   },
 
   [openShop](shopId, { $state, $loader }) {
-    return $loader.loadShop(shopId).then((map) => {
+    return $loader.loadShop(shopId).then(() => {
       $state.shopId = shopId;
     });
   },
-  [closeShop](shopId, { $state, $loader }) {
+  [closeShop](data, { $state }) {
     $state.shopId = null;
   },
 
@@ -117,17 +117,10 @@ export default {
   // 地图 DSL 里的 removeBlock data 是 [x,y] 数组（如 MT2 战士守门），
   // 而 EventBlock 内建事件传的是 "mapId,x,y" 字符串，两种都要兼容。
   [removeBlock](key, { $state }, next) {
-    if (!$state.save.mapsDestroyTerrains) {
-      $state.save.mapsDestroyTerrains = {};
-    }
-    let realKey = key;
-    if (Array.isArray(key)) {
-      realKey = [$state.mapId || $state.save.mapId, key[0], key[1]].join(",");
-    }
-    if (realKey != null) {
-      $state.save.mapsDestroyTerrains[realKey] = true;
-    }
-    next && next();
+    const realKey = Array.isArray(key)
+      ? getBlockKey($state.mapId || $state.save.mapId, key[0], key[1])
+      : key;
+    markDestroyed($state, realKey, next);
   },
 
   // 地图 DSL 的 enemy 事件：data 是敌人 id 字符串（如 "yellowKnight"），
@@ -150,12 +143,11 @@ export default {
       next && next();
       return;
     }
-    if (!$state.save.mapsDestroyTerrains) {
-      $state.save.mapsDestroyTerrains = {};
-    }
-    const key = [data.mapId, data.position.x, data.position.y].join(",");
-    $state.save.mapsDestroyTerrains[key] = true;
-    next && next();
+    markDestroyed(
+      $state,
+      getBlockKey(data.mapId, data.position.x, data.position.y),
+      next
+    );
   },
 
   // 战斗：enemy 是地图上的敌人数据，next 是战斗结束后的回调

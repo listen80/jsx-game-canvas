@@ -20,7 +20,7 @@ export default class Sound {
         try { audio.currentTime = 0 } catch (e) {}
       }
       const p = audio[control]()
-      p && p.catch && p.catch((e) => e && console.log(e))
+      p && p.catch && p.catch(() => {})
       return audio
     }
     audio = loadSound(`Sound/${type}/${name}`, (src, el) => {
@@ -31,7 +31,7 @@ export default class Sound {
       }
       el.loop = type === 'bgm'
       const p = el[control]()
-      p && p.catch && p.catch((e) => e && console.log(e))
+      p && p.catch && p.catch(() => {})
     })
     this.sounds[key] = audio
     return audio

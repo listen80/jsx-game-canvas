@@ -1,6 +1,5 @@
-import { loadJSON, loadText, loadImage, loadMovie } from "../utils/http";
+import { loadJSON, loadText, loadImage } from "../utils/http";
 
-const emptyImage = new Image();
 
 export default class Loader {
   #resource = Object.create(null);
@@ -17,24 +16,10 @@ export default class Loader {
   }
 
   init(config) {
-    // this.loading = true
-    // config.init.map((item) => this.loadJSON(item))
-
-    // .then(
-    //   (...all) => {
-    //     config.init.forEach((item, index) => {
-    //       config[item] = all[index];
-    //     });
-    //   }
-    // )
     this.config = config;
     this.loadMapping();
     this.loadImage();
     this.loadSprite();
-  }
-
-  getLoaded() {
-    return this.loaded;
   }
 
   getLoading() {
@@ -57,6 +42,7 @@ export default class Loader {
       loadText(`Data/${name}`).then((data) => {
         this.loaded++;
         this.#resource.mapping = data;
+        this.checkStatus();
       });
     });
   }
@@ -65,17 +51,6 @@ export default class Loader {
     this.config.resource.images.forEach((name) => {
       this.total++;
       loadImage(`Image/${name}`).then((data) => {
-        this.#resource.image[name] = data;
-        this.loaded++;
-        this.checkStatus();
-      });
-    });
-  }
-
-  loadMovie() {
-    this.config.resource.images.forEach((name) => {
-      this.total++;
-      loadMovie(`Image/${name}`).then((data) => {
         this.#resource.image[name] = data;
         this.loaded++;
         this.checkStatus();
@@ -101,9 +76,6 @@ export default class Loader {
   }
 
   loadMap(id) {
-    // if (this.#resource.maps[id]) {
-    //   return Promise.resolve(this.#resource.maps[id]);
-    // }
     this.loaded = 0;
     this.total = 0;
 
@@ -117,9 +89,6 @@ export default class Loader {
   }
 
   loadShop(id) {
-    // if (this.#resource.maps[id]) {
-    //   return Promise.resolve(this.#resource.maps[id]);
-    // }
     this.loaded = 0;
     this.total = 0;
 
@@ -147,20 +116,5 @@ export default class Loader {
 
   loadConfig() {
     return loadJSON("config.json");
-  }
-
-  loadImageNext(url) {
-    this.#resource.image[url] = emptyImage;
-    this.total++;
-    if (!url) {
-      return;
-    }
-    return loadImage(`Image/${url}`)
-      .then((data) => {
-        this.#resource.image[url] = data;
-        this.loaded++;
-        this.checkStatus();
-      })
-      .catch((e) => {});
   }
 }

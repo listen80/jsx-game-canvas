@@ -1,7 +1,5 @@
 import Table from "@/components/Data/Table";
-import { transform } from "@/transform";
 import { toggleShowEnemyInfo } from '@/events/mota'
-import Grid from "@/components/Grid/Grid";
 
 const PAGE_SIZE = 10;
 
@@ -14,11 +12,8 @@ const columns = [
       return (
         <view
           image={"enemys"}
-          // position={{ x, y }}
           sposition={{ sx: 0, sy: rowIndex }}
           size={{ width: 1, height: 1 }}
-          // bgColor={"yellow"}
-          // border={{ width: 3 }}
         ></view>
       );
     },
@@ -33,7 +28,6 @@ const columns = [
         <view
           text={rowData[column.dataIndex]}
           size={{ width: column.width, height: column.height }}
-          // bgColor={"red"}
         ></view>
       );
     },
@@ -48,7 +42,6 @@ const columns = [
         <view
           text={rowData[column.dataIndex]}
           size={{ width: column.width, height: column.height }}
-          // bgColor={"#ccc"}
         ></view>
       );
     },
@@ -63,7 +56,6 @@ const columns = [
         <view
           text={rowData[column.dataIndex]}
           size={{ width: column.width, height: column.height }}
-          // bgColor={"#abc"}
         ></view>
       );
     },
@@ -78,7 +70,6 @@ const columns = [
         <view
           text={rowData[column.dataIndex]}
           size={{ width: column.width, height: column.height }}
-          // bgColor={"#eee"}
         ></view>
       );
     },

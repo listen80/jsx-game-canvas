@@ -104,8 +104,9 @@ export default class Draw {
     }
   }
 
-  drawText(node, offsetX, offsetY) {
-    const { text, size } = node.props;
+  // 两种调用入口（节点 / 裸文本）共用同一套对齐与像素换算，
+  // 避免两处实现漂移导致节点文字与内联文字位置不一致。
+  drawTextAt(text, offsetX, offsetY, size) {
     const { context } = this;
     const { pixelRatio } = this.config;
     const { textAlign, textBaseline } = context;
@@ -121,21 +122,13 @@ export default class Draw {
     context.fillText(text, offsetX * pixelRatio, offsetY * pixelRatio);
   }
 
+  drawText(node, offsetX, offsetY) {
+    const { text, size } = node.props;
+    this.drawTextAt(text, offsetX, offsetY, size);
+  }
+
   drawTextPrimitiv(text, offsetX, offsetY, node) {
-    const { size } = node.props;
-    const { context } = this;
-    const { pixelRatio } = this.config;
-    const { textAlign, textBaseline } = context;
-    const { width = 0, height = 0 } = size || {};
-
-    if (textAlign === "center") {
-      offsetX += width / 2;
-    }
-
-    if (textBaseline === "middle") {
-      offsetY += height / 2;
-    }
-    context.fillText(text, offsetX * pixelRatio, offsetY * pixelRatio);
+    this.drawTextAt(text, offsetX, offsetY, node.props.size);
   }
 
   drawLineGradient(node, offsetX, offsetY) {

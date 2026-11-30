@@ -28,7 +28,7 @@ export default {
 
   getProgressOn() {
     const { $loader } = this;
-    const rate = $loader.loaded / $loader.total;
+    const rate = $loader.total ? $loader.loaded / $loader.total : 0;
     this.progress.size.width = this.progressBar.size.width * rate;
   },
 
