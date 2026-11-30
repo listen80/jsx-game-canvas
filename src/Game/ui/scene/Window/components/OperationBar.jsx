@@ -72,12 +72,13 @@ export default {
 
     return (
       <view {...this.wrapProps}>
-        {rowProperty.map(({ sposition, text, event }, index) => {
+        {rowProperty.map(({ sposition, text, event, data }, index) => {
           return (
             <view
               position={{ y: index * 1.2 + 0.2 }}
               size={{ width: 4 }}
               event={event}
+              data={data}
               onClick={this.onClick}
             >
               <icon image="icons" size={size} sposition={sposition} />

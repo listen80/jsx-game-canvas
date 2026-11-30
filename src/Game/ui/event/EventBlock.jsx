@@ -47,28 +47,41 @@ export default {
     this.$event.emit("unregisterBlock", this.key);
   },
 
-  runEvent(i = 0) {
-    const e = this.event[i];
+  // 执行事件链。list/i 为局部游标，不改写 this.event：
+  // 原实现把 if 分支直接赋给 this.event，导致分支执行完就丢失后续事件，
+  // 且再次触发时永远重放同一分支（仙子的多段条件对话因此错乱）。
+  runEvent(i = 0, list = this.event, done = null) {
+    const e = list && list[i];
     if (!e) {
+      done && done();
       return;
     }
     const { data, type, condition, yes, no } = e;
+    const next = () => this.runEvent(i + 1, list, done);
     if (type === "if") {
       const branch = this.$event.emit("checkSaveByStr", condition) ? yes : no;
-      if (Array.isArray(branch)) {
-        this.event = branch;
-        this.runEvent();
+      if (Array.isArray(branch) && branch.length) {
+        this.runEvent(0, branch, next);
       } else {
-        this.runEvent(i + 1);
+        next();
       }
     } else if (type === "battle") {
       // 战斗是异步的：战斗面板关闭后才会执行回调，继续后续事件
-      this.$event.emit("battle", data, () => this.runEvent(i + 1));
+      this.$event.emit("battle", data, next);
     } else if (type === "removeSelf" || type === "removeBlock") {
-      this.$event.emit("removeBlock", this.key, () => this.runEvent(i + 1));
+      // DSL 的 removeBlock/removeSelf 可带 [x,y] 坐标（如 MT2 战士清门、MT4 小偷修路）；
+      // 无 data 时才是移除自身。原实现无条件 emit this.key，忽略 data。
+      this.$event.emit("removeBlock", data || this.key, next);
+    } else if (type === "talk") {
+      // 对话是异步的：全部翻页读完后再继续事件链
+      this.$event.emit("talk", data, next);
+    } else if (type === "playSound") {
+      // 音效事件把文件名放在 name 字段，传整个事件对象让 handler 取用
+      this.$event.emit("playSound", e);
+      next();
     } else {
       this.$event.emit(type, data);
-      this.runEvent(i + 1);
+      next();
     }
   },
 

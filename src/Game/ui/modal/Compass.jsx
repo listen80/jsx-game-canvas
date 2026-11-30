@@ -5,8 +5,13 @@ const width = 11;
 const height = 11;
 
 export default {
-  onClick({ props }) {
-    const { text } = props;
+  onClick(e) {
+    // 阻断冒泡，否则点击会命中下层操作栏按钮（如「读档」），把刚切好的层覆盖掉
+    e.cancelBubble = true;
+    const { text } = e.props || {};
+    if (!text) {
+      return;
+    }
     this.$event.emit("toggleShowCompass");
     this.$event.emit("gotoMap", { mapId: text });
   },

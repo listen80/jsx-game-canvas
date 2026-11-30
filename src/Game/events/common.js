@@ -20,7 +20,9 @@ const checkSave = "checkSave";
 const setSaveByStr = "setSaveByStr";
 const checkSaveByStr = "checkSaveByStr";
 const removeBlock = "removeBlock";
+const removeMapBlock = "removeMapBlock";
 const battle = "battle";
+const enemy = "enemy";
 const closeBattle = "closeBattle";
 
 export default {
@@ -53,6 +55,8 @@ export default {
     $state.mapId = null;
     return $loader.loadMap(mapId).then((map) => {
       $state.map = map;
+      // 同步存档层号：否则存档永远停留在初始 MT1，读档会回错层
+      $state.save.mapId = mapId;
       if (position) {
         Object.assign($state.save.position, position);
       }
@@ -99,11 +103,47 @@ export default {
     return save.checkSaveByStr($state, data);
   },
 
-  // 按地图坐标移除地形/事件，存档后仍然生效
+  // 按地图坐标移除地形/事件，存档后仍然生效。
+  // 地图 DSL 里的 removeBlock data 是 [x,y] 数组（如 MT2 战士守门），
+  // 而 EventBlock 内建事件传的是 "mapId,x,y" 字符串，两种都要兼容。
   [removeBlock](key, { $state }, next) {
     if (!$state.save.mapsDestroyTerrains) {
       $state.save.mapsDestroyTerrains = {};
     }
+    let realKey = key;
+    if (Array.isArray(key)) {
+      realKey = [$state.mapId || $state.save.mapId, key[0], key[1]].join(",");
+    }
+    if (realKey != null) {
+      $state.save.mapsDestroyTerrains[realKey] = true;
+    }
+    next && next();
+  },
+
+  // 地图 DSL 的 enemy 事件：data 是敌人 id 字符串（如 "yellowKnight"），
+  // 需从图集取完整敌人数据再走 battle，并接上后续事件链（如守门战士清掉两扇门）。
+  [enemy](data, { $state, $loader }, next) {
+    const enemies = $loader.getResource("sprites").enemys;
+    const enemyData = typeof data === "string" ? enemies[data] : data;
+    if (!enemyData) {
+      next && next();
+      return;
+    }
+    $state.enemy = clone(enemyData);
+    $state.battleCallback = next || null;
+    $state.showBattle = true;
+  },
+
+  // DSL：移除另一张地图上的图块，如 MT4 小偷剧情开 MT2 的门 / 修 MT18 的路
+  [removeMapBlock](data, { $state }, next) {
+    if (!data || !data.mapId || !data.position) {
+      next && next();
+      return;
+    }
+    if (!$state.save.mapsDestroyTerrains) {
+      $state.save.mapsDestroyTerrains = {};
+    }
+    const key = [data.mapId, data.position.x, data.position.y].join(",");
     $state.save.mapsDestroyTerrains[key] = true;
     next && next();
   },

@@ -4,7 +4,7 @@ import { mediumWhiteBorder } from "@/constant/border";
 import { font25 } from "@/constant/font";
 
 const width = 8;
-const height = 9;
+const height = 10;
 
 export default {
   onCreate() {
@@ -31,6 +31,11 @@ export default {
       this.$state.shopId = null;
     }
   },
+  // 退出按钮：走 closeShop handler 统一清理 shopId，不直接改 $state
+  onExit() {
+    this.$event.emit("closeShop");
+  },
+
   renderText() {
     return this.textArr.map((text, index) => (
       <view position={{ y: index / 2 }} text={text}></view>
@@ -57,6 +62,14 @@ export default {
         ></view>
         <view position={{ x: width / 2, y: 2 }}>{this.renderText()}</view>
         <Select position={{ x: width / 2, y: 5 }} options={this.shopJSON.choices} onConfirm={this.onConfirm} />
+        <view
+          text="退出"
+          position={{ x: width / 2, y: height - 1 }}
+          size={{ width: 3, height: 1 }}
+          align="center"
+          border={mediumWhiteBorder}
+          onClick={this.onExit}
+        ></view>
       </view>
     );
   },

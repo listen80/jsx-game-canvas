@@ -6,8 +6,10 @@ export default {
     this.wrapProps = {
       size: { width, height },
       bgColor: "rgba(0,0,0,0.4)",
-      onClick() {
-        props.onClick?.();
+      onClick(e) {
+        // 遮罩吞掉点击，不透传到下层地图/操作栏；点遮罩关闭弹窗
+        e.cancelBubble = true;
+        (props.onClose || props.onClick)?.();
       },
     };
     this.closeButtonProps = {

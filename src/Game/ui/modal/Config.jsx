@@ -5,8 +5,14 @@ const width = 10;
 const height = 11;
 
 export default {
-  onClick({ text }) {
-    this.$event.emit("toggleShowCompass");
+  onClick(e) {
+    // 阻断冒泡，避免误触下层地图/操作栏
+    e.cancelBubble = true;
+    const { text } = e.props || {};
+    if (!text) {
+      return;
+    }
+    this.$event.emit("toggleShowConfig");
     this.$event.emit("gotoMap", { mapId: text });
   },
 
@@ -24,7 +30,7 @@ export default {
         border={{ width: 2, color: "white" }}
       >
         <view
-          text="选择楼层"
+          text="设置 · 楼层"
           position={{ x: width / 2, y: 0.8 }}
           style={{ font: font25 }}
         ></view>
@@ -33,18 +39,18 @@ export default {
           position={{ x: width / 2, y: 1.5 }}
           size={{ width: width - 1, height }}
           columns={3}
-          columnWidth={3}
-          render={this.$state.save.floors.map((floor) => {
+          data={this.$state.save.floors}
+          render={(item, { rowIndex, columnIndex }) => {
             return (
               <view
-                text={floor}
-                position={{ x: 0.2 }}
+                text={item}
+                position={{ x: 0.2 + rowIndex * 3, y: columnIndex * 0.9 }}
                 size={{ height: 0.9, width: 2.6 }}
                 border={{ width: 1, color: "white" }}
                 onClick={this.onClick}
               ></view>
             );
-          })}
+          }}
         ></Grid>
       </view>
     );
