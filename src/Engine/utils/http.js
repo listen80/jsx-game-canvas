@@ -55,7 +55,10 @@ export const loadSound = (src, callback) => {
   audio.addEventListener('canplay', () => {
     callback && callback(src, audio)
   })
-  audio.addEventListener('error', () => callback(audio))
+  // error 时不能把 audio 当作 (src, el) 回调：原写法 callback(audio)
+  // 会让 el 变成 undefined，进而在 Sound.control 里 el.loop 赋值崩溃。
+  // 传 (src, null) 让调用方自行降级。
+  audio.addEventListener('error', () => callback && callback(src, null))
   audio.src = src
   return audio
 }

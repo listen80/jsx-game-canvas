@@ -34,10 +34,12 @@ export default {
       style: {
         font: `${continueMessageFontSize}px 楷体`,
       },
-      // size: {
-      //   width: (continueMessageFontSize / 32) * 4,
-      //   height: continueMessageFontSize / 32,
-      // },
+      // 命中判定按 size 的宽高计算；原来注释掉导致宽高为 0，
+      // 「点击继续」永远无法命中，通关/序章卡死。给足按钮尺寸。
+      size: {
+        width: 8,
+        height: 2,
+      },
       position: {
         x: screenWidth / 2,
         y: screenHeight / 2,

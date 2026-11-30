@@ -8,9 +8,16 @@ export default class Sound {
   }
 
   control (type, name, control) {
+    if (!name) {
+      return null
+    }
     return loadSound(`Sound/${type}/${name}`, (src, el) => {
+      if (!el) {
+        return
+      }
       el.loop = type === 'bgm'
-      el[control]().catch((e) => e && console.log(e))
+      const p = el[control]()
+      p && p.catch && p.catch((e) => e && console.log(e))
     })
   }
 

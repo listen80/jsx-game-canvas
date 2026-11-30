@@ -22,15 +22,23 @@ export default {
   onClick () {
     if (this.battleMsg) {
       const callback = this.callback
-      this.$event.emit('closeBattle')
-      callback && callback()
+      if (this.lose) {
+        // 战败：敌人不移除，也不继续后续事件链；血量兜底回到 1 避免负数卡死
+        this.$state.save.hero.hp = Math.max(1, this.$state.save.hero.hp)
+        this.$event.emit('closeBattle')
+        this.$event.emit('message', '战斗失败，你被送回了序章')
+        this.$event.emit('gotoMap', { mapId: 'MT0', position: { x: 6, y: 10 } })
+      } else {
+        this.$event.emit('closeBattle')
+        callback && callback()
+      }
     }
     return true
   },
 
   calc () {
     const enemy = this.enemy
-    if (!enemy) {
+    if (!enemy || this.lose || this.battleMsg) {
       return
     }
     const save = this.$state.save
@@ -43,6 +51,14 @@ export default {
           const atk = enemy.atk - hero.def
           if (atk > 0) {
             hero.hp -= atk
+          }
+          if (hero.hp <= 0) {
+            hero.hp = 0
+            this.lose = true
+            this.battleMsg = '战斗失败'
+            this.turn = !this.turn
+            this.tick = 0
+            return
           }
         } else {
           const atk = hero.atk - enemy.def

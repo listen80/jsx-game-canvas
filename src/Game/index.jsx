@@ -80,23 +80,23 @@ export default {
           <EnemyInfo />
         </Modal>
 
-        <Modal show={showCompass}>
+        <Modal show={showCompass} onClose={() => ($state.showCompass = false)}>
           <Compass />
         </Modal>
 
-        <Modal show={showShopList}>
+        <Modal show={showShopList} onClose={() => ($state.showShopList = false)}>
           <ShopList />
         </Modal>
 
-        <Modal show={shopId}>
+        <Modal show={shopId} onClose={() => this.$event.emit("closeShop")}>
           <Shop />
         </Modal>
 
-        <Modal show={showConfig}>
+        <Modal show={showConfig} onClose={() => ($state.showConfig = false)}>
           <Config />
         </Modal>
 
-        <Modal show={showStatistics}>
+        <Modal show={showStatistics} onClose={() => ($state.showStatistics = false)}>
           <Statistics />
         </Modal>
 

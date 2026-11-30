@@ -6,10 +6,10 @@
     "pixelRatio": 32
   },
   "save": {
-    "mapId": "MT1",
+    "mapId": "MT0",
     "position": {
       "x": 6,
-      "y": 11
+      "y": 10
     },
     "hero": {
       "lv": 1,

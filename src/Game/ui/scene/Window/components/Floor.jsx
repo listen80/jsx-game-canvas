@@ -116,21 +116,26 @@ export default {
     );
   },
 
-  // 寻路到目标格。reachable 为 false 时把 block 视为可站立的终点，
-  // 这样敌人/道具/楼梯虽然占据格子，仍能走到它旁边完成交互。
+  // 寻路到目标格。findPath 把非空 map[y][x] 当障碍，终点格单独放行；
+  // 门/怪物/道具虽然占据格子，作为终点时仍可走到它上面完成交互。
   findPathTo(tx, ty) {
     const pos = this.$state.save.position;
     if (tx === pos.x && ty === pos.y) {
       return [];
     }
-    // findPath 把非空 map[y][x] 当障碍，终点格会被单独放行；
-    // 用当前地形快照寻路，墙、未开的门都会挡路。
+    // mapTerrainsData 是 onCreate 时的快照，门/怪物被移除后只写了
+    // save.mapsDestroyTerrains，快照里该格仍是非零障碍——视觉上图块已消失，
+    // BFS 却继续绕路甚至报 NO PATH。这里按移除记录实时把该格算作空地。
+    const { mapId } = this.$state;
+    const map = this.mapTerrainsData.map((row, y) =>
+      row.map((v, x) => (v && !this.mapsDestroyTerrains[this.getKey(mapId, x, y)] ? v : null))
+    );
     return (
       findPath(
         { x: pos.x, y: pos.y },
         { x: tx, y: ty },
         {
-          map: this.mapTerrainsData,
+          map,
           width: this.mapJSON.width,
           height: this.mapJSON.height,
         }

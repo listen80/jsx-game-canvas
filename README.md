@@ -186,7 +186,7 @@ public/
 
 ### 4.6 存档
 
-`saveGame()` 把 `$state.save` 序列化到 `localStorage.game`；`loadGame()` 读出后与 `config.save` 模板 `Object.assign` 合并，再跳到存档楼层。`config.save.mapId` 默认是 `MT1`，主角初始 `hp:1000 / atk:10 / def:10`。
+`saveGame()` 把 `$state.save` 序列化到 `localStorage.game`；`loadGame()` 读出后与 `config.save` 模板 `Object.assign` 合并，再跳到存档楼层。`config.save.mapId` 默认是 `MT0`（序章），出生点 `(6,10)`；主角初始 `hp:1000 / atk:10 / def:10`。换层时 `gotoMap` 会同步 `$state.save.mapId`，存档不会回错层。
 
 ---
 
@@ -213,6 +213,14 @@ public/
 - 朝向与行走动画（本轮）：主角精灵 `Characters/hero.png` 是 4 行×4 列（行 0/1/2/3 = 下/左/右/上，列为行走帧）。此前 `Hero.render()` 没传 `sposition`，主角永远只画左上角第 0 帧（不转向、无动画）。现 `sposition={{ sx: heroFrame, sy }}`，朝向取 `save.position.sy`、补间时按进度切列。四方向截图逐一确认：正面/左侧/右侧/背面正确，走路中 `heroFrame` 在切列。
 - 打穿到 10 层（本轮）：自动逐层验证 MT1 → MT10 全程换层，每层楼梯 `loadMap` 事件都把主角送到下一层落点，MT10 地图/主角/UI/摇杆渲染正常，控制台零异常。每层在真实寻路下还验证了撞敌人战斗、撞门消耗钥匙、拾取道具的交互链路。
 - 先移动后事件 + 不可达提示（本轮）：hook `onZhuangji` 采样确认事件触发瞬间主角逻辑/渲染坐标都已在目标格——红钥匙 `(6,11)→(5,10)` 落格后才 `redKey 0→1`；敌人 `(3,9)→(2,9)` 落格后才弹战斗；楼梯 `(1,2)→(1,1)` 落格后才换层到 MT2；红门 `(6,10)→(6,9)` 落格开门消耗 `1→0`。撞墙 tips「前面是墙，无法通过」、无钥匙门 tips「你没有红色钥匙」、寻路失败 tips「无法到达那里」均实测弹出且主角不移动。全程零异常。
+- 主流程整轮复跑（本轮）：用引擎自身的 `tryMove` → 140ms 补间 → `pendingInteract` 落格事件链路，配合自动驾驶 BFS（避开墙、门、下楼梯与商店），从 MT1 连续跑到 MT10，逐层经过战斗、开门、拾取与换层，控制台零异常。`getTopURL` 报错不在项目源码/依赖中，来自浏览器扩展注入，与游戏无关。
+- 商店购买（本轮）：打开 `keyShop1`，购买「黄钥匙(10)」实测 `money 9999→9989`、`yellowKey 9→10`，`closeShop` 后 `shopId` 归零。
+- 存档/读档（本轮）：在 MT10 存档（写入 `localStorage.game` 的 `mapId=MT10`），篡改内存状态后读档，正确回到 MT10 且坐标 `(5,7)`、金钱 209 全部恢复。此前 `gotoMap` 只改 `$state.mapId` 不同步 `save.mapId`，导致任何层存档后读档都回 MT1，本轮已修。
+- 序章小仙子（本轮）：初始层改为 MT0（序章），出生点 `(6,10)`；仙子在 `(5,9)`（画面中间偏下）。走到仙子格触发 28 段对话，逐句点击翻页，读完后发放黄/蓝/红钥匙各 1 把、`flags.fairy=-1`，对话面板白框黑底显示在画面下方。对话链路修完后从 MT0 重跑到 MT10 全程零异常。
+- 已移除障碍的寻路（本轮）：MT1 骷髅兵格 `(2,9)` 左右均为空地，移除前 `findPathTo()` 返回 0（BFS 判定不可达），写入 `mapsDestroyTerrains` 标记移除后返回 2（直线穿过）。门/怪物移除后视觉隐藏、`tryMove` 放行，但 BFS 曾继续绕路或报 NO PATH，本轮已修。
+- 商店退出按钮（本轮）：商店面板高度 9→10，底部新增白框「退出」按钮，真实点击后 `shopId: keyShop1 → null`、弹窗关闭回到 MT0 地图，零异常。`onExit()` 统一走 `closeShop` handler（不直接改 `$state`），所有商店共用同一组件，均带该按钮。
+- 长时间全量测试（本轮）：逐层加载全部 27 层（MT0~MT24）零异常；实测修复 7 项缺陷后，从 MT0 自动驾驶打回 MT10，战斗/开门/拾取/换层全链路零异常。
+- 第二轮深度测试（本轮）：全量 DSL 类型递归扫描（11 类）逐一验证 handler 覆盖；MT22 三岔路（MT21/MT23w/MT23e/MT23s）换层落地正确，MT21→MT_END 通关层到达且「点击继续」可回 MT0；存档完整恢复（层号/坐标/全属性/道具/flags/floors）零差异；6 类商店全部打开、真实点击购买与钱不足拒绝均正常；5 个弹窗开关与遮罩点击关闭、摇杆逐格移动、MT2 enemy 链清门全部通过。最终 MT0→MT10 主流程回归零异常。
 
 本次实玩定位并已修复的问题：
 
@@ -224,19 +232,29 @@ public/
 - 道具定义从 `save.items` 读取（那里只有钥匙计数），实际应取图集数据 `sprites.items`。
 - `Sound.control()` 首行 `return null` 关闭了音频；`Loader.loadMovie()` 漏 import；`transform.js` 访问 Loader 私有字段。
 - 存档字段统一到 `save.items`，按「地图,x,y」记录已清除图块。
+- enemy DSL 事件（本轮）：地图 DSL 有 8 处 `enemy` 事件（如 MT2 金卫士守门），但事件总线无 `enemy` handler，`emit("enemy","yellowKnight")` 静默失败——战士不拦路、直接走过去。补 handler：按敌人 id 从 `sprites.enemys` 取完整数据后走 `battle`，并接上 `next` 事件链，战斗结束后清掉守门的两扇门。
+- `removeBlock` DSL 数据格式（本轮）：地图 DSL 的 `removeBlock`/`removeSelf` data 是 `[x,y]` 数组（如 MT2 清 `[8,8]`/`[10,8]`、MT4 小偷修路），但 handler 当 key 字符串写进 `mapsDestroyTerrains`，且 `EventBlock.runEvent()` 无条件 emit `this.key` 忽略 data。修 handler 兼容数组→`mapId,x,y`，并让 runEvent 传 `data || this.key`（无 data 才移除自身）。
+- 战斗失败分支（本轮）：`hero.hp<=0` 后战斗不结束、`hp` 持续变负（实测 -8749）、卡死循环无法退出。改为 hp 钳到 0、显示「战斗失败」、停止结算；点击后不执行胜利回调（敌人保留）、hp 兜底为 1 并回 MT0 序章。
+- 统计/设置弹窗（本轮）：`Statistics.jsx`/`Config.jsx` 给 `<Grid>` 传 `render={JSX数组}`，而 Grid 期望 `data` + `render` 函数，导致 `data.map` undefined、弹窗渲染空白。改用正确 Grid 用法，并修 onClick 关错弹窗（`toggleShowCompass`）与事件名。
+- 弹窗点击冒泡（本轮）：罗盘点 MT5 后事件序列为 `toggleShowCompass → gotoMap(MT5) → loadGame → gotoMap(MT0)`——点击冒泡到下层操作栏「读档」按钮把楼层覆盖回 MT0。给 Compass/Config/Statistics 的 onClick 与 Modal 遮罩加 `e.cancelBubble = true`；Modal 遮罩改用 `onClose` 回调（原读 `props.onClick`，导致点遮罩关不掉）。
+- 已清除的门/怪物参与 BFS 寻路（本轮）：`Floor.findPathTo()` 原用 `onCreate()` 时的 `mapTerrainsData` 快照寻路，而图块移除只写 `save.mapsDestroyTerrains`（渲染层据此隐藏、`tryMove()` 据此放行），快照里该格仍是非零障碍，导致视觉上已清空却绕路甚至 NO PATH。改为寻路时按 `mapsDestroyTerrains` 实时把已移除格算作空地。
 - 触摸支持（本轮）：`EventStream` 把触摸事件名写成不存在的 `TouchUp`，且触摸没有 `offsetX/offsetY` 导致点击图块坐标错误；现改为 `TouchEnd` 并用 `clientX/Y + getBoundingClientRect` 换算，兼容竖屏旋转。新增 DOM 摇杆与 `Floor.tryMove()` 逐格移动链路（此前主角只能点击瞬移，BFS 寻路是死代码）。
+- 音效加载崩溃（第二轮）：MT22 剧情事件 `{"type":"playSound","name":"unlockCtrl.mp3"}` 把文件名放在 `name` 而非 `data`，`runEvent()` 只传 `data` 导致 handler 拼出 `Sound/undefined/undefined`；且 `loadSound()` 的 error 回调把 audio 当 `(src, el)` 第一个参数传入，使 `el=undefined`，`Sound.control()` 里 `el.loop` 赋值抛 `Cannot set properties of undefined (setting 'loop')`。修：`runEvent()` 对 playSound 传整事件；handler 兼容 `name`/`data`/字符串并默认按 `se` 目录；`loadSound()` error 回调改传 `(src, null)`；`Sound.control()` 对空 el 静默降级（文件 `unlockCtrl.mp3` 本就不存在，也不再崩）。
+- 结局「点击继续」无法命中（第二轮）：`ScrollText.continueMessage` 的 `size` 被注释掉，引擎命中判定按 `size.width/height` 算，宽高为 0 导致通关层 MT_END 的按钮永远点不到、游戏卡死。补 `size:{width:8,height:2}`，MT_END 点击后正确回 MT0 重开。
+- 弹窗遮罩关闭（第二轮）：`index.jsx` 里除 EnemyInfo 外 5 个 Modal 都没传 `onClose`，点遮罩关不掉罗盘/商店列表/商店/统计/设置。统一补 `onClose`（战斗弹窗刻意不接，避免绕过结算中断事件链）。
 - 钥匙拾取（本轮）：根组件只 `registry()` 了 `common/mota/sound`，`events/item.js` 的 `getItem` 从未注册——红药水走 `setSaveByStr` 所以有效，钥匙走 `getItem` 因此拾取后不计数、门打不开。现补上 `itemEvent` 注册。
 - 行走补间（本轮）：`Floor` 把逻辑格坐标 `save.position` 与渲染浮点坐标 `$state.heroView` 分离，`tick()` 每帧推进 `updateTween()`，移动/点击/寻路统一走 `tryMove()` 的一格补间。修 `findPath()` 返回的「目标→起点」逆序被 `shift()` 当成正向取用，导致点击第一步瞬移到终点再倒走的问题（改 `pop()`），并给 `tryMove()` 加单格 `Math.sign` 保护。
 - 主角朝向/动画（本轮）：`Hero.render()` 漏传 `sposition`，主角恒定显示精灵图左上角第 0 帧。补 `sposition={{ sx: heroFrame, sy }}`，`Floor.updateTween()` 按补间进度写 `$state.heroFrame` 切换行走帧，`sy` 取 `save.position.sy`（0 下/1 左/2 右/3 上）。
 - 换层图块全错位（本轮，最关键）：diff 按 `props.key` 复用组件实例，`<Window>` / `<Floor>` / `<EventBlock>` 都没传 key，换层时整棵子树被复用，`Floor.onCreate` 不重跑 → `mapJSON` / `mapTerrainsData` 停留上一层，`blockRegistry` 登记的 key/图块整片错位（实测 MT3 有 69～77 个块 propVal 与地图对不上），楼梯因此触发不了，卡在第 2～3 层。修法：`<Window key={mapId}>`、`<Floor key={mapId}>`、`<EventBlock key={getKey(mapId,x,y)}>`，换层强制重建子树。修复后错位降到个位数，可连续换层直到 MT10。
 - 事件先于移动（本轮）：原 `EventBlock.onClick()` 直接 `onZhuangji()`（点击图块主角不移动），`Floor.tryMove()` 也是先 `onZhuangji()` 再定 willMove（道具先拾取后走、敌人原地战斗不移动）。改为三入口统一寻路 + 补间：点图块经 `floorRef.interactBlock()`、点空地经 `onClickx()`、摇杆经 `tryMove()`，落格后由 `updateTween()` 的 `pendingInteract` 触发事件。墙/越界/寻路失败走 `Floor.tip()`（800ms 节流的 `message` 事件）弹提示且不移动；门保持门前判钥匙。主角渲染坐标在触发事件前精确落格，避免战斗弹窗打开瞬间视觉偏格。
+- 存档层号丢失（本轮）：`gotoMap` 只改 `$state.mapId`，未同步 `$state.save.mapId`，导致任何层存档后读档都跳回初始 MT1（坐标/属性恢复但楼层错）。在 `loadMap` 回调里 `$state.save.mapId = mapId`，MT10 存/读实测正确回到 MT10。
+- 小仙子对话崩坏（本轮）：`Talk.jsx` 在 `render()` 里写 `<Talk>` 自引用，打包成 `Talk is not defined`，对话一触发就崩；且监听签名写成 `($state, data, next)`，事件总线实际传 `(data, mixin, next)`，`this.talks` 拿到 mixin 而非文本数组。改为自包含对话框（逐句翻页、读完回调）+ 正确签名，并补 `onDestroy` 解绑。`EventBlock.runEvent()` 的 `if` 分支原先把 `this.event` 永久替换成分支数组，导致仙子多段条件对话错乱、重复触发只重放同一段，改用局部 `list/i` 游标并把 `talk` 当异步事件等读完再续链。`getItems` 原先只处理数组，仙子的 `{yellowKey:1,...}` 对象格式无效，补齐对象/数组两种格式与数量累加。补 `removeMapBlock` handler（MT4 小偷剧情用），并把初始层设为 MT0。
 
 仍未完成或未逐一实测：
 
 - `Config.jsx` 与 `Statistics.jsx` 仍是同一份楼层选择面板；`Movie` 场景是空壳。
 - 行走补间是线性插值（无缓动）；`Hero` 的 BFS 寻路已下沉到 `Floor.onClickx()` 使用，Hero 自身仅负责渲染。战斗结算完成后主角不会自动踏上敌人格（本轮改造后主角是"先踏上敌人格再开战"，已站上该格）。
 - 换层后 `blockRegistry` 仍可能残留极少数（个位数）过渡帧登记的错位块，但因 `mapId=null` 过渡极短，不影响交互；彻底做法是在 `gotoMap` 里同步换层而不用 `setTimeout`。
-- 商店购买按钮的扣费/加属性没有逐项实测；存档写入 `localStorage.game` 的机制存在，但读档恢复属性未纳入本轮验收。
 - 战斗失败（`hp <= 0`）没有结束或回城分支。
 
 ---
