@@ -4,9 +4,12 @@ import Hero from "@/ui/event/Hero";
 import { findPath } from "@/utils/physics";
 import { getBlockKey } from "@/utils/block";
 
-// 每格行走补间时长（毫秒）。逻辑坐标 save.position 始终是整数格，
-// heroView 是渲染用的浮点坐标，补间期间两者分离，避免碰撞/存档读到半个格子。
-const STEP_MS = 140;
+// 每格行走补间默认时长（毫秒），可在设置面板里调整。逻辑坐标 save.position
+// 始终是整数格，heroView 是渲染用的浮点坐标，补间期间两者分离，避免碰撞/存档读到半个格子。
+const DEFAULT_STEP_MS = 140;
+
+// smoothstep 缓动：起步和落格都慢一点，中段快，比线性插值更像走路
+const easeStep = (p) => p * p * (3 - 2 * p);
 
 export default {
   name: "Floor",
@@ -156,6 +159,62 @@ export default {
     }
   },
 
+  // 作弊模式：右键直接把主角放到目标格，不寻路、不计步、不受墙阻挡。
+  // 目标格事件照常触发（楼梯/道具/NPC/怪物），与走到该格上的行为一致。
+  onContextMenu(e) {
+    e.cancelBubble = true;
+    const settings = this.$state.save && this.$state.save.settings;
+    if (settings && settings.cheatMode === false) {
+      return;
+    }
+    if (this.modalOpen()) {
+      return;
+    }
+    const tx = e.gameX - this.position.x;
+    const ty = e.gameY - this.position.y;
+    if (tx < 0 || ty < 0 || tx >= this.mapJSON.width || ty >= this.mapJSON.height) {
+      return;
+    }
+    const pos = this.$state.save.position;
+    if (tx === pos.x && ty === pos.y) {
+      return;
+    }
+    const fromX = pos.x;
+    const fromY = pos.y;
+
+    // 丢弃正在进行的补间/寻路，否则 tick 会把坐标写回原目标
+    this.tween = null;
+    this.path = [];
+    this.pendingInteract = null;
+
+    // 朝向跟随传送方向（0=下 1=左 2=右 3=上，与 tryMove 一致）
+    const dx = tx - fromX;
+    const dy = ty - fromY;
+    if (Math.abs(dx) >= Math.abs(dy)) {
+      pos.sy = dx >= 0 ? 2 : 1;
+    } else {
+      pos.sy = dy >= 0 ? 0 : 3;
+    }
+    pos.x = tx;
+    pos.y = ty;
+    const view = this.$state.heroView || (this.$state.heroView = {});
+    view.x = tx;
+    view.y = ty;
+    this.$state.heroFrame = 0;
+
+    const block = (this.$state.blockRegistry || {})[this.getKey(this.$state.mapId, tx, ty)];
+    if (block && block.onZhuangji && block.onZhuangji() === false) {
+      // 目标格事件拒绝进入（如无钥匙）：退回起点，避免状态与视觉不一致
+      pos.x = fromX;
+      pos.y = fromY;
+      view.x = fromX;
+      view.y = fromY;
+      this.$state.heroFrame = 0;
+      return;
+    }
+    this.$event.emit("message", `作弊传送：(${tx}, ${ty})`);
+  },
+
   // 点击具体图块：先走到该格，落格后再触发事件（拾取/战斗/换层）
   // floorRef 由本层 onCreate 注入，换层后指向新层，不会串层。
   interactBlock(x, y) {
@@ -177,9 +236,15 @@ export default {
       return;
     }
     // 记录落格后要触发的图块坐标；走到终点时由 updateTween 调用
-    this.pendingInteract = { x, y };
+    this.pendingInteract = { x, y, fromX: pos.x, fromY: pos.y, fromSy: pos.sy };
     this.path = path;
     this.pollPath();
+  },
+
+  // 行走速度取自设置面板，旧存档缺字段时回退默认值
+  getStepMs() {
+    const settings = this.$state.save && this.$state.save.settings;
+    return settings && settings.stepMs > 0 ? settings.stepMs : DEFAULT_STEP_MS;
   },
 
   // 推进补间：完成时把逻辑坐标落到整格，渲染坐标同步到位
@@ -187,8 +252,8 @@ export default {
     if (!this.tween) {
       return;
     }
-    const { fromX, fromY, toX, toY, start } = this.tween;
-    let p = (Date.now() - start) / STEP_MS;
+    const { fromX, fromY, fromSy, toX, toY, start } = this.tween;
+    let p = (Date.now() - start) / this.getStepMs();
     const view = this.$state.heroView;
     if (p >= 1) {
       p = 1;
@@ -205,14 +270,28 @@ export default {
       if (pending && pending.x === toX && pending.y === toY) {
         this.pendingInteract = null;
         const block = (this.$state.blockRegistry || {})[this.getKey(this.$state.mapId, toX, toY)];
-        if (block && block.onZhuangji) {
-          block.onZhuangji();
+        const allowed = block && block.onZhuangji ? block.onZhuangji() : true;
+        if (allowed === false) {
+          // 事件明确拒绝进入：退回发起交互时的格子（点图块寻路可能是多步），
+          // 主角最终仍停在原来的位置，不会站上目标图块
+          const backX = pending.fromX === undefined ? fromX : pending.fromX;
+          const backY = pending.fromY === undefined ? fromY : pending.fromY;
+          const backSy = pending.fromSy === undefined ? fromSy : pending.fromSy;
+          pos.x = backX;
+          pos.y = backY;
+          if (backSy !== undefined) {
+            pos.sy = backSy;
+          }
+          view.x = backX;
+          view.y = backY;
+          this.$state.heroFrame = 0;
         }
       }
       return;
     }
-    view.x = fromX + (toX - fromX) * p;
-    view.y = fromY + (toY - fromY) * p;
+    const eased = easeStep(p);
+    view.x = fromX + (toX - fromX) * eased;
+    view.y = fromY + (toY - fromY) * eased;
     // 4 列是走路动画帧，按补间进度切列
     this.$state.heroFrame = Math.min(3, Math.floor(p * 4));
   },
@@ -243,17 +322,22 @@ export default {
     this.tween = {
       fromX: pos.x,
       fromY: pos.y,
+      fromSy: pos.sy,
       toX: tx,
       toY: ty,
       start: Date.now(),
     };
+    const stats = this.$state.save.stats;
+    if (stats) {
+      stats.steps = (stats.steps || 0) + 1;
+    }
     this.playStep();
     return true;
   },
 
   // 走一格：先补间走到目标格，落格后再触发事件。
   // 空地直接走；墙/无钥匙门不可进入并弹 tips；道具/敌人/楼梯/NPC 走上去再触发。
-  tryMove(dx, dy) {
+  tryMove(dx, dy, keepPending = false) {
     if (this.tween) {
       return false;
     }
@@ -289,8 +373,11 @@ export default {
     const block = (this.$state.blockRegistry || {})[key];
 
     if (!block || wasDestroyed) {
-      // 空地：直接走过去
-      this.pendingInteract = null;
+      // 空地：直接走过去。沿点击路径前进时保留 interactBlock 记下的
+      // 最终目标与起点，否则中间空格会把待触发事件清掉。
+      if (!keepPending) {
+        this.pendingInteract = null;
+      }
       return this.startStep(pos, tx, ty);
     }
 
@@ -302,16 +389,19 @@ export default {
     }
     // 门：门前先判钥匙，开门成功才走上去（门事件当场触发，不延后到落格）
     if (type === "terrains" && /Door$/.test(name || "")) {
-      block.onZhuangji();
-      const nowDestroyed = !!(destroyed && destroyed[key]);
-      if (!nowDestroyed) {
-        return false; // 无钥匙，onZhuangji 已弹 tips
+      const opened = block.onZhuangji();
+      if (opened === false) {
+        return false; // 无钥匙，onZhuangji 已弹 tips；主角停在门前
       }
       this.pendingInteract = null;
       return this.startStep(pos, tx, ty);
     }
-    // 道具/敌人/楼梯/NPC：先走上去，落格后再触发事件
-    this.pendingInteract = { x: tx, y: ty };
+    // 道具/敌人/楼梯/NPC：先走上去，落格后再触发事件。
+    // 沿点击路径走到最终目标时沿用 interactBlock 记录的起点，便于事件拒绝后退回。
+    const pending = this.pendingInteract;
+    if (!(keepPending && pending && pending.x === tx && pending.y === ty)) {
+      this.pendingInteract = { x: tx, y: ty, fromX: pos.x, fromY: pos.y, fromSy: pos.sy };
+    }
     return this.startStep(pos, tx, ty);
   },
 
@@ -338,7 +428,7 @@ export default {
       return;
     }
     const now = Date.now();
-    if (now - (this.lastJoyStep || 0) < STEP_MS) {
+    if (now - (this.lastJoyStep || 0) < this.getStepMs()) {
       return;
     }
     this.lastJoyStep = now;
@@ -352,7 +442,7 @@ export default {
     // findPath 返回的是「目标 → 起点」逆序，pop 才是从主角旁边那格开始走
     const step = this.path.pop();
     const pos = this.$state.save.position;
-    const ok = this.tryMove(step.x - pos.x, step.y - pos.y);
+    const ok = this.tryMove(step.x - pos.x, step.y - pos.y, true);
     if (!ok) {
       this.path = [];
     }
@@ -367,7 +457,7 @@ export default {
   render() {
     this.tick();
     return (
-      <view {...this.mapContainerProps} onClick={this.onClickx}>
+      <view {...this.mapContainerProps} onClick={this.onClickx} onContextMenu={this.onContextMenu}>
         {this.mapTerrainsData.map((row, y) => {
           return row.map((value, x) => {
             // key 必须含 mapId：diff 按 props.key 复用实例，换层时若只按 index

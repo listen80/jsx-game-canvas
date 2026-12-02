@@ -78,14 +78,21 @@ export default class Loader {
   loadMap(id) {
     this.loaded = 0;
     this.total = 0;
-
+    // 换层也要走 Loading 场景：此前只有首次资源加载会把 loading 置 true，
+    // 换层时画面停留在旧楼层（或标题闪现），进度条也不动。
+    this.loading = true;
     this.total++;
-    return loadJSON(`Maps/${id}.json`).then((data) => {
-      this.#resource.maps[id] = data;
-      this.loaded++;
-      this.checkStatus();
-      return data;
-    });
+    return loadJSON(`Maps/${id}.json`)
+      .then((data) => {
+        this.#resource.maps[id] = data;
+        this.loaded++;
+        this.checkStatus();
+        return data;
+      })
+      .catch((error) => {
+        this.loading = false;
+        throw error;
+      });
   }
 
   loadShop(id) {

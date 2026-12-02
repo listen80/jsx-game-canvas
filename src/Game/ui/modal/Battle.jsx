@@ -9,7 +9,7 @@ export default {
     this.battleMsg = null
 
     this.styles = {
-      battle: { x: 1, y: 1, width: 16, height: 11, fontSize: 20 },
+      battle: { x: 1, y: 1, width: 21, height: 11, fontSize: 20 },
     }
     this.loop = this.createLoop(1.5, 2, 2, 1 / 32, true)
 
@@ -81,6 +81,9 @@ export default {
             const { exp, money } = enemy
             hero.exp += exp
             save.money += money
+            if (save.stats) {
+              save.stats.kills = (save.stats.kills || 0) + 1
+            }
             this.battleMsg = `战斗胜利，获得${money}金币，${exp}经验`
           }
         }
@@ -124,22 +127,25 @@ export default {
 
     return (
       <view
-        image="Battlebacks/mota.jpg"
+        // 战斗背景改为纯黑：不再用 mota.jpg（它的源图尺寸限制曾导致面板放大后露底）
+        bgColor="black"
         position={{ x: s.x, y: s.y }}
         size={{ width: s.width, height: s.height }}
+        border={{ width: 2, color: "white" }}
         style={{ font: `${s.fontSize}px 楷体` }}
         onClick={this.onClick}
       >
         {this.battleMsg && (
+          // 消息行占满面板宽度并居中，箭头也落在面板中线（21/2≈10.5）
           <view
             position={{ y: 8 }}
-            size={{ width: 15, height: 1 }}
+            size={{ width: 21, height: 1 }}
             style={{ font: '24px 楷体', textAlign: 'center' }}
           >
-            <view text={this.battleMsg} size={{ width: 15, height: 1 }} />
+            <view text={this.battleMsg} size={{ width: 21, height: 1 }} />
             <view
               text="↓"
-              position={{ x: 8, y }}
+              position={{ x: 10, y }}
               size={{ width: 1, height: 1 }}
             />
           </view>
@@ -148,7 +154,7 @@ export default {
         <view position={{ x: 1, y: 1 }}>
           <view
             image="enemys"
-            position={{ x: 1, y: 4.5 }}
+            position={{ x: 3, y: 4.5 }}
             size={{ width: 2, height: 2 }}
             sposition={{ sx: 0, sy: enemy.sy }}
             spixelRatio={{ swidth: 1, sheight: 1 }}
@@ -158,15 +164,16 @@ export default {
 
         <view
           text="VS"
-          position={{ x: 6.5, y: 2 }}
+          // 面板加宽到 21 格后，VS 移到中线，左右属性组对称分布
+          position={{ x: 9.5, y: 2 }}
           size={{ width: 2, height: 2 }}
           style={{ font: '24px 楷体' }}
         />
 
-        <view position={{ x: 10, y: 1 }}>
+        <view position={{ x: 12, y: 1 }}>
           <view
             image="Characters/hero.png"
-            position={{ x: 1, y: 4.5 }}
+            position={{ x: 3, y: 4.5 }}
             size={{ width: 2, height: 2 }}
             sposition={{ sx: 0, sy: 0 }}
             spixelRatio={{ swidth: 1, sheight: 1 }}

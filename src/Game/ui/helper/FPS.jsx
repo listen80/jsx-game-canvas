@@ -19,6 +19,10 @@ export default {
     this.timeStamp = timeStamp
   },
   render () {
+    const settings = this.$state.save && this.$state.save.settings
+    if (settings && settings.showFps === false) {
+      return null
+    }
     this.getFps()
     return (
       <view {...this.attr}></view>
