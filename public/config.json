@@ -64,6 +64,19 @@
     "showModalFlags": {
       "showCompass": true
     },
+  "settings": {
+    "bgm": true,
+    "se": true,
+    "showFps": true,
+    "stepMs": 140,
+    "cheatMode": true
+  },
+    "stats": {
+      "kills": 0,
+      "steps": 0,
+      "visited": [],
+      "startedAt": 0
+    },
     "flags": {},
     "mapsDestroyTerrains": {}
   },

@@ -10,9 +10,11 @@ function transform(value, $loader) {
     terrains: 1,
     items: 1,
     npcs: 2,
-    enemy: 2,
+    // mapping.dat 里怪物类型是 enemys（复数），原写成 enemy 导致怪物
+    // 拿不到帧数、动画永远停在 sx=0
+    enemys: 2,
   };
-  const maxTick = typeToMaxTick[type];
+  const maxTick = typeToMaxTick[type] || 1;
 
   const data = {
     ...spritesInfo,
@@ -40,6 +42,11 @@ export default {
     } else {
       this.event = this.props.event || this.props.events;
     }
+    // 帧动画：怪物/NPC 两帧、animates 四帧。createLoop 由引擎每帧 render 驱动，
+    // interval 控制切帧速度（约 8 帧切一次 ≈ 130ms），不会让整棵树重建变慢。
+    this.spriteFrames = this.data && this.data.maxTick > 1
+      ? this.createLoop(0, this.data.maxTick - 1, 1, 8)
+      : null;
     this.$event.emit("registerBlock", { key: this.key, block: this });
   },
 
@@ -50,49 +57,62 @@ export default {
   // 执行事件链。list/i 为局部游标，不改写 this.event：
   // 原实现把 if 分支直接赋给 this.event，导致分支执行完就丢失后续事件，
   // 且再次触发时永远重放同一分支（仙子的多段条件对话因此错乱）。
+  // 返回 false 表示事件拒绝这次进入（例如检查不通过、无钥匙）。
+  // 任何同步 handler 显式返回 false 都会中止事件链，Floor 据此不让主角上格。
   runEvent(i = 0, list = this.event, done = null) {
     const e = list && list[i];
     if (!e) {
       done && done();
-      return;
+      return true;
     }
     const { data, type, condition, yes, no } = e;
     const next = () => this.runEvent(i + 1, list, done);
     if (type === "if") {
-      const branch = this.$event.emit("checkSaveByStr", condition) ? yes : no;
+      // 原地图数据里 MT22 把否定分支写成 false 而不是 no，两种都兼容
+      const branch = this.$event.emit("checkSaveByStr", condition) ? yes : no || e.false;
       if (Array.isArray(branch) && branch.length) {
-        this.runEvent(0, branch, next);
-      } else {
-        next();
+        // 分支里的对话/战斗是异步的：把 next 作为 done 交给内层，等整条分支
+        // （含翻页/战斗结束）走完才续接外层后续事件。绝不能在这里再调 next，
+        // 否则外层事件会在对话还没读完时就全部跑完（标志位、后续对话全乱）。
+        return this.runEvent(0, branch, next);
       }
+      return next();
     } else if (type === "battle") {
       // 战斗是异步的：战斗面板关闭后才会执行回调，继续后续事件
       this.$event.emit("battle", data, next);
+      return true;
     } else if (type === "removeSelf" || type === "removeBlock") {
       // DSL 的 removeBlock/removeSelf 可带 [x,y] 坐标（如 MT2 战士清门、MT4 小偷修路）；
       // 无 data 时才是移除自身。原实现无条件 emit this.key，忽略 data。
       this.$event.emit("removeBlock", data || this.key, next);
+      return true;
     } else if (type === "talk") {
       // 对话是异步的：全部翻页读完后再继续事件链
       this.$event.emit("talk", data, next);
+      return true;
     } else if (type === "playSound") {
       // 音效事件把文件名放在 name 字段，传整个事件对象让 handler 取用
       this.$event.emit("playSound", e);
-      next();
-    } else {
-      this.$event.emit(type, data);
-      next();
+      return next();
     }
+    // 通用事件统一由这里推进：不把 next 传给 handler。setSaveByStr/getItems
+    // 等 handler 收到 undefined 就不会自己调 next，避免了双重推进（对话重复、
+    // 标志位被跳过）。异步续接只走上面的 battle/talk/removeBlock 专用分支。
+    // handler 显式返回 false 仍可中止事件链。
+    if (this.$event.emit(type, data) === false) {
+      return false;
+    }
+    next();
+    return true;
   },
 
   onZhuangji() {
     if (!this.data) {
-      return;
+      return false;
     }
     const { type, enemy, name } = this.data;
     if (this.event) {
-      this.runEvent();
-      return;
+      return this.runEvent();
     }
 
     if (type === "enemys") {
@@ -107,11 +127,12 @@ export default {
         },
       ];
       this.runEvent();
+      return true;
     } else if (type === "items") {
       // 道具定义放在图集数据里；save.items 只记录持有数量
       const item = this.$loader.getResource("sprites").items[name];
       if (!item) {
-        return;
+        return false;
       }
       const { type, property } = item;
       if (type === "normal" || type === "special") {
@@ -184,8 +205,10 @@ export default {
         const i18n = ["黄色钥匙", "红色钥匙", "蓝色钥匙"];
 
         this.$event.emit("message", `你没有${i18n[terrains.indexOf(name)]}`);
+        return false;
       }
     }
+    return true;
   },
 
   onClick(e) {
@@ -214,11 +237,12 @@ export default {
         style={{ width: 1, height: 1, x, y }}
         onClick={this.onClick}
       >
-        {/* <Animate {...this.data}></Animate> */}
+        {/* 直接按 sposition.sx 抽帧：Animate 组件写的是 style.sx，而引擎只读
+            sposition.sx，所以它即使启用也不会动；这里用实例内 loop 驱动帧号。 */}
         <view
           size={size}
           image={this.data.image}
-          sposition={{ sy: this.data.sy }}
+          sposition={{ sx: this.spriteFrames ? this.spriteFrames() : 0, sy: this.data.sy }}
         ></view>
 
         {this.enemy}

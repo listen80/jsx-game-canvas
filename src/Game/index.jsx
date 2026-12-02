@@ -49,9 +49,9 @@ export default {
       } else if (movie) {
         return <Movie />;
       } else {
-        // key=mapId：换层时强制重建 Window→Floor 子树，否则 diff 复用实例，
-        // Floor.onCreate 不重跑，mapJSON/mapTerrainsData 停留在上一层
-        return <Window key={mapId} />;
+        // key 带递增 epoch：换层（包括同层重进）时强制重建 Window→Floor 子树，
+        // 否则 diff 复用实例，Floor.onCreate 不重跑，mapJSON/mapTerrainsData 停留在上一层。
+        return <Window key={`${mapId}:${$state.mapEpoch || 0}`} />;
       }
     } else {
       return <Title />;

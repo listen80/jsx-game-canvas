@@ -1,0 +1,14 @@
+{
+  "movie": [
+    {
+      "text": "很久以前，魔塔立在海边的小岛上。\n塔里住着抢走公主的怪物。",
+      "duration": 3200
+    },
+    {
+      "image": "Battlebacks/mota.jpg",
+      "text": "勇士渡海而来，\n踏上了拯救公主的路。",
+      "duration": 3600
+    }
+  ],
+  "nextMapId": "MT0"
+}

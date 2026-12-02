@@ -7,7 +7,8 @@ import {
 } from "../utils/type";
 const mouseEvents = [
   "Click",
-  // "ContextMenu",
+  // 右键用于作弊瞬移：必须启用 ContextMenu 才能生成 onContextMenu 事件
+  "ContextMenu",
   // "Wheel",
   // "MouseDown",
   // "MouseUp",
@@ -77,6 +78,10 @@ export default class EventStream {
     e.name = map[e.type];
     // 仅 touchmove 阻止页面滚动；touchstart/end 放行以保留浏览器合成的 click
     if (e.type === "touchmove") {
+      e.preventDefault();
+    }
+    // 右键要把事件交给画布处理，不能弹出浏览器默认菜单
+    if (e.type === "contextmenu") {
       e.preventDefault();
     }
     this.collectEvent(e);

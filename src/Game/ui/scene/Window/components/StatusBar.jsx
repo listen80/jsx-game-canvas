@@ -1,14 +1,19 @@
 // 状态栏各条目仅取值与图标帧不同，其余布局/事件完全一致。
+// 直接 gotoMap 到某层（调试/剧情跳转）时存档可能还没初始化，
+// 取值保持防御性，避免状态栏读 undefined.lv 把整帧渲染打断。
+const hero = (save) => (save && save.hero) || {};
+const items = (save) => (save && save.items) || {};
+
 const STATUS_ROWS = [
-  { sy: 2, value: (save) => save.hero.lv },
-  { sy: 3, value: (save) => save.hero.hp },
-  { sy: 4, value: (save) => save.hero.atk },
-  { sy: 5, value: (save) => save.hero.def },
-  { sy: 6, value: (save) => save.hero.exp },
-  { sy: 7, value: (save) => save.money },
-  { sy: 8, value: (save) => save.items.yellowKey },
-  { sy: 9, value: (save) => save.items.blueKey },
-  { sy: 10, value: (save) => save.items.redKey },
+  { sy: 2, value: (save) => hero(save).lv || 0 },
+  { sy: 3, value: (save) => hero(save).hp || 0 },
+  { sy: 4, value: (save) => hero(save).atk || 0 },
+  { sy: 5, value: (save) => hero(save).def || 0 },
+  { sy: 6, value: (save) => hero(save).exp || 0 },
+  { sy: 7, value: (save) => (save && save.money) || 0 },
+  { sy: 8, value: (save) => items(save).yellowKey || 0 },
+  { sy: 9, value: (save) => items(save).blueKey || 0 },
+  { sy: 10, value: (save) => items(save).redKey || 0 },
 ];
 
 export default {
@@ -35,8 +40,9 @@ export default {
       <view {...wrapProps}>
         {STATUS_ROWS.map(({ sy, value }, index) => (
           <view
-            position={{ y: index * 1.2 + 0.2 }}
-            size={{ width: 4 }}
+            // 与操作栏一致：整数行距 + height:1，保证可见位置与命中格重合
+            position={{ y: index }}
+            size={{ width: 4, height: 1 }}
             event="message"
             data="属性"
             onClick={this.onClick}

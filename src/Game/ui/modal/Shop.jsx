@@ -5,6 +5,9 @@ import { font25 } from "@/constant/font";
 
 const width = 8;
 const height = 10;
+// 选项框宽度：需容纳最长选项文字（如「购买1把黄钥匙(10)」）。
+// 面板宽 8 格，选项框 7 格可居中且两侧各留 0.5 格边距。
+const optionWidth = 7;
 
 export default {
   onCreate() {
@@ -61,7 +64,12 @@ export default {
           style={{ font: font25 }}
         ></view>
         <view position={{ x: width / 2, y: 2 }}>{this.renderText()}</view>
-        <Select position={{ x: width / 2, y: 5 }} options={this.shopJSON.choices} onConfirm={this.onConfirm} />
+        <Select
+          position={{ x: (width - optionWidth) / 2, y: 5 }}
+          optionSize={{ width: optionWidth, height: 1 }}
+          options={this.shopJSON.choices}
+          onConfirm={this.onConfirm}
+        />
         <view
           text="退出"
           position={{ x: width / 2, y: height - 1 }}

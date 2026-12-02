@@ -4,7 +4,22 @@ export default class Sound {
   constructor (config) {
     this.config = config
     this.sounds = Object.create(null)
+    this.enabled = { bgm: true, se: true }
     this.total = Infinity
+  }
+
+  // 设置面板用：关闭某类声音时立即停掉正在播放的音频
+  setEnabled (type, enabled) {
+    this.enabled[type] = !!enabled
+    if (!this.enabled[type]) {
+      Object.keys(this.sounds).forEach((key) => {
+        if (key.indexOf(`${type}/`) === 0) {
+          const audio = this.sounds[key]
+          audio && audio.pause()
+          delete this.sounds[key]
+        }
+      })
+    }
   }
 
   control (type, name, control) {
@@ -38,6 +53,9 @@ export default class Sound {
   }
 
   play (type, name) {
+    if (this.enabled[type] === false) {
+      return null
+    }
     return this.control(type, name, 'play')
   }
 

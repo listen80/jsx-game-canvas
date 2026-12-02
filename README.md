@@ -81,7 +81,7 @@ src/
     utils/                save / storage / format / physics(BFS 寻路) / string
 public/
   config.json             游戏总配置：标题、屏幕、初始存档、楼层表、资源清单
-  Maps/                   MT0（序章）、MT1~MT24、MT23e/s/w 分支地图 JSON
+  Maps/                   MT0（序章）、MT1~MT24、MT23e/s/w（第23层·东/南/西）分支地图 JSON，另有示例过场 MT_MOVIE.json
   Shops/                  6 个商店 JSON
   Data/                   mapping.dat（图元映射）、propertyNames.json
   Sprite/                 图集 PNG + .dat 属性表
@@ -178,15 +178,16 @@ public/
 
 ### 4.5 玩法与数值
 
-- 主角属性：`lv / hp / atk / def / exp / money`，外加黄、蓝、红三种钥匙；存档里还有 `floors`、`shops`、`flags`、`mapsDestroyTerrains`。
+- 主角属性：`lv / hp / atk / def / exp / money`，外加黄、蓝、红三种钥匙；存档里还有 `floors`、`shops`、`flags`、`mapsDestroyTerrains`，以及设置 `settings`（声音/FPS/行走速度/作弊模式）和统计 `stats`（击杀、步数、探索楼层、开始时间）。
+- 作弊模式：默认开启，在地图区域内**按鼠标右键即可瞬移到该格**——不寻路、不受墙阻挡、不计步数，落格后照常触发该格事件（楼梯/道具/NPC/怪物）；可在设置面板关闭。右键事件由 `EventStream` 的 `ContextMenu` 映射产生，画布上已阻止浏览器默认菜单。
 - 战斗：`Battle.calc()` 每 3 帧双方交替出手，伤害为 `max(攻击 - 防御, 0)`；敌人死亡后把 `exp`、`money` 结算给主角，并显示胜利提示。
 - 寻路：`utils/physics.findPath()` 是四方向 BFS，返回带方向标记 `sy` 的路径；`Hero` 负责沿路径移动，按格子是否被占用决定「走过去」还是「触发事件」。
 - 地图交互（先移动、后事件）：点击图块经 `EventBlock.onClick()` 把坐标交给本层 `Floor.interactBlock()`，点击空地经 `onClickx()`，摇杆经 `pollJoy()/stepByJoy()`——三条入口统一走 BFS 寻路 + 逐格补间，**先走到目标格、落格后（`updateTween()` 的 `pendingInteract`）才调 `EventBlock.onZhuangji()`**。墙/越界/寻路失败弹 message tips 且不移动；门特殊处理（门前判钥匙，无钥匙弹 tips 不进入）。`onZhuangji()` 按图元类型分派——敌人战斗、道具拾取或改属性、门消耗对应钥匙、楼梯换层，事件都在主角已站上该格后发生。
-- UI：状态栏（9 项数值）、右侧操作栏（怪物/罗盘/商店/统计/读档/存档/设置）、楼层罗盘、商店列表与购买面板、敌人图鉴、战斗画面、剧情滚动文字、消息飘字、对话、FPS。
+- UI：状态栏（9 项数值）、右侧操作栏（魔塔/层名/怪物/罗盘/商店/统计/读档/存档/设置）、楼层罗盘、商店列表与购买面板、敌人图鉴（**只显示当前楼层出现的怪物**，按地图图块值经 `mapping.dat` 过滤 `type==='enemys'`、去重并按精灵行号排序；无怪物的层显示「本层没有怪物」）、战斗画面、剧情滚动文字、消息飘字、对话、FPS。
 
 ### 4.6 存档
 
-`saveGame()` 把 `$state.save` 序列化到 `localStorage.game`；`loadGame()` 读出后与 `config.save` 模板 `Object.assign` 合并，再跳到存档楼层。`config.save.mapId` 默认是 `MT0`（序章），出生点 `(6,10)`；主角初始 `hp:1000 / atk:10 / def:10`。换层时 `gotoMap` 会同步 `$state.save.mapId`，存档不会回错层。
+`saveGame()` 把 `$state.save` 序列化到 `localStorage.game`；`loadGame()` 读出后与 `config.save` 模板 `Object.assign` 合并，再跳到存档楼层。`config.save.mapId` 默认是 `MT0`（序章），出生点 `(6,10)`；主角初始 `hp:1000 / atk:10 / def:10`。换层时 `gotoMap` 会同步 `$state.save.mapId`，存档不会回错层；`Loader.loadMap()` 会把 `loading` 置 true，换层期间同样显示 Loading 场景（原先只有首次加载才会显示）。
 
 ---
 
@@ -223,6 +224,9 @@ public/
 - 第二轮深度测试（本轮）：全量 DSL 类型递归扫描（11 类）逐一验证 handler 覆盖；MT22 三岔路（MT21/MT23w/MT23e/MT23s）换层落地正确，MT21→MT_END 通关层到达且「点击继续」可回 MT0；存档完整恢复（层号/坐标/全属性/道具/flags/floors）零差异；6 类商店全部打开、真实点击购买与钱不足拒绝均正常；5 个弹窗开关与遮罩点击关闭、摇杆逐格移动、MT2 enemy 链清门全部通过。最终 MT0→MT10 主流程回归零异常。
 - 第三轮深度测试（本轮）：5 个弹窗逐个打开截图核验渲染；敌人图鉴 31 条数据分 4 页、真实点击翻页正确（第 1→2 页，页码/图标/属性列均对）；战斗僵局（双方攻防相等）实测 5 秒 hp 不减、点击「撤退」后正常退出且血量保留；MT0 黄门无钥匙撞门不移动、有钥匙消耗 1 把并写入 `mapsDestroyTerrains`；MT_END「点击继续」回 MT0。全量 DSL 扫描发现 `setBlock`/`hide`（MT22 通关剧情）无 handler，但其目标地图 `MT_1` 与图块 181/octopus 均不存在，属原游戏废弃数据，静默丢弃不崩。最终综合回归（图鉴翻页→僵局撤退→主流程 autodrive）全程零异常。
 - 换层声音（第四轮）：隔离 dev 模式 `Title.onCreate` 自动读档的干扰后实测 MT0→MT1→MT19，每次换层旧 BGM 均被 pause 并从缓存移除、目标层 BGM 各播放一次，缓存始终只保留当前层，零异常。生产构建无 dev 自动读档，不受干扰。
+- 遗留项收尾实测（本轮）：无头浏览器真实点击打开设置面板，逐项切换后 `bgm=false / se=false / showFps=false / stepMs=90` 全部写入存档并生效；统计面板显示 9 行真实数据、探索楼层 1/27、步数与击杀随游戏更新；MT0→MT1 换层后 `blockRegistry` 旧层 key 为 0、新层 136 个；`MT_MOVIE` 两帧过场自动/点击推进后正确回到 MT0；全程零异常、零 console error。
+- 三项交互问题实测（本轮）：`gotoMap` 调用瞬间 `loader.loading=true / loaded=0`，加载完成后 `loading=false`；注入返回 false 的事件后点仙子格，主角从 `(6,10)` 出发最终回到 `(6,10)` 而非站上目标格；标题「继续」在按钮上半格 `(11,9)` 真实点击可跳回存档层 MT2，无存档时留在标题并提示；MT1→MT10 连续换层十次全部到达、零异常。
+- 商店选项框（本轮）：6 个商店逐个打开截图核验——原先选项框仅 3 格宽、文字（如「购买1把黄钥匙(10)」）溢出边框且左对齐、描边参数 `border={{width:3,height:5}}` 的 height 无效且缺 color。`Select` 新增 `optionSize`（宽/高/字体/边框），选项 view 按框宽 `textAlign=center` + `textBaseline=middle` 居中、统一白色细边框；`Shop.jsx` 把选项框加宽到 7 格并在面板内居中。实测六种商店文字全部完整显示在框内、水平+垂直居中、白框清晰；点击「增加800点生命」使 hp 1000→1800 且面板关闭；标题页「开始/继续」共用 Select 保持正常，零异常。
 
 本次实玩定位并已修复的问题：
 
@@ -254,13 +258,53 @@ public/
 - 事件先于移动（本轮）：原 `EventBlock.onClick()` 直接 `onZhuangji()`（点击图块主角不移动），`Floor.tryMove()` 也是先 `onZhuangji()` 再定 willMove（道具先拾取后走、敌人原地战斗不移动）。改为三入口统一寻路 + 补间：点图块经 `floorRef.interactBlock()`、点空地经 `onClickx()`、摇杆经 `tryMove()`，落格后由 `updateTween()` 的 `pendingInteract` 触发事件。墙/越界/寻路失败走 `Floor.tip()`（800ms 节流的 `message` 事件）弹提示且不移动；门保持门前判钥匙。主角渲染坐标在触发事件前精确落格，避免战斗弹窗打开瞬间视觉偏格。
 - 存档层号丢失（本轮）：`gotoMap` 只改 `$state.mapId`，未同步 `$state.save.mapId`，导致任何层存档后读档都跳回初始 MT1（坐标/属性恢复但楼层错）。在 `loadMap` 回调里 `$state.save.mapId = mapId`，MT10 存/读实测正确回到 MT10。
 - 小仙子对话崩坏（本轮）：`Talk.jsx` 在 `render()` 里写 `<Talk>` 自引用，打包成 `Talk is not defined`，对话一触发就崩；且监听签名写成 `($state, data, next)`，事件总线实际传 `(data, mixin, next)`，`this.talks` 拿到 mixin 而非文本数组。改为自包含对话框（逐句翻页、读完回调）+ 正确签名，并补 `onDestroy` 解绑。`EventBlock.runEvent()` 的 `if` 分支原先把 `this.event` 永久替换成分支数组，导致仙子多段条件对话错乱、重复触发只重放同一段，改用局部 `list/i` 游标并把 `talk` 当异步事件等读完再续链。`getItems` 原先只处理数组，仙子的 `{yellowKey:1,...}` 对象格式无效，补齐对象/数组两种格式与数量累加。补 `removeMapBlock` handler（MT4 小偷剧情用），并把初始层设为 MT0。
+- 设置/统计面板未分化（本轮）：两者都只是 `createFloorListModal()` 生成的楼层列表。现 `Config.jsx` 改成声音/FPS/速度开关并接入 `Sound.setEnabled()` 与 `Floor.getStepMs()`；`Statistics.jsx` 改成真实属性与进度统计，新增 `save.settings` / `save.stats` 两个存档字段（旧存档由模板合并补齐）。
+- Movie 空壳（本轮）：`Movie/index.jsx` 只 `return null`。现按 `map.movie` 帧数组渲染文字/图片，支持自动播放与点击推进，结束跳 `nextMapId`；新增示例地图 `MT_MOVIE.json`。
+- 换层过渡帧残留图块（本轮）：`gotoMap` 原先把 `mapId` 置 null 再 `setTimeout` 恢复，过渡帧里旧层图块仍会注册进 `blockRegistry`。改为同步切层 + `mapEpoch` 递增 key + 清空注册表，旧层残留从实测的大量 key 降为 0。
+- 补间线性（本轮）：`Floor.updateTween()` 用 smoothstep 缓动替代线性插值，速度改为可配置。
 
-仍未完成或未逐一实测：
+三项交互问题（本轮）：
+- 换层 loading 不对（本轮）：`Loader.loadMap()` 只重置进度计数、从不把 `loading` 置 true，换层时画面停留在旧楼层而进度条不动。现在进入 loadMap 即 `loading=true`，成功/失败都正确复位，`Game.render()` 会切到 Loading 场景。
+- 事件拒绝仍能上格（本轮）：`EventBlock.runEvent()` 原先忽略 handler 返回值，`onZhuangji()` 也没有明确的成功/失败语义。现在同步 handler 返回 `false` 会中止事件链并向上传递，`Floor.updateTween()` 据此退回发起交互时的起点；点击寻路中途的空格不再清掉 `pendingInteract`（顺带兼容 MT22 把否定分支写成 `false` 而非 `no` 的旧数据）。
+- 事件链双重推进修复（本轮）：上一条改造时给通用 handler 的 `emit` 传了 `next`，而 `setSaveByStr`/`getItems` 等 handler 内部本来就会自己调 `next`，导致事件链被推进两次——点 MT0 仙子时 28 段对话触发两遍、标志位提前改写、三把钥匙发不下来。修复：通用分支保持原约定「不把 next 传给 handler、由 runEvent 统一推进」，仅保留返回 `false` 中止能力；异步续接仍只走 `battle`/`talk`/`removeBlock` 专用分支。`if` 分支存在时只把 `next` 交给内层分支，外层不再重复续接。实测：仙子对话只触发一次、翻完 28 句后钥匙各 +1，MT22 条件分支与「事件 false 不上格」回归通过。
+- 怪物/NPC 帧动画（本轮）：此前 `EventBlock.render()` 里 `<Animate>` 被注释掉，图块恒定画 `sx=0` 静止不动；`Animate.jsx` 本身写的是 `style.sx`，而引擎 `Draw.drawImage()` 只读 `sposition.sx`，即使启用也不生效。修复：`transform()` 里把 `enemy` 笔误改为 `enemys`（mapping.dat 实际类型），并按类型设帧数（enemys/npcs=2、animates=4、其余=1）；`EventBlock.onCreate()` 用 `createLoop(0, maxTick-1, 1, 8)` 建实例帧驱动，`render()` 传 `sposition={{ sx: spriteFrames(), sy }}`。实测 MT1 怪物帧在 0/1 间交替、同格像素哈希出现 2 种值，两帧截图形态有可见差异，零异常。
+- 怪物图鉴崩溃（本轮）：打开怪物图鉴时 `Uncaught TypeError: Cannot read properties of undefined (reading '$createElement')`。根因：`EnemyInfo.jsx` 的 `checkBattle()` 是普通函数，却在返回分支里用了 JSX（编译成 `this.$createElement`），而它在 `onCreate()` 里被直接调用，`this` 不是组件实例；当某怪物「预计损失血量 ≥ 主角当前血量」走进该分支就崩。修复：`checkBattle()` 只返回纯数据 `{ value, danger }`，红色高亮移到「损失」列的 `render()`（由 `Table` 用 `call(this)` 绑定实例，JSX 安全）。实测图鉴打开/翻页/关闭零异常，「损失」列正确显示数字与「-」，无 `[object Object]`。
+- 第23层三分支命名（本轮）：`MT23e/s/w` 三张地图 `name` 原本都是「第23层」，右栏层名与提示完全无法区分。按 MT22 三岔路实际方向（左→w、右→e、下→s）把 name 改为「第23层·东/南/西」。层名行长于 4 字会在右栏 2.5 格文字区溢出，`OperationBar` 按字数自动切到 `16px 楷体`。罗盘列表仍用 mapId（`MT23e/s/w`）作跳转标识，不受影响。实测三图层名正确、截图无溢出、跳转与出层回 MT22 正常。
+- 标题「继续」点不到（本轮）：`Select` 的选项用 `y*1.2` 浮点定位，而命中判定按 `Math.floor(gameY)` 取整，可见按钮上半格落空。改为整数行距后「开始」「继续」整框可点；无存档时点「继续」提示「没有找到存档」，有存档正常读档跳层。
+- 状态栏防御（本轮）：调试时直接 `gotoMap` 到某层可能没有初始化存档，状态栏/统计面板读 `save.hero.lv` 抛错导致整帧渲染中断，取值改为空对象兜底。
 
-- `Config.jsx` 与 `Statistics.jsx` 仍是同一份楼层选择面板；`Movie` 场景是空壳。
-- 行走补间是线性插值（无缓动）；`Hero` 的 BFS 寻路已下沉到 `Floor.onClickx()` 使用，Hero 自身仅负责渲染。战斗结算完成后主角不会自动踏上敌人格（本轮改造后主角是"先踏上敌人格再开战"，已站上该格）。
-- 换层后 `blockRegistry` 仍可能残留极少数（个位数）过渡帧登记的错位块，但因 `mapId=null` 过渡极短，不影响交互；彻底做法是在 `gotoMap` 里同步换层而不用 `setTimeout`。
-- 战斗失败（`hp <= 0`）没有结束或回城分支。
+右侧操作栏功能与命中校准（本轮）：
+- 顶部两个占位按钮改为实际功能：`魔塔` 触发 `gotoTitle` 返回标题（可重新开始/继续/读档），`层名` 触发 `message` 显示「当前楼层：X（MTn）」，不再弹占位文字「啦啦啦」。
+- 右栏与左侧状态栏的命中区校准：两栏原本用 `y=index*1.2+0.2` 浮点行距且行本身无 height，命中判定按 `Math.floor(gameY)` 取整，导致按钮可见高度的约 80% 点不到、`gy=1`/`gy=7` 出现死区。改为整数行距 `y=index` + `height:1`，9 个按钮各占一个整数格、连续无死区。
+- 验证：每个按钮独立重载页面后逐格点击，`gy=1..9` 全部精确命中对应事件，零空档零串扰；端到端测通 MT0→MT5→存档→点「魔塔」回标题→点「继续」读回 MT5，全程零异常。代价是按钮视觉比原来略紧凑（底部空出约 3 格），以换取所见即所点。
+
+作弊模式 / 右键瞬移（本轮）：
+- `EventStream` 启用 `ContextMenu` 映射并在画布上 `preventDefault()`，右键不会再弹浏览器菜单；`Floor.onContextMenu()` 挂在地图容器上，把逻辑坐标与渲染坐标直接落到目标整数格，清空正在进行的补间/寻路/待交互，不调用 BFS、不计步、不受墙阻挡。
+- 落格后照常调该格 `EventBlock.onZhuangji()`，所以右键楼梯会换层、右键道具会拾取、右键怪物会开战；事件返回 `false`（如无钥匙）则退回起点。设置面板新增「作弊模式（右键瞬移）」开关，默认开启，旧存档缺字段时按开启处理，`save.settings.cheatMode=false` 后右键完全无效。
+- 实测：右键远距空格从 `(6,10)` 瞬移到 `(6,5)`、右键墙格 `(0,1)` 可落位、右键楼梯 `(6,1)` 切到 MT1，步数始终 0；行走途中右键会打断旧路径并停在右键目标；关掉开关后右键不动、左键寻路正常；旧存档读档默认开启；右键侧栏/状态栏不误触发。仙子对话、换层 loading、事件拒绝、端到端主流程回归全通过，零异常。
+
+战斗界面尺寸与布局（本轮）：
+- `Battle.jsx` 的 `styles.battle` 从 `width:16` 改为 `width:21`（宽 +5），高度保持 11（用户更正：底部不必 +1，问题只是背景没铺满）。
+- 背景（本轮更新）：原先 `mota.jpg` 石墙图是 640×320（20×10 格），面板加宽后裁剪区超出源图、右侧露出下层操作栏文字，曾以 `spixelRatio={{swidth:20,sheight:10}}` 拉伸铺满；现在按用户要求改为**纯黑背景**（`bgColor="black"` + 2px 白色边框），不再依赖背景图，彻底避免源图尺寸问题。
+- 内部元素按新宽度重新排布：VS 移到中线 `x=9.5`，右侧属性组 `x=10→12`，左右立绘在各自组内 `x=1→3` 居中，战斗消息行占满 21 宽、箭头 `x=8→10` 居中。
+- 验证：canvas 直接导出确认纯黑背景+白边、无石墙纹理和竖排残字，左右属性组/立绘对称、VS 与战斗失败消息居中，零 console 异常。
+
+怪物图鉴改为本层过滤（本轮）：
+- `EnemyInfo.jsx` 原先 `dataSource` 取 `sprites.enemys` 的全部怪物；现按当前 `mapId` 读取地图 JSON，遍历 `mapTerrains` 与 `mapEvents` 的图块值，经 `mapping.dat` 解析后只保留 `type==='enemys'` 的名字，去重、按精灵行号 `sy` 排序后再取属性和战斗损失。组件被 diff 复用时 `render()` 检测 `sourceMapId` 变化自动重建，无怪物层显示「本层没有怪物」。
+- 实测（无头浏览器截图）：MT0 显示「本层没有怪物」；MT1 只显示 8 种本层怪（绿头怪/红头怪/小蝙蝠/骷髅人/骷髅士兵/兽面人/初级法师/青头怪），MT2 只显示 2 种（金卫士/金队长），页码与图标行号正确，零异常。
+
+遗留项收尾（本轮）：
+
+- 设置与统计面板分化（本轮）：`Config.jsx` 改为真正的设置面板——背景音乐/音效/FPS 显示开关、行走速度（慢 220ms / 正常 140ms / 快 90ms），写入 `save.settings` 随存档保存；`Statistics.jsx` 改为角色统计——等级、生命、攻防、经验、金币、钥匙、击杀数、步数、探索楼层数与游戏时长，数据来自 `save.stats`。`Compass.jsx` 仍是唯一的楼层跳转面板，由 `createFloorListModal()` 生成。
+- Movie 场景实装（本轮）：`Movie/index.jsx` 从空组件改为数据驱动过场：地图 JSON 的 `movie` 数组按帧配 `text` / `image` / `duration`，自动播放、点击可提前推进，结束后跳 `nextMapId`（默认 MT0）。示例数据 `public/Maps/MT_MOVIE.json` 已加，未列入 `floors`，不影响正常流程。
+- 行走补间缓动（本轮）：`Floor.updateTween()` 用 smoothstep（`p*p*(3-2p)`）替代线性插值，起步与落格更自然；速度改从 `save.settings.stepMs` 读取，`Hero` 仍只负责渲染，4 列行走帧继续按原始进度切换。
+- 换层同步（本轮）：`gotoMap()` 不再 `mapId=null` + `setTimeout`，改为在 `loadMap` 回调里同步设置 `mapId` 并递增 `mapEpoch`，同时清空 `blockRegistry`；`<Window key={mapId}:{epoch}>` 保证同层重进也会重建。实测 MT0→MT1 后旧层注册 key 为 0 个。
+- 战斗失败（早期已修，文档同步）：`Battle.jsx` 早已实现 hp 钳 0、显示「战斗失败」、点击后回 MT0 且血量为 1，README 旧条目已删除。
+
+仍未完成：
+
+- `Hero` 自身不做寻路（已下沉到 `Floor.onClickx()` 的 BFS，属于设计取舍，不是缺口）。
+- 战斗结算完成后主角不会自动踏上敌人格（现行流程是「先踏上敌人格再开战」，无需补做）。
 
 ---
 
@@ -273,17 +317,24 @@ public/
 | 新增道具 | `public/Sprite/items.dat` + `public/Data/mapping.dat` |
 | 新增商店 | `public/Shops/*.json`，并把 ID 加进 `config.save.shops` |
 | 战斗规则 | `src/Game/ui/modal/Battle.jsx` 的 `calc()` |
-| 地图交互规则 | `src/Game/ui/event/EventBlock.jsx` 的 `onZhuangji()` / `runEvent()` / `onClick()`（点击交回 Floor 寻路）|
+| 地图交互规则 | `src/Game/ui/event/EventBlock.jsx` 的 `onZhuangji()` / `runEvent()` / `onClick()`（点击交回 Floor 寻路）；同步 handler 返回 `false` 时 `Floor.updateTween()` 退回交互起点 |
+| 标题/商店选项命中与排版 | `src/Game/components/Base/Select.jsx` 用整数行距，避免浮点 `y*1.2` 与 `Math.floor(gameY)` 命中判定错位；`optionSize`（宽/高/字体/边框）控制选项框尺寸，选项文字按 `textAlign=center` + `textBaseline=middle` 居中、统一白色细边框；`Shop.jsx` 商店选项框加宽 7 格 |
+| 右侧操作栏/状态栏命中 | `OperationBar.jsx`、`StatusBar.jsx` 同样改为整数行距 `y=index` + `height:1`，9 个按钮与可见位置逐格对齐；顶部「魔塔」→`gotoTitle`、「层名」→ 显示本层信息 |
 | 全局事件 | `src/Game/events/*.js` |
 | 渲染与输入 | `src/Engine/core/Render.js`、`Draw.js`、`EventStream.js` |
 | 虚拟摇杆（DOM + 方向写入） | `public/index.html` 的 `#joystick` 脚本 |
 | 摇杆轮询与逐格移动 | `src/Game/ui/scene/Window/components/Floor.jsx` 的 `pollJoy()` / `stepByJoy()` / `tryMove()` / `startStep()` |
-| 行走补间与点击寻路 | `Floor.jsx` 的 `updateTween()` / `onClickx()` / `interactBlock()` / `findPathTo()` / `pollPath()`；渲染坐标在 `$state.heroView`、动画帧在 `$state.heroFrame`、落格后事件在 `pendingInteract`；不可达提示 `Floor.tip()` |
+| 行走补间与点击寻路 | `Floor.jsx` 的 `updateTween()`（smoothstep 缓动，速度取 `save.settings.stepMs`）/ `onClickx()` / `interactBlock()` / `findPathTo()` / `pollPath()`；渲染坐标在 `$state.heroView`、动画帧在 `$state.heroFrame`、落格后事件在 `pendingInteract`；不可达提示 `Floor.tip()` |
+| 作弊模式（右键瞬移） | `EventStream.js` 的 `ContextMenu` 映射 + 画布 `preventDefault()`；`Floor.jsx` 的 `onContextMenu()` 直接落格并清空补间/路径；开关在 `Config.jsx` 的「作弊模式（右键瞬移）」，默认开启，存于 `save.settings.cheatMode` |
 | 主角朝向/动画 | `src/Game/ui/event/Hero.jsx` 的 `render()`（`sposition` 的 sx=帧、sy=朝向）；精灵图 `public/Image/Characters/hero.png`（4 行朝向 × 4 列帧） |
-| 换层重建（避免图块错位） | `Game/index.jsx` 的 `<Window key={mapId}>`、`Window/index.jsx` 的 `<Floor key={mapId}>`、`Floor.jsx` 的 `<EventBlock key={getKey(...)}>` |
+| 怪物/NPC 帧动画 | `src/Game/ui/event/EventBlock.jsx` 的 `transform()` 帧数表、`onCreate()` 的 `createLoop`、`render()` 的 `sposition.sx`；精灵图 `public/Sprite/enemys.png`（31 行×2 帧）、`npcs.png`（2 帧）、`animates.png`（4 帧） |
+| 换层重建（避免图块错位） | `events/common.js` 的 `gotoMap()` 同步切层 + `mapEpoch` 递增 + 清空 `blockRegistry`；`Game/index.jsx` 的 `<Window key=mapId:epoch>`、`Window/index.jsx` 的 `<Floor key={mapId}>`、`Floor.jsx` 的 `<EventBlock key={getKey(...)}>` |
 | 道具拾取计数 | `src/Game/events/item.js` 的 `getItem`（由 `src/Game/index.jsx` 注册） |
 | 节点 diff 与生命周期 | `src/Engine/core/Node.js` |
-| 罗盘/设置/统计三个楼层弹窗 | `src/Game/ui/modal/FloorListModal.jsx` 的 `createFloorListModal()`，三个文件只传差异参数 |
+| 罗盘楼层弹窗 | `src/Game/ui/modal/FloorListModal.jsx` 的 `createFloorListModal()`，现在只有 `Compass.jsx` 使用 |
+| 设置面板 | `src/Game/ui/modal/Config.jsx`（声音/FPS/速度/作弊模式开关）+ `src/Engine/core/Sound.js` 的 `setEnabled()` + `save.settings` |
+| 统计面板 | `src/Game/ui/modal/Statistics.jsx` + `save.stats`（击杀/步数/探索楼层/时长，分别在 `Battle.jsx`、`Floor.jsx`、`events/common.js` 中累加） |
+| 过场电影 | `src/Game/ui/scene/Movie/index.jsx`，数据格式见 `public/Maps/MT_MOVIE.json` 的 `movie` / `nextMapId` |
 | 图块键与障碍标记 | `src/Game/utils/block.js` 的 `getBlockKey()` / `markDestroyed()` |
 
 ## 代码优化记录
@@ -291,5 +342,5 @@ public/
 等价重构，不改游戏行为；每阶段 `npm run build` 通过，最终全链路实玩回归零异常。源码从 4262 行降到 3730 行（-532，约 12.5%）。
 
 - 死代码与调试残留（第四轮）：清掉全部 `debugger` / `console.log` / `console.error`（现为 0 处），删除零引用的 `demo`、`Move.jsx`、`transform.js`、`Engine/const/box.js`（原件备份在 `.workbuddy/backup-optimization/2026-11-30/`）；删除未使用的 import、导出与大型注释废弃块，包括 `Hero.jsx` 里整套不可达的旧寻路实现、`EventStream.unbindEvents`、`Loader.loadMovie/loadImageNext/getLoaded`、三个弹窗各 58 行的重复副本。
-- 重复逻辑抽取（第四轮）：罗盘/设置/统计合并为 `createFloorListModal()` 工厂（三者仅标题、宽度、网格偏移、关闭事件不同）；`getBlockKey()` 统一 `String([mapId,x,y])` 与 `[mapId,x,y].join(",")` 两种键写法，`markDestroyed()` 合并两个移除 handler；`OFFSET_ALIGN` / `OFFSET_VERTICAL_ALIGN` 共享给渲染与命中判定（同时消除每节点每帧新建对象的开销）；`Draw.drawTextAt()` 合并两个逐字相同的绘制方法；`StatusBar` 九个条目改数据驱动；`Battle` 复用 `clone()` 并合并三处 `closeBattle`。
+- 重复逻辑抽取（第四轮）：罗盘/设置/统计曾合并为 `createFloorListModal()` 工厂（三者仅标题、宽度、网格偏移、关闭事件不同），本轮设置与统计已拆成独立面板，罗盘继续使用该工厂；`getBlockKey()` 统一 `String([mapId,x,y])` 与 `[mapId,x,y].join(",")` 两种键写法，`markDestroyed()` 合并两个移除 handler；`OFFSET_ALIGN` / `OFFSET_VERTICAL_ALIGN` 共享给渲染与命中判定（同时消除每节点每帧新建对象的开销）；`Draw.drawTextAt()` 合并两个逐字相同的绘制方法；`StatusBar` 九个条目改数据驱动；`Battle` 复用 `clone()` 并合并三处 `closeBattle`。
 - 顺带修正的低风险问题（第四轮）：`Loader.loadMapping()` 补 `checkStatus()`（原本只剩 mapping 类资源时 `loading` 永不置 false）；`Progress` 在 `total=0` 时进度改 0 避免 NaN 宽度；`Engine` 的 config 加载失败不再用 `undefined` 进入 `init()`；`Title` 删除 dev 模式自动读档（此前换层时 mapId 短暂置空会让 Title 闪现并触发读档，把刚切好的层覆盖回 MT0）。
