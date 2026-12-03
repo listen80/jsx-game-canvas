@@ -2,7 +2,7 @@ import EventBlock from "@/ui/event/EventBlock";
 import Hero from "@/ui/event/Hero";
 
 import { findPath } from "@/utils/physics";
-import { getBlockKey } from "@/utils/block";
+import { getBlockKey, isSolidBlock } from "@/utils/block";
 
 // 每格行走补间默认时长（毫秒），可在设置面板里调整。逻辑坐标 save.position
 // 始终是整数格，heroView 是渲染用的浮点坐标，补间期间两者分离，避免碰撞/存档读到半个格子。
@@ -50,7 +50,7 @@ export default {
     }
   },
 
-  // 屏幕提示，带节流避免摇杆持续撞墙时刷屏
+  // 屏幕提示，带节流避免连续撞墙时刷屏
   tip(msg) {
     const now = Date.now();
     if (now - (this.lastTipTime || 0) < 800) {
@@ -115,6 +115,17 @@ export default {
     );
   },
 
+  // 某格上的实心交互块（NPC / 需钥匙的门）。
+  // 已被 removeBlock 标记移除的格不算实心（那是空地，可以走上去）。
+  solidBlockAt(x, y) {
+    const key = this.getKey(this.$state.mapId, x, y);
+    if (this.mapsDestroyTerrains[key]) {
+      return null;
+    }
+    const block = (this.$state.blockRegistry || {})[key];
+    return block && isSolidBlock(block) ? block : null;
+  },
+
   // 寻路到目标格。findPath 把非空 map[y][x] 当障碍，终点格单独放行；
   // 门/怪物/道具虽然占据格子，作为终点时仍可走到它上面完成交互。
   findPathTo(tx, ty) {
@@ -127,7 +138,18 @@ export default {
     // BFS 却继续绕路甚至报 NO PATH。这里按移除记录实时把该格算作空地。
     const { mapId } = this.$state;
     const map = this.mapTerrainsData.map((row, y) =>
-      row.map((v, x) => (v && !this.mapsDestroyTerrains[this.getKey(mapId, x, y)] ? v : null))
+      row.map((v, x) => {
+        if (v && this.mapsDestroyTerrains[this.getKey(mapId, x, y)]) {
+          return null;
+        }
+        // NPC 这类实心块也当障碍：路线不该从 NPC 身上穿过去，
+        // 否则走到一半撞上 NPC 会中断寻路并触发对话。
+        // 终点格由 findPath 单独放行，所以点击 NPC 依然能走到它面前。
+        if (this.solidBlockAt(x, y)) {
+          return 1;
+        }
+        return v;
+      })
     );
     return (
       findPath(
@@ -301,27 +323,13 @@ export default {
     this.$state.heroFrame = Math.min(3, Math.floor(p * 4));
   },
 
-  // 摇杆输入换算：竖屏 canvas 被 rotateZ(90deg)，屏幕方向要转成游戏方向
-  stepByJoy(dir) {
-    let gx = dir.dx;
-    let gy = dir.dy;
-    const canvas = this.$render && this.$render.canvas;
-    if (canvas) {
-      const rect = canvas.getBoundingClientRect();
-      if (rect.height > rect.width) {
-        gx = dir.dy;
-        gy = -dir.dx;
-      }
-    }
-    if (gx && gy) {
-      if (Math.abs(gx) >= Math.abs(gy)) {
-        gy = 0;
-      } else {
-        gx = 0;
-      }
-    }
-    this.tryMove(Math.sign(gx), Math.sign(gy));
-  },
+  // 摇杆已移除：移动端与桌面端统一用「点按」交互（触摸抬起 = 鼠标点击），
+  // 都走 onClick → onClickx / interactBlock → BFS 寻路。
+  // TODO: 键盘控制待实现（本轮只留接入点，不做玩法）。
+  // 引擎已把 KeyDown/KeyUp 映射成 onKeyDown/onKeyUp 并绑定到 window
+  // （见 Engine/core/EventStream.js），但键盘事件没有坐标，会被直接派发到
+  // 根节点。届时在根 view 上声明 onKeyDown，按 e.code 分派：
+  // 方向键/WASD → tryMove(dx, dy) 逐格移动，Enter/空格 → 触发当前控件的 onClick。
 
   startStep(pos, tx, ty) {
     this.tween = {
@@ -392,16 +400,26 @@ export default {
       this.tip("前面是墙，无法通过");
       return false;
     }
-    // 门：门前先判钥匙，开门成功才走上去（门事件当场触发，不延后到落格）
+    // 实心交互块（NPC / 需要钥匙的门）：撞上去人物不移动，停在当前格（相邻格），
+    // 只触发该块自己的交互：
+    // - NPC：触发对话，人物不会走到 NPC 身上
+    // - 黄/红/蓝门：先判钥匙，有钥匙开门（播开门动画），没钥匙弹提示
+    // 事件当场触发，不延后到落格 —— 人物根本没有落到那一格。
+    if (isSolidBlock(block)) {
+      this.pendingInteract = null;
+      block.onZhuangji();
+      return false;
+    }
+    // 其余门（钢门/特殊门等，无钥匙逻辑）：门前先触发事件，事件通过才走上去
     if (type === "terrains" && /Door$/.test(name || "")) {
       const opened = block.onZhuangji();
       if (opened === false) {
-        return false; // 无钥匙，onZhuangji 已弹 tips；主角停在门前
+        return false; // 事件拒绝进入，onZhuangji 已弹 tips；主角停在门前
       }
       this.pendingInteract = null;
       return this.startStep(pos, tx, ty);
     }
-    // 道具/敌人/楼梯/NPC：先走上去，落格后再触发事件。
+    // 道具/敌人/楼梯：先走上去，落格后再触发事件。
     // 沿点击路径走到最终目标时沿用 interactBlock 记录的起点，便于事件拒绝后退回。
     const pending = this.pendingInteract;
     if (!(keepPending && pending && pending.x === tx && pending.y === ty)) {
@@ -416,28 +434,6 @@ export default {
     } catch (e) {
       // 音效缺失不影响移动
     }
-  },
-
-  pollJoy() {
-    const $state = this.$state;
-    const dir = $state.joyDir;
-    if (!dir || (!dir.dx && !dir.dy) || !$state.mapId) {
-      return;
-    }
-    // 手动接管时放弃点击寻路的剩余路径与待触发事件
-    if (this.path.length) {
-      this.path = [];
-      this.pendingInteract = null;
-    }
-    if (this.tween || this.modalOpen()) {
-      return;
-    }
-    const now = Date.now();
-    if (now - (this.lastJoyStep || 0) < this.getStepMs()) {
-      return;
-    }
-    this.lastJoyStep = now;
-    this.stepByJoy(dir);
   },
 
   pollPath() {
@@ -455,7 +451,6 @@ export default {
 
   tick() {
     this.updateTween();
-    this.pollJoy();
     this.pollPath();
   },
 

@@ -1,5 +1,10 @@
-import { getBlockKey } from "@/utils/block";
+import { getBlockKey, KEY_DOORS } from "@/utils/block";
 import { isBattleFailed } from "@/utils/battle";
+
+// 开门动画：animates 图集里每种门都有 4 帧（门逐渐收窄变透明）。
+// 第一帧与 terrains 里的静态门像素一致，切换时没有跳变。
+const DOOR_FRAME_COUNT = 4;
+const DOOR_FRAME_MS = 90;
 
 function transform(value, $loader) {
   const mapInfo = $loader.getResource("mapping")[value];
@@ -50,10 +55,21 @@ export default {
     this.spriteFrames = this.data && this.data.maxTick > 1
       ? this.createLoop(0, this.data.maxTick - 1, 1, 8)
       : null;
+    // 开门动画状态：{ start, row }。animates 图集里每种门都有 4 帧
+    //（门逐渐收窄变透明），第一帧与 terrains 的静态门完全一致。
+    this.doorAnim = null;
+    this.doorTimer = null;
     this.$event.emit("registerBlock", { key: this.key, block: this });
   },
 
   onDestroy() {
+    // 开门动画期间换层：立刻完成开门（钥匙已扣，门必须真的消失），
+    // 否则玩家回来会发现门还在、钥匙却没了。
+    if (this.doorTimer) {
+      clearTimeout(this.doorTimer);
+      this.doorTimer = null;
+      this.$event.emit("removeBlock", this.key);
+    }
     this.$event.emit("unregisterBlock", this.key);
   },
 
@@ -115,6 +131,43 @@ export default {
     }
     next();
     return true;
+  },
+
+  // 开门动画：animates 图集里每种门都有 4 帧（列 0→3，门逐渐收窄变透明）。
+  // 第一帧与 terrains 里的静态门像素完全一致，切过去没有跳变。
+  openDoor() {
+    const animates = (this.$loader.getResource("sprites") || {}).animates || {};
+    const info = animates[this.data.name];
+    this.doorAnim = {
+      start: Date.now(),
+      sy: info ? info.sy : null,
+    };
+    // 动画播完门才消失，期间门仍然实心（人物站在门前，不会踩进门格）
+    this.doorTimer = setTimeout(() => {
+      this.doorTimer = null;
+      this.doorAnim = null;
+      this.$event.emit("removeBlock", this.key);
+    }, DOOR_FRAME_COUNT * DOOR_FRAME_MS);
+  },
+
+  // 撞门时的钥匙判定：有钥匙就开门（播动画），没钥匙弹提示。
+  // 返回 true = 事件已受理（门会打开），false = 拒绝（没有钥匙）。
+  tryOpenDoor() {
+    const { name } = this.data;
+    const key = name.slice(0, -4) + "Key";
+    if (this.doorAnim) {
+      // 开门动画进行中：不再重复扣钥匙，也不重复触发
+      return false;
+    }
+    if (this.$state.save.items[key]) {
+      this.$state.save.items[key]--;
+      this.$sound.play("se", "door.mp3");
+      this.openDoor();
+      return true;
+    }
+    const i18n = ["黄色钥匙", "红色钥匙", "蓝色钥匙"];
+    this.$event.emit("message", `你没有${i18n[KEY_DOORS.indexOf(name)]}`);
+    return false;
   },
 
   onZhuangji() {
@@ -207,19 +260,10 @@ export default {
       }
       return true;
     } else if (type === "terrains") {
-      const terrains = ["yellowDoor", "redDoor", "blueDoor"];
-      if (terrains.includes(name)) {
-        const key = name.slice(0, -4) + "Key";
-        if (this.$state.save.items[key]) {
-          this.$state.save.items[key]--;
-          this.$event.emit("removeBlock", this.key);
-          this.$sound.play("se", "door.mp3");
-          return true;
-        }
-        const i18n = ["黄色钥匙", "红色钥匙", "蓝色钥匙"];
-
-        this.$event.emit("message", `你没有${i18n[terrains.indexOf(name)]}`);
-        return false;
+      // 黄/红/蓝门：撞门时先判钥匙。有钥匙就扣钥匙 + 播开门动画（门在动画
+      // 播完后才消失，期间门仍然实心）；没钥匙弹提示，人物停在门前。
+      if (KEY_DOORS.includes(name)) {
+        return this.tryOpenDoor();
       }
     }
     return true;
@@ -246,6 +290,20 @@ export default {
     const { x, y } = this.props;
     const size = { height: 1, width: 1 };
     const failedMonster = this.data?.image === "enemys" && isBattleFailed(this.$state, this.key);
+    // 开门动画中：改画 animates 图集的门帧（列 0→3，门逐渐收窄变透明）。
+    // 动画结束后 doorAnim 置空，门由 removeBlock 从地图上摘掉。
+    let image = this.data.image;
+    let sx = this.spriteFrames ? this.spriteFrames() : 0;
+    let sy = this.data.sy;
+    if (this.doorAnim) {
+      const frame = Math.min(
+        DOOR_FRAME_COUNT - 1,
+        Math.floor((Date.now() - this.doorAnim.start) / DOOR_FRAME_MS)
+      );
+      image = "animates";
+      sx = frame;
+      sy = this.doorAnim.sy != null ? this.doorAnim.sy : this.data.sy;
+    }
     return (
       <view
         position={{ x, y }}
@@ -256,8 +314,8 @@ export default {
             sposition.sx，所以它即使启用也不会动；这里用实例内 loop 驱动帧号。 */}
         <view
           size={size}
-          image={this.data.image}
-          sposition={{ sx: this.spriteFrames ? this.spriteFrames() : 0, sy: this.data.sy }}
+          image={image}
+          sposition={{ sx, sy }}
           // 战败过的怪物灰显，提示玩家它已不可再攻击
           style={{ globalAlpha: failedMonster ? 0.45 : 1 }}
         ></view>
