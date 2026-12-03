@@ -72,12 +72,23 @@ export default class Draw {
       const image = this.getImage(bgImage);
 
       if (image) {
-        context.fillStyle = context.createPattern(image, "repeat");
+        // 同一张图复用 pattern：原本每帧、每个背景节点都要 createPattern，
+        // 实测 MT1 每帧约 5 次，纯属浪费。
+        if (!this.$patternCache) {
+          this.$patternCache = new WeakMap();
+        }
+        let pattern = this.$patternCache.get(image);
+        if (!pattern) {
+          pattern = context.createPattern(image, "repeat");
+          this.$patternCache.set(image, pattern);
+        }
+        context.fillStyle = pattern;
         context.fill();
         context.closePath();
         context.restore();
       } else {
-        this.$loader.loadImage(bgImage);
+        // 缺图时只补这一张；旧代码调用无参 loadImage() 会重加载全部图片。
+        this.$loader.loadImageByName?.(bgImage)?.catch(() => {});
       }
     }
   }
@@ -137,8 +148,15 @@ export default class Draw {
 
     if (lineGradient) {
       const { context } = this;
+      const { width: screenWidth = 13 } = this.config;
       context.fillStyle = lineGradient;
-      context.fillRect(offsetX * pixelRatio, offsetY * pixelRatio, 2000, 32);
+      // 原来硬编码 2000px；按屏幕宽度算，换分辨率也不会画到画布外。
+      context.fillRect(
+        offsetX * pixelRatio,
+        offsetY * pixelRatio,
+        Math.max(0, (screenWidth - offsetX) * pixelRatio),
+        32
+      );
     }
   }
 }

@@ -17,8 +17,8 @@ yarn build     # 生产构建，输出到 public/Bundle/
 yarn lint
 ```
 
-- **必须通过 HTTP 访问**。`src/Engine/index.js` 的 `checkRunTime()` 会拒绝 `file:` 协议和缺少 `navigator.userAgentData` 的浏览器（老版本 Chrome），直接双击 `public/index.html` 会弹窗报错。
-- `yarn start` 使用 `rollup-plugin-serve`，以 `public/` 为静态根目录；开发模式下 `Title.onCreate()` 会自动触发 `loadGame`，跳过标题菜单。
+- **必须通过 HTTP 访问**。`src/Engine/index.js` 的 `checkRunTime()` 只拒绝 `file:` 协议，其余按 `fetch / Promise / requestAnimationFrame / Canvas 2D` 能力检测（不再依赖 `navigator.userAgentData`，Firefox / Safari 也能运行）；直接双击 `public/index.html` 会弹窗报错。
+- `yarn start` 使用 `rollup-plugin-serve`，以 `public/` 为静态根目录；标题菜单的「继续」读档由玩家手动触发（开发模式自动读档已移除）。
 - `public/Bundle/` 里已有构建产物（`Engine.js`、`Game.js` 及 sourcemap），因此 `public/` 可以直接当静态站点托管。
 - 入口是 `public/index.html`：
 
@@ -359,3 +359,17 @@ public/
 - 死代码与调试残留（第四轮）：清掉全部 `debugger` / `console.log` / `console.error`（现为 0 处），删除零引用的 `demo`、`Move.jsx`、`transform.js`、`Engine/const/box.js`（原件备份在 `.workbuddy/backup-optimization/2026-11-30/`）；删除未使用的 import、导出与大型注释废弃块，包括 `Hero.jsx` 里整套不可达的旧寻路实现、`EventStream.unbindEvents`、`Loader.loadMovie/loadImageNext/getLoaded`、三个弹窗各 58 行的重复副本。
 - 重复逻辑抽取（第四轮）：罗盘/设置/统计曾合并为 `createFloorListModal()` 工厂（三者仅标题、宽度、网格偏移、关闭事件不同），本轮设置与统计已拆成独立面板，罗盘继续使用该工厂；`getBlockKey()` 统一 `String([mapId,x,y])` 与 `[mapId,x,y].join(",")` 两种键写法，`markDestroyed()` 合并两个移除 handler；`OFFSET_ALIGN` / `OFFSET_VERTICAL_ALIGN` 共享给渲染与命中判定（同时消除每节点每帧新建对象的开销）；`Draw.drawTextAt()` 合并两个逐字相同的绘制方法；`StatusBar` 九个条目改数据驱动；`Battle` 复用 `clone()` 并合并三处 `closeBattle`。
 - 顺带修正的低风险问题（第四轮）：`Loader.loadMapping()` 补 `checkStatus()`（原本只剩 mapping 类资源时 `loading` 永不置 false）；`Progress` 在 `total=0` 时进度改 0 避免 NaN 宽度；`Engine` 的 config 加载失败不再用 `undefined` 进入 `init()`；`Title` 删除 dev 模式自动读档（此前换层时 mapId 短暂置空会让 Title 闪现并触发读档，把刚切好的层覆盖回 MT0）。
+
+### 引擎健壮性优化（本轮）
+
+实测基线：MT1 每帧约 345 次 `drawNode`，帧间隔 16.7ms（p90 16.8ms，垂直同步封顶），全树重建不是瓶颈，因此优先修正确性与兼容性。
+
+- **浏览器检测**：`checkRunTime()` 由 `navigator.userAgentData` 改为能力检测，Firefox / Safari 不再被误拒。
+- **事件总线**：`EventEmitter.off()` 找不到监听器时不再 `splice(-1,1)` 误删最后一个；新增 `once()`；`emit()` 遍历副本并隔离单个监听器异常；`off()` 支持按原函数反查 `once` 包装函数。
+- **资源加载**：`Loader` 分离「进度代次」与「资源键请求代次」——首屏/换层重置进度，快速连点换层只让最后一请求落地；并发加载 6 个商店互不覆盖；商店加载不再把游戏闪切到 Loading。`loadImageByName()` 支持 `base/key` 参数（图集在 `Sprite/` 但资源键仍是 `enemys` 等 type），并去重；`drawBackgroundImage()` 缺图只补单张，旧代码调用无参 `loadImage()` 会重加载全部图片。`gotoMap` 失败给可见提示并消化 Promise。
+- **渲染与命中**：新增 `Engine/utils/layout.js` 的 `getNodeOffset()`，`Render` 与 `EventStream` 共用同一套偏移换算；命中从 `Math.floor` 的整格坐标改为像素坐标（保留 `gameX/gameY` 给右键作弊），小数行距控件可精确点击。`createPattern` 按图缓存（实测切换后 30 帧内 0 次新建）；`drawLineGradient` 宽度改按屏幕尺寸计算。
+- **生命周期与 diff**：`updateInstance()` 同时更新 `props` 和 `children`（Modal 等容器此前永远持有首次创建的旧子 vnode），并新增 `onUpdate(props, prevProps)`；`Shop.jsx` 改用 `onUpdate` 响应 `shopId` 变化，不再在 `render()` 里轮询。数组 diff 补上「新数组已消失的 key 要 destroy」，`onDestroy` 不再漏触发。
+- **动画与循环**：`createLoop()` 改为按真实时间推进（interval 仍以 60fps 帧数为单位），高刷屏不再让怪物抽帧成倍加速；间隔 <1 保持逐次推进以兼容战斗箭头。
+- **主循环**：`gameStart()` 加重入保护，`gameStop()` 真正停掉唯一一条 rAF 循环。
+
+验证：三轮 CDP 无头浏览器回归全部通过——快速连点 MT0→MT1→MT2 最终停 MT2 且三层资源都在；6 个商店并发加载后列表显示中文标题；切换 shopId 触发 `onUpdate` 并换店；`createLoop` 约 133ms 推进一帧（与刷新率无关）；重复 `gameStart` 后再 `gameStop` 渲染计数不再增长；`off()` 误删、异常隔离、`once()` 均正确；地图加载失败有提示且无未捕获异常。截图确认地图/侧栏/精灵正常，零运行时异常。

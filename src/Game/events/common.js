@@ -103,6 +103,11 @@ export default {
       if (position) {
         Object.assign($state.save.position, position);
       }
+    })
+    .catch(() => {
+      // Loader 已经打印了具体错误；这里给玩家一个可见反馈，
+      // 并消化 Promise 避免 unhandled rejection 把控制台刷红。
+      this.emit("message", "地图加载失败，请稍后重试");
     });
   },
 

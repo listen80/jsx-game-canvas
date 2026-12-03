@@ -25,11 +25,17 @@ export default class Engine {
   }
 
   checkRunTime() {
-    if (location.protocol === "file:" || !navigator.userAgentData) {
+    // 只拒绝 file: 协议（fetch 静态资源会失败），其余按实际能力判断。
+    // 旧实现依赖 navigator.userAgentData，导致 Firefox / Safari 被误判为老浏览器。
+    if (location.protocol === "file:") {
       return false;
-    } else {
-      return true;
     }
+    return (
+      typeof fetch === "function" &&
+      typeof Promise === "function" &&
+      typeof requestAnimationFrame === "function" &&
+      !!document.createElement("canvas").getContext("2d")
+    );
   }
 
   init(config) {
@@ -41,7 +47,7 @@ export default class Engine {
 
     this.$loader.init(config); // 资源加载器
 
-    this.$sound = new Sound(config, this.$loader); // 音频控制器
+    this.$sound = new Sound(config); // 音频控制器
 
     this.$render = new Render(config, this.$loader); // 渲染器 + 事件控制器
 
@@ -60,12 +66,28 @@ export default class Engine {
   }
 
   gameStop() {
-    cancelAnimationFrame(this.$requestAnimationId);
+    this.$running = false;
+    if (this.$requestAnimationId) {
+      cancelAnimationFrame(this.$requestAnimationId);
+      this.$requestAnimationId = null;
+    }
   }
 
   gameStart() {
+    // 重复调用不应产生第二条 rAF 循环：否则 gameStop 只能取消最后一条，
+    // 旧循环会继续在后台跑并反复重建整棵树。
+    if (this.$running) {
+      return;
+    }
+    this.$running = true;
     const next = () => {
+      if (!this.$running) {
+        return;
+      }
       this.$requestAnimationId = requestAnimationFrame(() => {
+        if (!this.$running) {
+          return;
+        }
         this.gameKeyFrame();
         next();
       });

@@ -1,4 +1,4 @@
-import { OFFSET_ALIGN, OFFSET_VERTICAL_ALIGN } from "../const/align";
+import { getNodeOffset } from "../utils/layout";
 import {
   isArray,
   isDisalbedElement,
@@ -30,6 +30,7 @@ export default class EventStream {
     this.$render = engine.$render;
     this.canvas = this.$render.canvas;
     this.$engine = engine;
+    this.pixelRatio = (engine.$config.screen && engine.$config.screen.pixelRatio) || 32;
     this.currentFramesList = [];
     this.bindEvents();
 
@@ -39,7 +40,7 @@ export default class EventStream {
   }
   callback = (e) => {
     const canvas = this.canvas;
-    const { pixelRatio = 32 } = this.$engine.$config;
+    const { pixelRatio = 32 } = this.$engine.$config.screen || {};
     const width = canvas.width;
     const height = canvas.height;
 
@@ -126,57 +127,39 @@ export default class EventStream {
     );
   }
   calcNode(node, offsetX, offsetY, offsetParent) {
-    // 非class component
-    // view node
-    // { props, children }
-    const { props } = node;
-    if (props) {
-      const { position, size } = props;
-
-      const { x = 0, y = 0 } = position || {};
-      const { width = 0, height = 0 } = size || {};
-
-      const { align, verticalAlign } = props;
-      if (align) {
-        const offsetAlignRate = OFFSET_ALIGN[align];
-        offsetX += x + width * offsetAlignRate;
-      } else {
-        offsetX += x;
-      }
-      if (verticalAlign) {
-        const offsetVerticalAlignRate = OFFSET_VERTICAL_ALIGN[verticalAlign];
-        offsetY += y + height * offsetVerticalAlignRate;
-      } else {
-        offsetY += y;
-      }
-    }
+    // 与 Render 共用同一套偏移换算，避免可见位置和命中区各算各的
+    const rect = getNodeOffset(node.props, offsetX, offsetY);
     node.offsetParent = offsetParent;
-    this.calcEvent(node, offsetX, offsetY, offsetParent);
-    this.calcChildren(node, offsetX, offsetY, offsetParent);
+    this.calcEvent(node, rect);
+    this.calcChildren(node, rect.x, rect.y, offsetParent);
   }
 
-  calcEvent(node, offsetX, offsetY) {
-    // events of mouse
+  calcEvent(node, rect) {
     const { props } = node;
-    if (props) {
-      const { size } = props;
-      const { width = 0, height = 0 } = size || {};
-      this.currentFramesList.forEach((e) => {
-        if (e.code) {
-          e.$node = node
-          return;
-        }
-        const { gameX, gameY } = e;
-        if (
-          gameX >= offsetX &&
-          gameX < width + offsetX &&
-          gameY >= offsetY &&
-          gameY < height + offsetY
-        ) {
-          e.$node = node;
-        }
-      });
+    if (!props) {
+      return;
     }
+    const ratio = this.pixelRatio;
+    const left = rect.x * ratio;
+    const top = rect.y * ratio;
+    const right = left + rect.width * ratio;
+    const bottom = top + rect.height * ratio;
+    this.currentFramesList.forEach((e) => {
+      if (e.code) {
+        e.$node = node;
+        return;
+      }
+      // 像素级命中：小数行距 / 居中控件也能精确点到。
+      // gameX/gameY 仍保留给按整格索引的逻辑（如右键作弊瞬移）。
+      if (
+        e.canvasX >= left &&
+        e.canvasX < right &&
+        e.canvasY >= top &&
+        e.canvasY < bottom
+      ) {
+        e.$node = node;
+      }
+    });
   }
 
   calcAnything(createdNode, offsetX, offsetY, offsetParent) {
