@@ -1,4 +1,5 @@
 import Progress from "./Progress";
+import { PANEL, HERO_FONT } from "../../modal/theme";
 
 export default {
   onCreate() {
@@ -6,7 +7,8 @@ export default {
       position: { x: this.$config.screen.width / 2, y: 4 },
       text: "Loading",
       style: {
-        font: "128px 楷体",
+        font: HERO_FONT,
+        fillStyle: PANEL.gold,
       },
     };
   },

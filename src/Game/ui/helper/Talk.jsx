@@ -1,5 +1,4 @@
-import { mediumWhiteBorder } from "@/constant/border";
-import { font25 } from "@/constant/font";
+import { PANEL, PANEL_BORDER, DIALOG_FONT } from "../modal/theme";
 
 // 人物对话：收到 talk 事件后逐句显示，点击翻页，读完后继续事件链。
 // 注意事件总线回调签名是 (data, mixin, next)，不是 ($state, data, next)。
@@ -53,9 +52,9 @@ export default {
       <view
         position={{ x: 1, y: height - boxHeight - 1 }}
         size={{ width: boxWidth, height: boxHeight }}
-        bgColor="rgba(0,0,0,0.85)"
-        border={mediumWhiteBorder}
-        style={{ font: font25 }}
+        bgColor={PANEL.panel}
+        border={PANEL_BORDER}
+        style={{ font: DIALOG_FONT, fillStyle: PANEL.text }}
         onClick={this.onClick}
       >
         {lines.map((line, i) => (
@@ -64,14 +63,14 @@ export default {
             text={line}
             position={{ x: 0.4, y: 0.4 + i * 1.1 }}
             size={{ width: boxWidth - 0.8, height: 1 }}
-            style={{ font: font25, textAlign: "left" }}
+            style={{ font: DIALOG_FONT, textAlign: "left", fillStyle: PANEL.text }}
           />
         ))}
         <view
           text={this.index < this.talks.length - 1 ? "▼" : "▼ 完成"}
           position={{ x: boxWidth - 2, y: boxHeight - 1 }}
           size={{ width: 1.6, height: 1 }}
-          style={{ font: font25, textAlign: "right" }}
+          style={{ font: DIALOG_FONT, textAlign: "right", fillStyle: PANEL.gold }}
         />
       </view>
     );

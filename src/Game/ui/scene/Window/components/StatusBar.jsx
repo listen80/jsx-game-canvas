@@ -1,3 +1,5 @@
+import { PANEL, HUD_FONT } from "../../../modal/theme";
+
 // 状态栏各条目仅取值与图标帧不同，其余布局/事件完全一致。
 // 直接 gotoMap 到某层（调试/剧情跳转）时存档可能还没初始化，
 // 取值保持防御性，避免状态栏读 undefined.lv 把整帧渲染打断。
@@ -20,7 +22,7 @@ export default {
   onCreate() {
     this.wrapProps = {
       position: { x: 1, y: 1 },
-      style: { font: "24px 楷体" },
+      style: { font: HUD_FONT },
     };
   },
 
@@ -36,12 +38,17 @@ export default {
     const { save } = $state;
     const size = { width: 1, height: 1 };
 
+    // 条目之间留 0.2 格间隙，并把整列下移，让最后一个条目刚好顶到底部墙。
+    // 引擎命中已改为像素级判定，小数行距不会造成点击错位。
+    const gap = 0.2;
+    const usableHeight = this.$config.screen.height - 2; // 从 y=1 到底部墙 y=height-1
+    const firstY = usableHeight - (STATUS_ROWS.length + (STATUS_ROWS.length - 1) * gap);
+
     return (
       <view {...wrapProps}>
         {STATUS_ROWS.map(({ sy, value, describe }, index) => (
           <view
-            // 与操作栏一致：整数行距 + height:1，保证可见位置与命中格重合
-            position={{ y: index }}
+            position={{ y: firstY + index * (1 + gap) }}
             size={{ width: 4, height: 1 }}
             event="message"
             data={describe(value(save))}
@@ -51,8 +58,9 @@ export default {
             <view
               position={{ x: 1.5 }}
               size={{ height: 1, width: 2.5 }}
-              bgColor="rgba(0,0,0,.5)"
+              bgColor={PANEL.hudBg}
               text={value(save)}
+              style={{ fillStyle: PANEL.gold }}
             ></view>
           </view>
         ))}

@@ -197,6 +197,23 @@ export default class Loader {
       });
   }
 
+  // 只取地图元信息（如中文楼层名），不触发进度条/Loading 场景。
+  // 楼层列表需要显示 27 层的名字，走 loadMap 会闪 Loading 并切地图。
+  loadMapMeta(id) {
+    const request = this.startRequest("maps", id);
+    return loadJSON(`Maps/${id}.json`)
+      .then((data) => {
+        if (this.isLatest(request)) {
+          this.#resource.maps[id] = data;
+        }
+        return data;
+      })
+      .catch((error) => {
+        this.fail(undefined, `Maps/${id}.json`, error);
+        throw error;
+      });
+  }
+
   loadJSON(id) {
     const request = this.startRequest("maps", id);
     return loadJSON(`Data/${id}.json`)

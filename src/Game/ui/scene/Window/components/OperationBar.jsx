@@ -1,8 +1,10 @@
+import { PANEL, HUD_FONT, HUD_FONT_SM } from "../../../modal/theme";
+
 export default {
   onCreate() {
     this.wrapProps = {
       position: { x: 18, y: 1 },
-      style: { font: "24px 楷体" },
+      style: { font: HUD_FONT },
       // 保留空 handler：该 view 需占据命中区域，删掉会改变点击分发
       onClick() {},
     };
@@ -20,19 +22,18 @@ export default {
     const map = this.$loader.getResource("maps")[mapId];
     const rowProperty = [
       {
-        // 游戏标题：点击返回标题场景（可重新开始 / 继续 / 读档）
+        // 游戏标题：点击打开「关于魔塔」弹窗（简介 + 冒险概况 + 返回标题）
         text: this.$config.title,
         sposition: { sy: 0 },
-        event: "gotoTitle",
+        event: "toggleShowAbout",
       },
       {
-        // 当前楼层名：点击提示本层信息。MT23e/s/w 都叫「第23层·X」，
+        // 当前楼层名：点击打开「本层情报」弹窗。MT23e/s/w 都叫「第23层·X」，
         // 比普通层名长，用 fontSize 字段给文字区单独设小字号，避免溢出右栏。
         text: map.name,
-        fontSize: map.name && map.name.length > 4 ? "16px 楷体" : "24px 楷体",
+        fontSize: map.name && map.name.length > 4 ? HUD_FONT_SM : HUD_FONT,
         sposition: { sy: 1 },
-        event: "message",
-        data: `当前楼层：${map.name}（${mapId}）`,
+        event: "toggleShowFloorInfo",
       },
       {
         text: "怪物",
@@ -50,19 +51,19 @@ export default {
         event: "toggleShowShopList",
       },
       {
-        text: "统计",
+        text: "物品",
         sposition: { sy: 17 },
-        event: "toggleStaticList",
+        event: "toggleShowInventory",
       },
       {
         text: "读档",
         sposition: { sy: 15 },
-        event: "loadGame",
+        event: "toggleLoadSlots",
       },
       {
         text: "存档",
         sposition: { sy: 14 },
-        event: "saveGame",
+        event: "toggleSaveSlots",
       },
       {
         text: "设置",
@@ -72,15 +73,18 @@ export default {
     ];
     const size = { width: 1, height: 1 };
 
+    // 与状态栏一致：条目间留 0.2 格间隙，整列下移使最后一项顶到底部墙。
+    // 命中判定现在是像素级的，小数行距同样能精确点到。
+    const gap = 0.2;
+    const usableHeight = this.$config.screen.height - 2; // 从 y=1 到底部墙 y=height-1
+    const firstY = usableHeight - (rowProperty.length + (rowProperty.length - 1) * gap);
+
     return (
       <view {...this.wrapProps}>
         {rowProperty.map(({ sposition, text, event, data, fontSize }, index) => {
           return (
             <view
-              // 命中判定按 Math.floor(gameX/gameY) 取整到整数格，
-              // 所以行距必须是整数、并自带 height:1，才能做到所见即所点。
-              // 原先 y=index*1.2+0.2 且无 height，导致按钮只有很窄一条能点中。
-              position={{ y: index }}
+              position={{ y: firstY + index * (1 + gap) }}
               size={{ width: 4, height: 1 }}
               event={event}
               data={data}
@@ -90,9 +94,13 @@ export default {
               <text
                 position={{ x: 1.5 }}
                 size={{ height: 1, width: 2.5 }}
-                style={fontSize ? { font: fontSize } : undefined}
+                style={{
+                  font: fontSize || HUD_FONT,
+                  fillStyle: PANEL.text,
+                  textAlign: "center",
+                }}
                 // text={text}
-                bgColor={"rgba(0,0,0,.5)"}
+                bgColor={PANEL.hudBg}
               >
                 {text}
               </text>

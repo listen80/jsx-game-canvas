@@ -18,6 +18,10 @@ import Battle from "@/ui/modal/Battle"; // 战斗画面
 import EnemyInfo from "@/ui/modal/EnemyInfo"; // 敌人信息
 import Config from "@/ui/modal/Config"; // 配置信息
 import Statistics from "@/ui/modal/Statistics"; // 统计信息
+import SaveSlots from "@/ui/modal/SaveSlots"; // 存档 / 读档（6 槽位）
+import About from "@/ui/modal/About"; // 关于魔塔（简介 + 冒险概况）
+import FloorInfo from "@/ui/modal/FloorInfo"; // 本层情报（点地图名）
+import Inventory from "@/ui/modal/Inventory"; // 随身物品（宝石/武器/盾牌/道具）
 
 import commonEvent from "@/events/common"; // 全局事件
 import soundEvent from "@/events/sound"; // 全局声音事件
@@ -68,6 +72,11 @@ export default {
       showBattle,
       showConfig,
       showStatistics,
+      showSaveSlots,
+      showLoadSlots,
+      showAbout,
+      showFloorInfo,
+      showInventory,
     } = $state || {};
     return (
       <>
@@ -100,6 +109,25 @@ export default {
 
         <Modal show={showBattle}>
           <Battle />
+        </Modal>
+
+        <Modal show={showSaveSlots} onClose={() => ($state.showSaveSlots = false)}>
+          <SaveSlots mode="save" />
+        </Modal>
+        <Modal show={showLoadSlots} onClose={() => ($state.showLoadSlots = false)}>
+          <SaveSlots mode="load" />
+        </Modal>
+
+        <Modal show={showAbout} onClose={() => ($state.showAbout = false)}>
+          <About />
+        </Modal>
+
+        <Modal show={showFloorInfo} onClose={() => ($state.showFloorInfo = false)}>
+          <FloorInfo />
+        </Modal>
+
+        <Modal show={showInventory} onClose={() => ($state.showInventory = false)}>
+          <Inventory />
         </Modal>
       </>
     );

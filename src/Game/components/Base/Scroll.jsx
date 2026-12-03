@@ -1,3 +1,5 @@
+import { PANEL } from "../../ui/modal/theme";
+
 export default {
   onCreate () {
     this.scrollTop = 0
@@ -21,11 +23,11 @@ export default {
   render () {
     return (
       <view
+        bgColor={PANEL.emptyBg}
         style={{
           height: this.height,
           width: this.width,
           overflow: 'hidden',
-          bgColor: 'white',
         }}
         onWheel={this.onWheel}
       >

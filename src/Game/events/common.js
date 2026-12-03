@@ -2,6 +2,7 @@ import * as save from "../utils/save";
 
 import { clone } from "../utils/object.js";
 import { getBlockKey, markDestroyed } from "../utils/block.js";
+import { isBattleFailed } from "../utils/battle.js";
 
 const getMapId = (data) =>
   typeof data === "string" ? data : data && (data.mapId || data.map);
@@ -15,6 +16,35 @@ const applySoundSettings = ($sound, settings) => {
   $sound.setEnabled("se", settings.se !== false);
 };
 
+// 打开存档弹窗之前同步抓一张当前游戏画面的缩略图。
+// 若等弹窗渲染后再抓，截到的会是覆盖着半透明遮罩的画面。
+const captureShot = ($render, $config) => {
+  try {
+    if (!$render || !$render.canvas) {
+      return null;
+    }
+    const ratio = ($config && $config.screen && $config.screen.pixelRatio) || 32;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(8 * ratio);
+    canvas.height = Math.round(4.5 * ratio);
+    canvas.getContext("2d").drawImage($render.canvas, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.65);
+  } catch (error) {
+    return null;
+  }
+};
+
+// 读档共用：用模板补齐旧存档缺失字段，并把声音开关同步到音频控制器。
+const applyStoredSave = ($state, $config, $sound, stored) => {
+  $state.save = Object.assign(clone($config.save), stored);
+  $state.save.settings = Object.assign({}, $config.save.settings, $state.save.settings);
+  $state.save.stats = Object.assign({}, $config.save.stats, $state.save.stats);
+  if (!$state.save.stats.startedAt) {
+    $state.save.stats.startedAt = Date.now();
+  }
+  applySoundSettings($sound, $state.save.settings);
+};
+
 export const startGame = "startGame";
 export const endGame = "endGame";
 export const loadGame = "loadGame";
@@ -23,6 +53,11 @@ export const gotoMap = "gotoMap";
 export const gotoTitle = "gotoTitle";
 export const openShop = "openShop";
 export const closeShop = "closeShop";
+export const saveToSlot = "saveToSlot";
+export const loadFromSlot = "loadFromSlot";
+export const clearSaveSlot = "clearSaveSlot";
+export const toggleSaveSlots = "toggleSaveSlots";
+export const toggleLoadSlots = "toggleLoadSlots";
 
 const loadMap = "loadMap";
 const setSave = "setSave";
@@ -53,14 +88,7 @@ export default {
       this.emit("message", "没有找到存档");
       return;
     }
-    $state.save = Object.assign(clone($config.save), stored);
-    // 兼容旧存档：缺字段时由模板补齐
-    $state.save.settings = Object.assign({}, $config.save.settings, $state.save.settings);
-    $state.save.stats = Object.assign({}, $config.save.stats, $state.save.stats);
-    if (!$state.save.stats.startedAt) {
-      $state.save.stats.startedAt = Date.now();
-    }
-    applySoundSettings($sound, $state.save.settings);
+    applyStoredSave($state, $config, $sound, stored);
     this.emit("gotoMap", $state.save.mapId);
     this.emit("message", "到" + $state.save.mapId + "成功");
   },
@@ -68,6 +96,62 @@ export default {
   [saveGame](data, { $state }) {
     save.saveGame($state.save);
     this.emit("message", "存档成功");
+  },
+
+  // 存档/读档弹窗：开存档前先截当前画面，避免截到弹窗遮罩。
+  [toggleSaveSlots](data, { $state, $render, $config }) {
+    $state.showSaveSlots = !$state.showSaveSlots;
+    $state.showLoadSlots = false;
+    if ($state.showSaveSlots) {
+      $state.saveShot = captureShot($render, $config);
+    }
+  },
+
+  [toggleLoadSlots](data, { $state }) {
+    $state.showLoadSlots = !$state.showLoadSlots;
+    $state.showSaveSlots = false;
+  },
+
+  [saveToSlot](index, { $state }) {
+    if (!Number.isInteger(index) || index < 0 || index >= save.SLOT_COUNT) {
+      return;
+    }
+    try {
+      save.saveSlot(index, $state.save, $state.saveShot);
+      // 同步「继续」用的最近存档，标题页行为不变
+      save.saveGame($state.save);
+      $state.showSaveSlots = false;
+      this.emit("message", `已存入存档位 ${index + 1}`);
+    } catch (error) {
+      this.emit("message", "存档失败，存储空间可能已满");
+    }
+  },
+
+  [loadFromSlot](index, { $state, $config, $sound }) {
+    if (!Number.isInteger(index) || index < 0 || index >= save.SLOT_COUNT) {
+      return;
+    }
+    const slot = save.loadSlot(index);
+    if (!slot || !slot.save) {
+      this.emit("message", `存档位 ${index + 1} 是空的`);
+      return;
+    }
+    applyStoredSave($state, $config, $sound, slot.save);
+    $state.showLoadSlots = false;
+    this.emit("gotoMap", $state.save.mapId);
+    this.emit("message", `已读取存档位 ${index + 1}`);
+  },
+
+  [clearSaveSlot](index, { $state }) {
+    if (!Number.isInteger(index) || index < 0 || index >= save.SLOT_COUNT) {
+      return;
+    }
+    try {
+      save.clearSlot(index);
+      this.emit("message", `已清除存档位 ${index + 1}`);
+    } catch (error) {
+      this.emit("message", "清除存档失败");
+    }
   },
 
   [gotoMap](data, { $state, $loader, $sound }) {
@@ -114,6 +198,7 @@ export default {
   [gotoTitle](data, { $state, $sound }) {
     $sound && $sound.stopAll();
     $state.mapId = null;
+    $state.battleBlockKey = null;
   },
 
   [openShop](shopId, { $state, $loader }) {
@@ -167,6 +252,12 @@ export default {
       next && next();
       return;
     }
+    // 战败过的怪物不允许再次挑战：事件链返回 false，Floor 也不会让玩家上格。
+    if (isBattleFailed($state, $state.battleBlockKey)) {
+      const name = enemyData.cnName || enemyData.name || "这只怪物";
+      this.emit("message", `「${name}」曾让你战败，无法再次攻击`);
+      return false;
+    }
     $state.enemy = clone(enemyData);
     $state.battleCallback = next || null;
     $state.showBattle = true;
@@ -187,6 +278,11 @@ export default {
 
   // 战斗：enemy 是地图上的敌人数据，next 是战斗结束后的回调
   [battle](enemy, { $state }, next) {
+    if (isBattleFailed($state, $state.battleBlockKey)) {
+      const name = enemy && (enemy.cnName || enemy.name) || "这只怪物";
+      this.emit("message", `「${name}」曾让你战败，无法再次攻击`);
+      return false;
+    }
     $state.enemy = enemy;
     $state.battleCallback = next;
     $state.showBattle = true;
@@ -196,5 +292,6 @@ export default {
     $state.showBattle = false;
     $state.enemy = null;
     $state.battleCallback = null;
+    $state.battleBlockKey = null;
   },
 };

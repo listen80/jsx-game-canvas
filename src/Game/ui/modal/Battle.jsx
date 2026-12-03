@@ -1,4 +1,17 @@
 import { clone } from "@/utils/object";
+import { markBattleFailed } from "@/utils/battle";
+import {
+  PANEL,
+  PANEL_BORDER,
+  BUTTON_BORDER,
+  TITLE_FONT,
+  SECTION_FONT,
+  LIST_FONT,
+  BUTTON_FONT,
+} from "./theme";
+
+const WIDTH = 11;
+const HEIGHT = 11;
 
 export default {
   onCreate () {
@@ -8,10 +21,23 @@ export default {
     this.tick = 0
     this.battleMsg = null
 
+    // 11×11 方形面板，在 23×13 的屏幕上水平、垂直都居中
+    const { width, height } = this.$config.screen;
     this.styles = {
-      battle: { x: 1, y: 1, width: 21, height: 11, fontSize: 20 },
+      battle: {
+        x: (width - WIDTH) / 2,
+        y: (height - HEIGHT) / 2,
+        width: WIDTH,
+        height: HEIGHT,
+      },
     }
-    this.loop = this.createLoop(1.5, 2, 2, 1 / 32, true)
+
+    // 人物抽帧：怪物图集每行有 maxTick 列（怪物为 2），勇士图集 4 列，
+    // sy=1 是朝左的行（怪物在左、勇士在右）。createLoop 由每帧 render 推进，
+    // 所以战斗过程中两人会持续走动，而不是停在固定帧。
+    const enemyTicks = Math.max(2, (this.enemy && this.enemy.maxTick) || 2)
+    this.enemyFrames = this.createLoop(0, enemyTicks - 1, 1, 8)
+    this.heroFrames = this.createLoop(0, 3, 1, 8)
 
     this.proprety = [
       { text: '名称', key: 'name' },
@@ -24,9 +50,13 @@ export default {
   onClick () {
     if (this.battleMsg) {
       const callback = this.callback
+      // closeBattle 会清空 battleBlockKey，先存下当前怪物所在格再关窗。
+      const blockKey = this.$state.battleBlockKey
+      const enemyName = this.enemy && (this.enemy.cnName || this.enemy.name)
       this.$event.emit('closeBattle')
       if (this.lose) {
-        // 战败：敌人不移除，也不继续后续事件链；血量兜底回到 1 避免负数卡死
+        // 战败：记录这只怪，之后禁止再次攻击；血量兜底回到 1 避免负数卡死
+        markBattleFailed(this.$state, blockKey, enemyName)
         this.$state.save.hero.hp = Math.max(1, this.$state.save.hero.hp)
         this.$event.emit('message', '战斗失败，你被送回了序章')
         this.$event.emit('gotoMap', { mapId: 'MT0', position: { x: 6, y: 10 } })
@@ -38,6 +68,12 @@ export default {
       }
     }
     return true
+  },
+
+  // 战斗结果页的「返回」按钮：阻断冒泡，避免根节点的 onClick 再结算一次
+  onReturn (e) {
+    e.cancelBubble = true
+    this.onClick()
   },
 
   calc () {
@@ -97,18 +133,18 @@ export default {
     return this.proprety.map((item, index) => {
       const value = item.key === 'name' ? data.cnName || data.name : data[item.key]
       return (
-        <view position={{ y: index }} key={item.key}>
+        <view position={{ y: index * 0.58 }} size={{ width: 4.3, height: 0.58 }} key={item.key}>
           <view
             text={item.text}
             position={{ x: 0 }}
-            size={{ width: 4, height: 1 }}
-            style={{ textAlign: 'left' }}
+            size={{ width: 1.8, height: 0.58 }}
+            style={{ font: SECTION_FONT, textAlign: 'left', fillStyle: PANEL.muted }}
           />
           <view
             text={value}
-            position={{ x: 4 }}
-            size={{ width: 4, height: 1 }}
-            style={{ textAlign: align }}
+            position={{ x: 1.8 }}
+            size={{ width: 2.5, height: 0.58 }}
+            style={{ font: LIST_FONT, textAlign: align, fillStyle: PANEL.gold }}
           />
         </view>
       )
@@ -122,64 +158,92 @@ export default {
       return null
     }
     const hero = this.$state.save.hero
-    const y = this.loop()
     const s = this.styles.battle
 
     return (
       <view
-        // 战斗背景改为纯黑：不再用 mota.jpg（它的源图尺寸限制曾导致面板放大后露底）
-        bgColor="black"
+        // 与其他弹窗统一：深色卡片 + 金色标题栏，不再是纯黑白框
+        bgColor={PANEL.panel}
         position={{ x: s.x, y: s.y }}
         size={{ width: s.width, height: s.height }}
-        border={{ width: 2, color: "white" }}
-        style={{ font: `${s.fontSize}px 楷体` }}
+        border={PANEL_BORDER}
+        style={{ font: BUTTON_FONT }}
         onClick={this.onClick}
       >
-        {this.battleMsg && (
-          // 消息行占满面板宽度并居中，箭头也落在面板中线（21/2≈10.5）
+        <view position={{ x: 0, y: 0 }} size={{ width: WIDTH, height: 0.85 }} bgColor={PANEL.header}>
           <view
-            position={{ y: 8 }}
-            size={{ width: 21, height: 1 }}
-            style={{ font: '24px 楷体', textAlign: 'center' }}
+            text="战 斗"
+            position={{ x: 0, y: 0 }}
+            size={{ width: WIDTH, height: 0.85 }}
+            style={{ font: TITLE_FONT, fillStyle: PANEL.gold }}
+          />
+        </view>
+        <view position={{ x: 0, y: 0.85 }} size={{ width: WIDTH, height: 0.04 }} bgColor={PANEL.divider} />
+
+        {/* 人物竞技区：两人都用抽帧动画，sx 由各自 loop 每帧推进 */}
+        <view
+          position={{ x: 0.6, y: 1.1 }}
+          size={{ width: 9.8, height: 2.5 }}
+          bgColor={PANEL.stripe}
+          border={BUTTON_BORDER}
+        >
+          <view
+            image="enemys"
+            position={{ x: 0.8, y: 0.1 }}
+            size={{ width: 2.3, height: 2.3 }}
+            sposition={{ sx: this.enemyFrames(), sy: enemy.sy }}
+            spixelRatio={{ swidth: 1, sheight: 1 }}
+          />
+          <view
+            text="VS"
+            position={{ x: 4.25, y: 0.75 }}
+            size={{ width: 1.3, height: 1 }}
+            style={{ font: TITLE_FONT, textAlign: 'center', fillStyle: PANEL.gold }}
+          />
+          <view
+            image="Characters/hero.png"
+            position={{ x: 6.7, y: 0.1 }}
+            size={{ width: 2.3, height: 2.3 }}
+            // sy=1 为朝左（面向左侧怪物），sx 0→3 交替站立/迈步
+            sposition={{ sx: this.heroFrames(), sy: 1 }}
+            spixelRatio={{ swidth: 1, sheight: 1 }}
+          />
+        </view>
+
+        <view position={{ x: 0.6, y: 3.85 }}>
+          {this.renderProperty(enemy, 'right')}
+        </view>
+        <view position={{ x: 6.1, y: 3.85 }}>
+          {this.renderProperty(hero, 'left')}
+        </view>
+
+        <view position={{ x: 0.6, y: 7.1 }} size={{ width: 9.8, height: 0.04 }} bgColor={PANEL.line} />
+
+        {this.battleMsg && (
+          <view
+            position={{ x: 0, y: 7.7 }}
+            size={{ width: WIDTH, height: 0.9 }}
+            style={{ font: TITLE_FONT, textAlign: 'center' }}
           >
-            <view text={this.battleMsg} size={{ width: 21, height: 1 }} />
             <view
-              text="↓"
-              position={{ x: 10, y }}
-              size={{ width: 1, height: 1 }}
+              text={this.battleMsg}
+              size={{ width: WIDTH, height: 0.9 }}
+              style={{ fillStyle: this.lose ? PANEL.danger : PANEL.gold }}
             />
           </view>
         )}
 
-        <view position={{ x: 1, y: 1 }}>
+        {this.battleMsg && (
           <view
-            image="enemys"
-            position={{ x: 3, y: 4.5 }}
-            size={{ width: 2, height: 2 }}
-            sposition={{ sx: 0, sy: enemy.sy }}
-            spixelRatio={{ swidth: 1, sheight: 1 }}
+            text="返 回"
+            position={{ x: (WIDTH - 4) / 2, y: 9.3 }}
+            size={{ width: 4, height: 0.9 }}
+            bgColor={PANEL.header}
+            border={BUTTON_BORDER}
+            style={{ font: BUTTON_FONT, fillStyle: PANEL.text }}
+            onClick={this.onReturn}
           />
-          {this.renderProperty(enemy, 'right')}
-        </view>
-
-        <view
-          text="VS"
-          // 面板加宽到 21 格后，VS 移到中线，左右属性组对称分布
-          position={{ x: 9.5, y: 2 }}
-          size={{ width: 2, height: 2 }}
-          style={{ font: '24px 楷体' }}
-        />
-
-        <view position={{ x: 12, y: 1 }}>
-          <view
-            image="Characters/hero.png"
-            position={{ x: 3, y: 4.5 }}
-            size={{ width: 2, height: 2 }}
-            sposition={{ sx: 0, sy: 0 }}
-            spixelRatio={{ swidth: 1, sheight: 1 }}
-          />
-          {this.renderProperty(hero, 'left')}
-        </view>
+        )}
       </view>
     )
   },

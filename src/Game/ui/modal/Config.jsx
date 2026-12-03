@@ -1,4 +1,15 @@
-import { font25 } from "@/constant/font";
+import {
+  PANEL,
+  PANEL_BORDER,
+  BUTTON_BORDER,
+  ACTIVE_BORDER,
+  ON_BORDER,
+  OFF_BORDER,
+  TITLE_FONT,
+  SECTION_FONT,
+  BUTTON_FONT,
+  SMALL_FONT,
+} from "./theme";
 
 const SPEEDS = [
   { label: "慢", stepMs: 220 },
@@ -6,8 +17,8 @@ const SPEEDS = [
   { label: "快", stepMs: 90 },
 ];
 
-// 真正的设置面板：声音开关、FPS 显示、移动速度。
-// 每项都写在 save.settings 里，随存档一起保存；点遮罩或「返回」关闭。
+// 设置面板：声音 / 画面 / 操作三个分区，开关与速度都可直接点选。
+// 设置写在 save.settings 里，随存档保存；点按钮或「返回」关闭。
 export default {
   getSettings() {
     const save = this.$state.save;
@@ -21,8 +32,12 @@ export default {
     return save.settings;
   },
 
-  onToggle(key, e) {
+  onToggle(e) {
     e.cancelBubble = true;
+    const key = e.props?.toggleKey;
+    if (!key) {
+      return;
+    }
     const settings = this.getSettings();
     settings[key] = !settings[key];
     if (key === "bgm" || key === "se") {
@@ -35,20 +50,22 @@ export default {
     this.$event.emit("message", settings[key] ? "已开启" : "已关闭");
   },
 
-  onToggleBgm(e) {
-    this.onToggle("bgm", e);
-  },
-
-  onToggleSe(e) {
-    this.onToggle("se", e);
-  },
-
-  onToggleFps(e) {
-    this.onToggle("showFps", e);
-  },
-
-  onSpeed(e) {
+  onSpeedSet(e) {
     e.cancelBubble = true;
+    const stepMs = e.props?.speedMs;
+    if (!stepMs) {
+      return;
+    }
+    this.getSettings().stepMs = stepMs;
+    const speed = SPEEDS.find((item) => item.stepMs === stepMs) || SPEEDS[1];
+    this.$event.emit("message", "行走速度：" + speed.label);
+  },
+
+  // 保留循环切换入口，供外部事件直接调用（面板内已改为三选一按钮）
+  onSpeed(e) {
+    if (e) {
+      e.cancelBubble = true;
+    }
     const settings = this.getSettings();
     const index = SPEEDS.findIndex((item) => item.stepMs === settings.stepMs);
     const next = SPEEDS[(index + 1) % SPEEDS.length];
@@ -56,33 +73,90 @@ export default {
     this.$event.emit("message", "行走速度：" + next.label);
   },
 
-  onToggleCheat(e) {
-    this.onToggle("cheatMode", e);
-  },
-
   onClose(e) {
-    e.cancelBubble = true;
+    if (e) {
+      e.cancelBubble = true;
+    }
     this.$event.emit("toggleShowConfig");
   },
 
-  renderRow(y, text, onClick) {
+  renderSection(y, title) {
+    return (
+      <view position={{ x: 0.5, y }} size={{ width: 11, height: 0.55 }} bgColor={PANEL.header}>
+        <view
+          text={title}
+          position={{ x: 0.25, y: 0 }}
+          size={{ width: 10.5, height: 0.55 }}
+          style={{ font: SECTION_FONT, textAlign: "left", fillStyle: PANEL.gold }}
+        />
+      </view>
+    );
+  },
+
+  renderToggleRow(y, label, toggleKey, value) {
+    const on = !!value;
     return (
       <view
-        text={text}
-        position={{ x: 1, y }}
-        size={{ width: 8, height: 1 }}
-        border={{ width: 1, color: "white" }}
-        style={{ font: "20px 楷体", textAlign: "left" }}
-        onClick={onClick}
-      />
+        position={{ x: 0.5, y }}
+        size={{ width: 11, height: 0.72 }}
+        bgColor={Math.round(y * 10) % 2 ? PANEL.stripe : undefined}
+      >
+        <view
+          text={label}
+          position={{ x: 0.25, y: 0 }}
+          size={{ width: 7.6, height: 0.72 }}
+          style={{ font: SECTION_FONT, textAlign: "left", fillStyle: PANEL.text }}
+        />
+        <view
+          text={on ? "开" : "关"}
+          toggleKey={toggleKey}
+          position={{ x: 8.2, y: 0.06 }}
+          size={{ width: 2.5, height: 0.6 }}
+          bgColor={on ? PANEL.onBg : PANEL.offBg}
+          border={on ? ON_BORDER : OFF_BORDER}
+          style={{ font: SECTION_FONT, fillStyle: on ? PANEL.on : PANEL.off }}
+          onClick={this.onToggle}
+        />
+      </view>
+    );
+  },
+
+  renderSpeedRow(y, current) {
+    return (
+      <view
+        position={{ x: 0.5, y }}
+        size={{ width: 11, height: 0.72 }}
+        bgColor={Math.round(y * 10) % 2 ? PANEL.stripe : undefined}
+      >
+        <view
+          text="行走速度"
+          position={{ x: 0.25, y: 0 }}
+          size={{ width: 4.6, height: 0.72 }}
+          style={{ font: SECTION_FONT, textAlign: "left", fillStyle: PANEL.text }}
+        />
+        {SPEEDS.map((speed, index) => {
+          const active = speed.stepMs === current;
+          return (
+            <view
+              text={speed.label}
+              speedMs={speed.stepMs}
+              position={{ x: 5.1 + index * 1.95, y: 0.06 }}
+              size={{ width: 1.75, height: 0.6 }}
+              bgColor={active ? PANEL.goldBg : PANEL.offBg}
+              border={active ? ACTIVE_BORDER : BUTTON_BORDER}
+              style={{ font: SMALL_FONT, fillStyle: active ? PANEL.gold : PANEL.muted }}
+              onClick={this.onSpeedSet}
+            />
+          );
+        })}
+      </view>
     );
   },
 
   render() {
-    const width = 10;
+    const width = 12;
+    const height = 9.1;
     const settings = this.getSettings();
-    const onOff = (value) => (value ? "开" : "关");
-    const speed = SPEEDS.find((item) => item.stepMs === settings.stepMs) || SPEEDS[1];
 
     return (
       <view
@@ -92,22 +166,47 @@ export default {
           x: this.$config.screen.width / 2,
           y: this.$config.screen.height / 2,
         }}
-        size={{ width, height: 11 }}
-        bgColor="black"
-        border={{ width: 2, color: "white" }}
+        size={{ width, height }}
+        bgColor={PANEL.panel}
+        border={PANEL_BORDER}
       >
+        <view position={{ x: 0, y: 0 }} size={{ width, height: 1 }} bgColor={PANEL.header}>
+          <view
+            text="设 置"
+            position={{ x: 0, y: 0 }}
+            size={{ width, height: 1 }}
+            style={{ font: TITLE_FONT, fillStyle: PANEL.gold }}
+          />
+        </view>
+        <view position={{ x: 0, y: 1 }} size={{ width, height: 0.04 }} bgColor={PANEL.divider} />
+
+        {this.renderSection(1.15, "声 音")}
+        {this.renderToggleRow(1.8, "背景音乐", "bgm", settings.bgm !== false)}
+        {this.renderToggleRow(2.52, "音  效", "se", settings.se !== false)}
+
+        {this.renderSection(3.34, "画 面")}
+        {this.renderToggleRow(3.99, "显示 FPS", "showFps", settings.showFps !== false)}
+
+        {this.renderSection(4.81, "操 作")}
+        {this.renderSpeedRow(5.46, settings.stepMs)}
+        {this.renderToggleRow(6.18, "作弊模式（右键瞬移）", "cheatMode", settings.cheatMode !== false)}
+
         <view
-          align="center"
-          text="设置"
-          position={{ x: width / 2, y: 0.8 }}
-          style={{ font: font25 }}
+          text="提示：开启作弊后，右键地图可瞬移到该格"
+          position={{ x: 0.5, y: 7.05 }}
+          size={{ width: 11, height: 0.5 }}
+          style={{ font: SMALL_FONT, textAlign: "left", fillStyle: PANEL.muted }}
         />
-        {this.renderRow(2, `背景音乐：${onOff(settings.bgm !== false)}`, this.onToggleBgm)}
-        {this.renderRow(3, `音效：${onOff(settings.se !== false)}`, this.onToggleSe)}
-        {this.renderRow(4, `显示 FPS：${onOff(settings.showFps !== false)}`, this.onToggleFps)}
-        {this.renderRow(5, `行走速度：${speed.label}`, this.onSpeed)}
-        {this.renderRow(6, `作弊模式（右键瞬移）：${onOff(settings.cheatMode !== false)}`, this.onToggleCheat)}
-        {this.renderRow(8, "返回", this.onClose)}
+        <view position={{ x: 0.5, y: 7.65 }} size={{ width: 11, height: 0.04 }} bgColor={PANEL.line} />
+        <view
+          text="返 回"
+          position={{ x: 4, y: 7.95 }}
+          size={{ width: 4, height: 0.8 }}
+          bgColor={PANEL.header}
+          border={BUTTON_BORDER}
+          style={{ font: BUTTON_FONT, fillStyle: PANEL.text }}
+          onClick={this.onClose}
+        />
       </view>
     );
   },

@@ -1,3 +1,5 @@
+import { PANEL, BUTTON_BORDER } from "../../modal/theme";
+
 export default {
   onCreate() {
     const { $config } = this;
@@ -15,14 +17,15 @@ export default {
         width,
         height,
       },
-      bgColor: "#fff",
+      bgColor: PANEL.offBg,
+      border: BUTTON_BORDER,
     };
 
     this.progress = {
       size: {
         height,
       },
-      bgColor: "#666",
+      bgColor: PANEL.gold,
     };
   },
 

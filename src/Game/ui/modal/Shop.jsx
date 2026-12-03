@@ -1,12 +1,17 @@
 import Select from "@/components/Base/Select";
+import {
+  PANEL,
+  PANEL_BORDER,
+  BUTTON_BORDER,
+  TITLE_FONT,
+  SECTION_FONT,
+  BUTTON_FONT,
+  SMALL_FONT,
+} from "./theme";
 
-import { mediumWhiteBorder } from "@/constant/border";
-import { font25 } from "@/constant/font";
-
-const width = 8;
-const height = 10;
+const width = 11;
+const height = 9.2;
 // 选项框宽度：需容纳最长选项文字（如「购买1把黄钥匙(10)」）。
-// 面板宽 8 格，选项框 7 格可居中且两侧各留 0.5 格边距。
 const optionWidth = 7;
 
 // 六个商店（3楼/11楼商店、5楼/13楼老人、钥匙买卖）共用这一个组件：
@@ -73,21 +78,44 @@ export default {
     // 没有消耗条件的选项只可能是旧数据里的「离开」，走统一关闭入口。
     this.$event.emit("closeShop");
   },
+
   // 退出按钮：走 closeShop handler 统一清理 shopId，不直接改 $state
-  onExit() {
+  onExit(e) {
+    if (e) {
+      e.cancelBubble = true;
+    }
     this.$event.emit("closeShop");
+  },
+
+  renderSection(y, title) {
+    return (
+      <view position={{ x: 0.5, y }} size={{ width: width - 1, height: 0.5 }} bgColor={PANEL.header}>
+        <view
+          text={title}
+          position={{ x: 0.25, y: 0 }}
+          size={{ width: width - 1.5, height: 0.5 }}
+          style={{ font: SECTION_FONT, textAlign: "left", fillStyle: PANEL.gold }}
+        />
+      </view>
+    );
   },
 
   renderText() {
     const lines = this.textArr.map((text, index) => (
-      <view position={{ y: index / 2 }} text={text}></view>
+      <view
+        position={{ y: index * 0.55 }}
+        size={{ width: width - 2, height: 0.55 }}
+        text={text}
+        style={{ font: BUTTON_FONT, textAlign: "left", fillStyle: PANEL.text }}
+      />
     ));
     lines.push(
       <view
-        position={{ y: this.textArr.length / 2 + 0.5 }}
+        position={{ y: this.textArr.length * 0.55 + 0.25 }}
+        size={{ width: width - 2, height: 0.5 }}
         text="可连续兑换，点退出离开"
-        style={{ font: "14px 楷体" }}
-      ></view>
+        style={{ font: SMALL_FONT, textAlign: "left", fillStyle: PANEL.muted }}
+      />
     );
     return lines;
   },
@@ -106,29 +134,39 @@ export default {
         size={{ width, height }}
         align="center"
         verticalAlign="middle"
-        bgColor="black"
-        border={mediumWhiteBorder}
+        bgColor={PANEL.panel}
+        border={PANEL_BORDER}
       >
-        <view
-          text={this.shopJSON.title}
-          position={{ x: width / 2, y: 0.8 }}
-          style={{ font: font25 }}
-        ></view>
-        <view position={{ x: width / 2, y: 2 }}>{this.renderText()}</view>
+        <view position={{ x: 0, y: 0 }} size={{ width, height: 0.95 }} bgColor={PANEL.header}>
+          <view
+            text={this.shopJSON.title}
+            position={{ x: 0, y: 0 }}
+            size={{ width, height: 0.95 }}
+            style={{ font: TITLE_FONT, fillStyle: PANEL.gold }}
+          />
+        </view>
+        <view position={{ x: 0, y: 0.95 }} size={{ width, height: 0.04 }} bgColor={PANEL.divider} />
+
+        {this.renderSection(1.12, "老板的话")}
+        <view position={{ x: 1, y: 1.8 }}>{this.renderText()}</view>
+
+        {this.renderSection(4.25, "可 兑 换")}
         <Select
-          position={{ x: (width - optionWidth) / 2, y: 5 }}
-          optionSize={{ width: optionWidth, height: 1 }}
+          position={{ x: (width - optionWidth) / 2, y: 4.9 }}
+          optionSize={{ width: optionWidth, height: 0.85, font: BUTTON_FONT, border: BUTTON_BORDER }}
           options={this.shopJSON.choices}
           onConfirm={this.onConfirm}
         />
+
         <view
-          text="退出"
-          position={{ x: width / 2, y: height - 1 }}
-          size={{ width: 3, height: 1 }}
-          align="center"
-          border={mediumWhiteBorder}
+          text="返 回"
+          position={{ x: (width - 4) / 2, y: 8 }}
+          size={{ width: 4, height: 0.8 }}
+          bgColor={PANEL.header}
+          border={BUTTON_BORDER}
+          style={{ font: BUTTON_FONT, fillStyle: PANEL.text }}
           onClick={this.onExit}
-        ></view>
+        />
       </view>
     );
   },

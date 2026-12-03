@@ -178,12 +178,12 @@ public/
 
 ### 4.5 玩法与数值
 
-- 主角属性：`lv / hp / atk / def / exp / money`，外加黄、蓝、红三种钥匙；存档里还有 `floors`、`shops`、`flags`、`mapsDestroyTerrains`，以及设置 `settings`（声音/FPS/行走速度/作弊模式）和统计 `stats`（击杀、步数、探索楼层、开始时间）。
-- 作弊模式：默认开启，在地图区域内**按鼠标右键即可瞬移到该格**——不寻路、不受墙阻挡、不计步数，落格后照常触发该格事件（楼梯/道具/NPC/怪物）；可在设置面板关闭。右键事件由 `EventStream` 的 `ContextMenu` 映射产生，画布上已阻止浏览器默认菜单。
-- 战斗：`Battle.calc()` 每 3 帧双方交替出手，伤害为 `max(攻击 - 防御, 0)`；敌人死亡后把 `exp`、`money` 结算给主角，并显示胜利提示。
+- 主角属性：`lv / hp / atk / def / exp / money`，外加黄、蓝、红三种钥匙；存档里还有 `floors`、`shops`、`flags`、`mapsDestroyTerrains`、`failedMonsters`（战败过的怪物，禁止再次攻击），以及设置 `settings`（声音/FPS/行走速度/作弊模式）和统计 `stats`（击杀、步数、探索楼层、开始时间）。
+- 作弊模式：默认开启，在地图区域内**按鼠标右键即可瞬移到该格**——不寻路、不受墙阻挡、不计步数，落格后照常触发该格事件（楼梯/道具/NPC/怪物）；可在设置面板关闭。传送本身不弹消息，目标格自身事件（拾取/开门/战斗/换层）的提示照常。右键事件由 `EventStream` 的 `ContextMenu` 映射产生，画布上已阻止浏览器默认菜单。
+- 战斗：`Battle.calc()` 每 3 帧双方交替出手，伤害为 `max(攻击 - 防御, 0)`；敌人死亡后把 `exp`、`money` 结算给主角并显示胜利提示。战败时主角被送回 MT0、血量兜底为 1，该怪物按地图格键写入 `save.failedMonsters` 并灰显，之后**禁止再次攻击**（点击弹「曾让你战败，无法再次攻击」，主角不会踏上怪物格）。
 - 寻路：`utils/physics.findPath()` 是四方向 BFS，返回带方向标记 `sy` 的路径；`Hero` 负责沿路径移动，按格子是否被占用决定「走过去」还是「触发事件」。
 - 地图交互（先移动、后事件）：点击图块经 `EventBlock.onClick()` 把坐标交给本层 `Floor.interactBlock()`，点击空地经 `onClickx()`，摇杆经 `pollJoy()/stepByJoy()`——三条入口统一走 BFS 寻路 + 逐格补间，**先走到目标格、落格后（`updateTween()` 的 `pendingInteract`）才调 `EventBlock.onZhuangji()`**。墙/越界/寻路失败弹 message tips 且不移动；门特殊处理（门前判钥匙，无钥匙弹 tips 不进入）。`onZhuangji()` 按图元类型分派——敌人战斗、道具拾取或改属性、门消耗对应钥匙、楼梯换层，事件都在主角已站上该格后发生。
-- UI：状态栏（9 项数值）、右侧操作栏（魔塔/层名/怪物/罗盘/商店/统计/读档/存档/设置）、楼层罗盘、商店列表与购买面板、敌人图鉴（**只显示当前楼层出现的怪物**，按地图图块值经 `mapping.dat` 过滤 `type==='enemys'`、去重并按精灵行号排序；无怪物的层显示「本层没有怪物」）、战斗画面、剧情滚动文字、消息飘字、对话、FPS。
+- UI：状态栏（9 项数值）、右侧操作栏（魔塔/层名/怪物/罗盘/商店/物品/读档/存档/设置）、楼层罗盘、商店列表与购买面板、敌人图鉴（**只显示当前楼层出现的怪物**，按地图图块值经 `mapping.dat` 过滤 `type==='enemys'`、去重并按精灵行号排序；无怪物的层显示「本层没有怪物」）、战斗画面、剧情滚动文字、消息飘字、对话、FPS。
 
 ### 4.6 存档
 
@@ -277,18 +277,20 @@ public/
 右侧操作栏功能与命中校准（本轮）：
 - 顶部两个占位按钮改为实际功能：`魔塔` 触发 `gotoTitle` 返回标题（可重新开始/继续/读档），`层名` 触发 `message` 显示「当前楼层：X（MTn）」，不再弹占位文字「啦啦啦」。
 - 右栏与左侧状态栏的命中区校准：两栏原本用 `y=index*1.2+0.2` 浮点行距且行本身无 height，命中判定按 `Math.floor(gameY)` 取整，导致按钮可见高度的约 80% 点不到、`gy=1`/`gy=7` 出现死区。改为整数行距 `y=index` + `height:1`，9 个按钮各占一个整数格、连续无死区。
-- 验证：每个按钮独立重载页面后逐格点击，`gy=1..9` 全部精确命中对应事件，零空档零串扰；端到端测通 MT0→MT5→存档→点「魔塔」回标题→点「继续」读回 MT5，全程零异常。代价是按钮视觉比原来略紧凑（底部空出约 3 格），以换取所见即所点。
+- 验证：每个按钮独立重载页面后逐格点击，`gy=1..9` 全部精确命中对应事件，零空档零串扰；端到端测通 MT0→MT5→存档→点「魔塔」回标题→点「继续」读回 MT5，全程零异常。代价是按钮视觉比原来略紧凑（底部空出约 3 格），以换取所见即所点。（注：该「整数行距」限制后来因命中改为像素级而解除，见下方「侧栏行距与底部对齐」。）
 
 作弊模式 / 右键瞬移（本轮）：
 - `EventStream` 启用 `ContextMenu` 映射并在画布上 `preventDefault()`，右键不会再弹浏览器菜单；`Floor.onContextMenu()` 挂在地图容器上，把逻辑坐标与渲染坐标直接落到目标整数格，清空正在进行的补间/寻路/待交互，不调用 BFS、不计步、不受墙阻挡。
 - 落格后照常调该格 `EventBlock.onZhuangji()`，所以右键楼梯会换层、右键道具会拾取、右键怪物会开战；事件返回 `false`（如无钥匙）则退回起点。设置面板新增「作弊模式（右键瞬移）」开关，默认开启，旧存档缺字段时按开启处理，`save.settings.cheatMode=false` 后右键完全无效。
 - 实测：右键远距空格从 `(6,10)` 瞬移到 `(6,5)`、右键墙格 `(0,1)` 可落位、右键楼梯 `(6,1)` 切到 MT1，步数始终 0；行走途中右键会打断旧路径并停在右键目标；关掉开关后右键不动、左键寻路正常；旧存档读档默认开启；右键侧栏/状态栏不误触发。仙子对话、换层 loading、事件拒绝、端到端主流程回归全通过，零异常。
 
-战斗界面尺寸与布局（本轮）：
+战斗界面尺寸与布局（历史，后续已再改为 11×11 居中）：
 - `Battle.jsx` 的 `styles.battle` 从 `width:16` 改为 `width:21`（宽 +5），高度保持 11（用户更正：底部不必 +1，问题只是背景没铺满）。
 - 背景（本轮更新）：原先 `mota.jpg` 石墙图是 640×320（20×10 格），面板加宽后裁剪区超出源图、右侧露出下层操作栏文字，曾以 `spixelRatio={{swidth:20,sheight:10}}` 拉伸铺满；现在按用户要求改为**纯黑背景**（`bgColor="black"` + 2px 白色边框），不再依赖背景图，彻底避免源图尺寸问题。
 - 内部元素按新宽度重新排布：VS 移到中线 `x=9.5`，右侧属性组 `x=10→12`，左右立绘在各自组内 `x=1→3` 居中，战斗消息行占满 21 宽、箭头 `x=8→10` 居中。
 - 验证：canvas 直接导出确认纯黑背景+白边、无石墙纹理和竖排残字，左右属性组/立绘对称、VS 与战斗失败消息居中，零 console 异常。
+
+战斗弹窗改版（最新）：`Battle.jsx` 面板改为 **11×11 格居中**（23×13 屏幕上 `x=6,y=1`，四周留白均匀），内部重排为「竞技区（怪物 / VS / 勇士）→ 两列属性 → 分隔线 → 结果文字 → 返回按钮」，全部落在面板边框内。人物抽帧修复：原来 `this.loop()` 的返回值从未用于绘制，两人都是固定帧；现在怪物按 `enemy.maxTick`（怪物为 2 帧）循环 `sx`，勇士按 4 列图集、固定 `sy=1`（朝左面对怪物）循环 `sx=0..3`，各自 `createLoop(..., 8)` 约每 130ms 切一帧。验证：`npm run build`；CDP 实测面板几何 `{x:6,y:1,w:11,h:11}`、两次采样中怪物帧 `1→0`、勇士帧 `1→3→2` 均在变化，结果页与返回按钮真实点击命中；战败拦截、全局交互、三个信息弹窗与物品弹窗回归全部零异常。
 
 怪物图鉴改为本层过滤（本轮）：
 - `EnemyInfo.jsx` 原先 `dataSource` 取 `sprites.enemys` 的全部怪物；现按当前 `mapId` 读取地图 JSON，遍历 `mapTerrains` 与 `mapEvents` 的图块值，经 `mapping.dat` 解析后只保留 `type==='enemys'` 的名字，去重、按精灵行号 `sy` 排序后再取属性和战斗损失。组件被 diff 复用时 `render()` 检测 `sourceMapId` 变化自动重建，无怪物层显示「本层没有怪物」。
@@ -308,6 +310,51 @@ public/
 - 购买选项保持弹窗打开，可连续兑换；成功提示「兑换成功！」、条件不足提示「条件不足，无法兑换」，只有「退出」按钮走 `closeShop` 关闭。说明文字下加一行「可连续兑换，点退出离开」提示。
 - 实测：moneyShop1 连续购买两次数值正确且 `shopId` 不变；金币不足时文案正确且数值不变；切换到 moneyShop2 后标题/说明自动变为「11楼商店」；截图确认提示行与选项不重叠，零异常。
 
+统计与设置弹窗重设计（本轮）：
+- 两个弹窗统一视觉语言：12 格宽的深色卡片 + 金色标题栏 + 三条分区条 + 细分隔线 + 底部「返回」按钮。`Config.jsx` 分「声音/画面/操作」三区，开关改成独立的绿色「开/灰「关」按钮（宽度 2.5 格、带边框），行走速度从点击循环改为「慢/正常/快」三选一按钮，当前项金色高亮；底部提示「开启作弊后，右键地图可瞬移到该格」。`Statistics.jsx` 分「角色属性/随身物品/冒险记录」三区，标签左对齐、数值右对齐并统一金色高亮，带中文单位，不再用空格拼接造成错位；原先统计面板只能点遮罩关闭，现在也有「返回」按钮。
+- 实现要点：style 直接赋给 Canvas 上下文，用 `fillStyle` 上色、`textAlign:left/right` 对齐；按钮自定义属性 `toggleKey`/`speedMs` 由事件冒泡传进 handler（`e.props` 为当前节点 props），`cancelBubble` 阻止误触遮罩关闭；`onSpeed()` 循环切换入口保留给外部调用。
+- 验证：`npm run build` 通过；刷新截图确认两个面板标题/分区/数值/按钮完整、无重叠或裁切、整体居中；直接调用组件 handler 验证 bgm 开→关→开、速度 140→220→90（截图确认「快」金色高亮）、两个「返回」均正确关闭弹窗，零运行时异常。
+
+全部弹窗风格统一（本轮）：
+- 新增 `src/Game/ui/modal/theme.js` 集中定义颜色/边框/字号（`PANEL`、`PANEL_BORDER`、`BUTTON_BORDER`、`ACTIVE_BORDER` 等），`Config.jsx` / `Statistics.jsx` 改用共享主题。所有弹窗统一为 **深色卡片 + 金色标题栏 + 分区条 + 细分隔线 + 按钮化操作 + 底部「返回」**。
+- `EnemyInfo.jsx`：11x11 卡片，标题栏内显示页码，分区条「本层出没」，表格列宽收到 10.5 格，上一页/返回/下一页三按钮同排；`FloorListModal.jsx`（罗盘）：标题栏 + 「全部楼层」分区条，27 项中文楼层横纵间隙统一 0.15 格，当前层金色高亮，底部返回；`ShopList.jsx`：标题栏 + 「可进入的商店」分区条，六个中文店名列表与返回；`Shop.jsx`：标题栏 + 「老板的话 / 可兑换」分区条，说明文字左对齐、选项框统一灰边、底部返回（连续兑换不变）；`Battle.jsx`：当时保持 21x11 与 x=1,y=1 布局，仅换成深色卡片、金色标题栏与金色数值，消息行失败时红色；此后已改为 11×11 居中并补上人物抽帧动画。
+- 两个引擎语义坑：① `textAlign:"right"` 是以 `position.x` 为**文字右边缘向左延伸**，不是按 `size.width` 右对齐——统计数值改到 `x=10.75`、怪物页码改到 `x=10.4` 后才真正靠右且不与标题重叠；② 文字 view 若只给 `text` 不给 `size`，会继承父级 `textAlign:center` 且以起点为中心向两侧溢出——商店说明文字补 `size` 与 `textAlign:left` 后不再溢到左侧栏。
+- 验证：`npm run build` 通过；无头浏览器逐张截图确认七个弹窗无重叠/裁切、风格一致；交互回归确认统计/设置/怪物/罗盘/商店/战斗的开关、翻页（0→1→0）、跳层（MT1→MT2）、连续兑换（500→475）与返回按钮均正确，零运行时异常。
+
+侧栏行距与底部对齐（本轮）：
+- `StatusBar.jsx` / `OperationBar.jsx` 的 9 个条目恢复 0.2 格间隙：用 `gap=0.2`、`firstY = (screen.height - 2) - (9 + 8 * 0.2) = 0.4`，行 y 依次为 0.4/1.6/2.8/4/5.2/6.4/7.6/8.8/10（相对 wrap 的 y=1），每行 `height:1`，最后一项底边落在绝对 y=12，恰好贴住底部蓝墙；顶部留 0.4 格呼吸空间。
+- 旧结论「必须用整数行距否则点不准」已失效：引擎命中改为像素级（`EventStream.calcEvent()` 与 `Render` 共用 `getNodeOffset()`），小数行距能精确点击，`gameX/gameY` 只留给右键作弊等整格逻辑。
+- 验证：`npm run build` 通过；CDP 读渲染树确认两栏行坐标与 `height:1` 完全一致；放大截图确认条目间有均匀 0.2 间隙、最后一项贴底；点击最后一项中心两次，「设置」正确开→关，零运行时异常。
+
+存档 / 读档 6 槽位弹窗（本轮）：
+- 右侧栏「存档」「读档」不再直接读写唯一存档，改为打开弹窗：`toggleSaveSlots` / `toggleLoadSlots` 两个事件挂在同一状态机上，互斥切换；标题页「继续」仍走原来的 `loadGame`，读最近一次存档的行为不变。
+- `src/Game/utils/save.js` 新增 `gameSlots` 存储：`SLOT_COUNT=6`，`listSlots/saveSlot/loadSlot/clearSlot`。每个槽位 `{save, shot, savedAt}`；写槽位时同步写回 `game` 键（「继续」镜像），旧存档无需迁移。
+- 打开存档弹窗前同步调用 `captureShot()`：把当前 `canvas` 降采样为 8×4.5 格的 JPEG data URL（约 14KB）存入 `$state.saveShot`，必须在弹窗渲染前抓，否则会截到遮罩。`SaveSlots.jsx` 把 data URL 解码为 `Image` 并注册进 Loader 的 `image` 表（`saveShot0..5`），按 `image` 属性绘制缩略图，同一槽位只解码一次。
+- 弹窗沿用统一主题，18×12.2 卡片，2 列×3 行 6 张槽位卡：缩略截图、楼层中文名（地图 JSON name，缺则按 mapId 回退）、等级/生命、攻击/防御、金币与黄蓝红钥匙、保存时间；占据的槽位右上角有「清除」按钮。点击卡片直接存/读，点「返回」关闭。空槽读档提示「存档位 N 是空的」。
+- `Modal.jsx` 新增可选 `hideClose`：存档/读档弹窗隐藏原先画在画布左上角的 X（会压在槽位缩略图上）；其他弹窗行为不变。`Floor.modalOpen()` 补 `showSaveSlots/showLoadSlots`，弹窗打开时暂停移动。
+- 验证：`npm run build` 通过；CDP 实测开存档窗拿到 14471 字符的截图 data URL，写入槽位 1 后 hp=777 与截图均落地；改 hp=123 后从槽位读回 hp=777、楼层 MT0、弹窗自动关闭；空槽提示正确、零 console 异常。真实鼠标点击验证「读档」按钮开弹窗、点槽位卡读档、点「清除」删槽位均命中准确；标题「继续」仍读到最近存档。
+
+全界面风格统一（本轮）：
+- `theme.js` 从「弹窗专用」升级为全局视觉令牌：集中定义 `PANEL`（深色卡片/金色/浅灰文字/HUD 半透明底/遮罩）、三种边框规格（`PANEL_BORDER`/`BUTTON_BORDER`/`ACTIVE_BORDER`、开关专用 `ON_BORDER`/`OFF_BORDER`）和 11 级字号（`SMALL_FONT` 到 `HERO_FONT`）。所有新增或改造的界面只引用令牌，不再各自写死颜色/字号。
+- 场景层：标题页取消红底、标题改金色大字、开始/继续按钮走统一的深色细边框 Select；加载页文字与进度条改深色轨道+金色填充；剧情滚动文字与过场 Movie 改深色背景、金色提示/浅色正文；`Modal` 遮罩与左上角 X 也接入主题。
+- 游戏内 HUD 与提示：左右状态栏/操作栏数值统一金色、底色统一深色半透明；`Msg` 提示框、`Talk` 对话框、`FPS` 角标改成同一套半透明面板+细边框+浅灰文字；基础组件 `Select`/`Table`/`Scroll` 同步换主题色。
+- 两个稳定性修复：罗盘加载楼层中文名时误请求 `Data/MT*.json` 造成 404，改回 `Maps/` 正确路径；真实点击回归发现商店选项的点击会冒泡到 Modal 遮罩，导致选完即关窗，`Select` 与 `ShopList` 的点击处理器补 `cancelBubble`，连续兑换恢复正常。
+- 验证：`npm run build` 通过；无头浏览器对标题/加载/HUD/怪物/罗盘/商店/战斗/对话/消息/剧情/过场共 16 张截图逐一核对风格；交互回归确认开局、商店购买（money 100→75 且商店不关闭）、设置开关、战斗关闭、存档槽位读回（hp=1750）全部正确，零运行时异常。
+
+随身物品弹窗（本轮 → 重排版）：
+- 右栏「档案」按钮文案改为「物品」，事件 `toggleShowInventory` → `Inventory.jsx`。统计弹窗未删除，仍可从「关于魔塔」弹窗里的「角色档案」按钮进入。
+- 只展示真正留在身上的三类：**剑 / 盾牌 / 特殊道具**。钥匙、宝石、药水、飞羽、钱袋等拾取即生效的消耗品不进物品栏；`wand0~wand2` 三把灵杖按 `items.dat` 的 `type=special` 归入特殊道具。
+- 14 格宽卡片改**两列宽卡片**：每个道具有独立浅色底/细边框，图标 + 中文名 + 持有数量；未获得的灰显「—」，已获得的金色 `×N`。分区条左侧有金色竖条、右侧显示 `已收集/总数`，顶部补一行说明文字，底部统计细分为「剑 / 盾 / 特殊」。高度仍按内容动态计算（当前 14 件 → 11.36 格）。
+- 剑/盾 id 写死在组件，特殊道具从运行时 `sprites.items` 按 `type=special` 自动收集，新增特殊道具只要改 `Sprite/items.dat` 就会自动进栏。
+- 验证：`npm run build` 通过；CDP 塞入 23 种道具后截图确认只剩三组 14 件、消耗品零残留，空/满两种状态排版均清晰不溢出，底部统计「剑 3/3 · 盾 2/3 · 特殊 8/8」正确；真实点击「物品」按钮与返回按钮命中准确，零异常。
+
+右栏三个信息弹窗（本轮）：
+- 「魔塔」（顶部游戏名）不再直接回标题，改为打开 `About.jsx`「关于魔塔」：14×10 卡片，四行玩法简介（攀登/战斗/道具/存档与作弊）+ 两列冒险概况（等级生命攻防、金币击败数、探索楼层与时长）+ 动态称号（按击杀数：尚未启程/初出茅庐/小试牛刀/身经百战/塔中王者）。底部三按钮：「角色档案」跳统计、「返回标题」清全部弹窗后 `gotoTitle`、「返回」关闭。
+- 楼层名不再只弹一句话提示，改为打开 `FloorInfo.jsx`「本层情报」：13×11.2 卡片，三组分区——本层情报（地图编号/当前坐标/地图尺寸/楼梯通往）、资源分布（怪物种类/道具种类/本层商店，均按 `mapping.dat` 与地图 JSON 实时统计）、冒险提示（怪物种类与楼梯指引）。「查看怪物」按钮直达本层图鉴。商店 JSON 按需加载，组件内补 `ensureShopData()` 避免本层商店一直显示「无」（MT3 实测显示「3楼商店」）。
+- 右栏「档案」按钮后来按用户要求改为「物品」，打开 `Inventory.jsx` 随身物品弹窗（只显示剑/盾牌/特殊道具三类，消耗品不入栏；两列宽卡片布局）；角色档案仍可从「关于魔塔」弹窗进入。`Statistics.jsx` 标题栏右侧显示动态称号，算法抽到 `src/Game/utils/rank.js` 供两个弹窗共用。
+- 事件：`mota.js` 新增 `toggleShowAbout` / `toggleShowFloorInfo`；`Game/index.jsx` 挂载两个 Modal；`Floor.modalOpen()` 补两个 flag，弹窗期间暂停移动。
+- 验证：`npm run build` 通过；CDP 实测顶部「魔塔」/楼层名/「档案」三个右栏按钮真实点击命中，弹窗内「角色档案」→统计、「返回标题」→标题、「查看怪物」→图鉴三条跳转正确，零异常；MT0/MT3 情报弹窗截图确认数据真实、无溢出；既有开局/商店/设置/战斗/存档回归全部保持通过。
+
 遗留项收尾（本轮）：
 
 - 设置与统计面板分化（本轮）：`Config.jsx` 改为真正的设置面板——背景音乐/音效/FPS 显示开关、行走速度（慢 220ms / 正常 140ms / 快 90ms），写入 `save.settings` 随存档保存；`Statistics.jsx` 改为角色统计——等级、生命、攻防、经验、金币、钥匙、击杀数、步数、探索楼层数与游戏时长，数据来自 `save.stats`。`Compass.jsx` 仍是唯一的楼层跳转面板，由 `createFloorListModal()` 生成。
@@ -315,6 +362,7 @@ public/
 - 行走补间缓动（本轮）：`Floor.updateTween()` 用 smoothstep（`p*p*(3-2p)`）替代线性插值，起步与落格更自然；速度改从 `save.settings.stepMs` 读取，`Hero` 仍只负责渲染，4 列行走帧继续按原始进度切换。
 - 换层同步（本轮）：`gotoMap()` 不再 `mapId=null` + `setTimeout`，改为在 `loadMap` 回调里同步设置 `mapId` 并递增 `mapEpoch`，同时清空 `blockRegistry`；`<Window key={mapId}:{epoch}>` 保证同层重进也会重建。实测 MT0→MT1 后旧层注册 key 为 0 个。
 - 战斗失败（早期已修，文档同步）：`Battle.jsx` 早已实现 hp 钳 0、显示「战斗失败」、点击后回 MT0 且血量为 1，README 旧条目已删除。
+- 禁止攻击战败怪物（本轮）：新增 `src/Game/utils/battle.js`，`Battle.onClick()` 战败分支按 `battleBlockKey`（`mapId,x,y`）把怪物写入 `save.failedMonsters`（含名字与时间），并在 `closeBattle` 前先取出 key。`common.js` 的 `battle` / `enemy` handler 与 `EventBlock` 的 battle 分支统一拦截：弹「「怪物名」曾让你战败，无法再次攻击」并返回 `false`；`EventBlock.onZhuangji()` 把该 `false` 回传给 `Floor`，主角不会踩上怪物格。战败怪物在地图上灰显，`config.save.failedMonsters` 为旧存档补默认值。验证：MT1 绿头怪战败后重进 MT1，变强再点仍被拦截且无战斗弹窗、坐标不变；另一只红头怪可正常开战；存档/读档后标记保留，零异常。
 
 仍未完成：
 
@@ -331,11 +379,16 @@ public/
 | 新增一层地图 | `public/Maps/MT*.json`，并把 ID 加进 `config.save.floors` |
 | 新增道具 | `public/Sprite/items.dat` + `public/Data/mapping.dat` |
 | 新增商店 | `public/Shops/*.json`，并把 ID 加进 `config.save.shops` |
-| 战斗规则 | `src/Game/ui/modal/Battle.jsx` 的 `calc()` |
+| 战斗弹窗 | `src/Game/ui/modal/Battle.jsx`：11×11 居中面板、人物 `sx` 抽帧循环（`enemyFrames` / `heroFrames`）；战斗规则见 `calc()`；战败标记与拦截在 `src/Game/utils/battle.js` + `events/common.js` 的 `battle`/`enemy` handler + `EventBlock.jsx` 的 `runEvent()`/`onZhuangji()` |
 | 地图交互规则 | `src/Game/ui/event/EventBlock.jsx` 的 `onZhuangji()` / `runEvent()` / `onClick()`（点击交回 Floor 寻路）；同步 handler 返回 `false` 时 `Floor.updateTween()` 退回交互起点 |
-| 标题/商店选项命中与排版 | `src/Game/components/Base/Select.jsx` 用整数行距，避免浮点 `y*1.2` 与 `Math.floor(gameY)` 命中判定错位；`optionSize`（宽/高/字体/边框）控制选项框尺寸，选项文字按 `textAlign=center` + `textBaseline=middle` 居中、统一白色细边框；`Shop.jsx` 商店选项框加宽 7 格 |
-| 右侧操作栏/状态栏命中 | `OperationBar.jsx`、`StatusBar.jsx` 同样改为整数行距 `y=index` + `height:1`，9 个按钮与可见位置逐格对齐；顶部「魔塔」→`gotoTitle`、「层名」→ 显示本层信息 |
+| 标题/商店选项命中与排版 | `src/Game/components/Base/Select.jsx` 用整数行距，避免浮点 `y*1.2` 与 `Math.floor(gameY)` 命中判定错位；`optionSize`（宽/高/字体/边框）控制选项框尺寸，选项文字按 `textAlign=center` + `textBaseline=middle` 居中，边框走主题令牌并在点击时 `cancelBubble`；`Shop.jsx` 商店选项框加宽 7 格 |
+| 右侧操作栏/状态栏布局与命中 | `OperationBar.jsx`、`StatusBar.jsx` 用 `gap=0.2` + 动态 `firstY` 让 9 项贴底；引擎命中为像素级（`EventStream.calcEvent()` + `getNodeOffset()`），小数行距可精确点击；顶部「魔塔」→「关于魔塔」弹窗、「层名」→「本层情报」弹窗 |
+| 6 槽位存档 / 读档 | `src/Game/utils/save.js` 的 `gameSlots` + `src/Game/ui/modal/SaveSlots.jsx`；截图在 `events/common.js:captureShot()` 中于弹窗渲染前抓取 |
 | 全局事件 | `src/Game/events/*.js` |
+| 关于魔塔 / 本层情报弹窗 | `src/Game/ui/modal/About.jsx`、`FloorInfo.jsx`；右栏顶部「魔塔」与楼层名触发 |
+| 冒险称号 | `src/Game/utils/rank.js`（按击杀数分五级，关于弹窗与角色档案共用） |
+| 随身物品弹窗 | `src/Game/ui/modal/Inventory.jsx`，只显示剑/盾/特殊道具（特殊按 `items.dat` 的 `type=special` 自动收集），两列卡片；右栏「物品」按钮触发 |
+| 界面配色 / 字号 / 边框 | `src/Game/ui/modal/theme.js`（全局唯一令牌源；弹窗、场景、HUD、提示条共用） |
 | 渲染与输入 | `src/Engine/core/Render.js`、`Draw.js`、`EventStream.js` |
 | 虚拟摇杆（DOM + 方向写入） | `public/index.html` 的 `#joystick` 脚本 |
 | 摇杆轮询与逐格移动 | `src/Game/ui/scene/Window/components/Floor.jsx` 的 `pollJoy()` / `stepByJoy()` / `tryMove()` / `startStep()` |

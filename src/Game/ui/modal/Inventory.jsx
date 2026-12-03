@@ -1,0 +1,217 @@
+import { toggleShowInventory } from "@/events/mota";
+import {
+  PANEL,
+  PANEL_BORDER,
+  BUTTON_BORDER,
+  TITLE_FONT,
+  SECTION_FONT,
+  BUTTON_FONT,
+  LIST_FONT,
+  SMALL_FONT,
+} from "./theme";
+
+const WIDTH = 14;
+const COLS = 2;
+const CARD_W = 6.15;
+const COL_GAP = 0.2;
+const ROW_H = 0.72;
+const ICON = 0.62;
+const SECTION_H = 0.55;
+const SECTION_GAP = 0.22;
+
+// 只展示真正留在身上的东西：剑、盾牌、特殊道具。
+// 钥匙/宝石/药水/飞羽/钱袋等拾取即生效的消耗品不占物品栏。
+const SWORD_IDS = ["sword1", "sword3", "sword5"];
+const SHIELD_IDS = ["shield1", "shield3", "shield5"];
+
+const CATEGORIES = [
+  { title: "剑", ids: SWORD_IDS },
+  { title: "盾牌", ids: SHIELD_IDS },
+  {
+    title: "特殊道具",
+    // items.dat 里 type=special 的才是随身道具，含 wand0~wand2 三把灵杖。
+    // 从元数据取，新增特殊道具改 dat 就会自动出现。
+    pick: (meta) =>
+      Object.values(meta)
+        .filter((item) => item.type === "special")
+        .sort((a, b) => (a.sy || 0) - (b.sy || 0)),
+  },
+];
+
+export default {
+  onClose(e) {
+    e.cancelBubble = true;
+    this.$event.emit(toggleShowInventory);
+  },
+
+  // 每组两列排布，返回占的行数与起始 y（渲染每帧重算，获得道具后自动长高）
+  layoutGroups(meta) {
+    let y = 1.52;
+    const groups = [];
+    CATEGORIES.forEach((category) => {
+      const items = category.pick
+        ? category.pick(meta)
+        : category.ids.map((id) => meta[id]).filter(Boolean);
+      if (!items.length) {
+        return;
+      }
+      const rows = Math.ceil(items.length / COLS);
+      groups.push({ title: category.title, items, y, rows });
+      y += SECTION_H + 0.08 + rows * ROW_H + SECTION_GAP;
+    });
+    return { groups, endY: groups.length ? y - SECTION_GAP : y };
+  },
+
+  ownedCount(group, owned) {
+    return group.items.filter((item) => (owned[item.id] || 0) > 0).length;
+  },
+
+  renderItem(x, y, item, count) {
+    const has = count > 0;
+    return (
+      <view
+        position={{ x, y }}
+        size={{ width: CARD_W, height: ROW_H }}
+        bgColor={has ? PANEL.stripe : PANEL.emptyBg}
+        border={has ? BUTTON_BORDER : undefined}
+      >
+        <view
+          image="items"
+          sposition={{ sy: item.sy || 0 }}
+          position={{ x: 0.18, y: (ROW_H - ICON) / 2 }}
+          size={{ width: ICON, height: ICON }}
+          style={{ globalAlpha: has ? 1 : 0.35 }}
+        />
+        <view
+          text={item.name}
+          position={{ x: 1.0, y: 0 }}
+          size={{ width: CARD_W - 2.5, height: ROW_H }}
+          style={{ font: LIST_FONT, textAlign: "left", fillStyle: has ? PANEL.text : PANEL.muted }}
+        />
+        <view
+          text={has ? `×${count}` : "—"}
+          // textAlign:right 以 position.x 为文字右边缘
+          position={{ x: CARD_W - 0.18, y: 0 }}
+          size={{ width: 1.1, height: ROW_H }}
+          style={{ font: BUTTON_FONT, textAlign: "right", fillStyle: has ? PANEL.gold : PANEL.muted }}
+        />
+      </view>
+    );
+  },
+
+  renderGroup(group, owned) {
+    const got = this.ownedCount(group, owned);
+    const children = [
+      <view
+        position={{ x: 0.5, y: group.y }}
+        size={{ width: WIDTH - 1, height: SECTION_H }}
+        bgColor={PANEL.header}
+      >
+        <view
+          position={{ x: 0, y: 0 }}
+          size={{ width: 0.09, height: SECTION_H }}
+          bgColor={PANEL.gold}
+        />
+        <view
+          text={group.title}
+          position={{ x: 0.28, y: 0 }}
+          size={{ width: 6, height: SECTION_H }}
+          style={{ font: SECTION_FONT, textAlign: "left", fillStyle: PANEL.gold }}
+        />
+        <view
+          text={`${got} / ${group.items.length}`}
+          position={{ x: WIDTH - 1.5, y: 0 }}
+          size={{ width: 1, height: SECTION_H }}
+          style={{ font: SMALL_FONT, textAlign: "right", fillStyle: PANEL.muted }}
+        />
+      </view>,
+    ];
+    group.items.forEach((item, index) => {
+      const col = index % COLS;
+      const row = Math.floor(index / COLS);
+      children.push(
+        this.renderItem(
+          0.5 + col * (CARD_W + COL_GAP),
+          group.y + SECTION_H + 0.08 + row * ROW_H,
+          item,
+          owned[item.id] || 0,
+        ),
+      );
+    });
+    return children;
+  },
+
+  render() {
+    const save = this.$state.save;
+    const owned = save.items || {};
+    const meta = this.$loader.getResource("sprites").items || {};
+    const { groups, endY } = this.layoutGroups(meta);
+    // 底部留「收藏统计 + 分隔线 + 返回按钮」，不能让道具区把按钮挤出边框。
+    const height = Math.max(8, Math.min(12.6, endY + 1.75));
+    const allItems = groups.reduce((all, group) => all.concat(group.items), []);
+    const collected = allItems.filter((item) => (owned[item.id] || 0) > 0).length;
+    const countOf = (title) => {
+      const group = groups.find((item) => item.title === title);
+      return group ? this.ownedCount(group, owned) : 0;
+    };
+    const totalOf = (title) => {
+      const group = groups.find((item) => item.title === title);
+      return group ? group.items.length : 0;
+    };
+
+    return (
+      <view
+        position={{
+          x: this.$config.screen.width / 2,
+          y: this.$config.screen.height / 2,
+        }}
+        size={{ width: WIDTH, height }}
+        align="center"
+        verticalAlign="middle"
+        bgColor={PANEL.panel}
+        border={PANEL_BORDER}
+      >
+        <view position={{ x: 0, y: 0 }} size={{ width: WIDTH, height: 1 }} bgColor={PANEL.header}>
+          <view
+            text="随身物品"
+            position={{ x: 0, y: 0 }}
+            size={{ width: WIDTH, height: 1 }}
+            style={{ font: TITLE_FONT, fillStyle: PANEL.gold }}
+          />
+          <view
+            text={`金币 ${save.money || 0}`}
+            position={{ x: WIDTH - 0.4, y: 0 }}
+            size={{ width: 5, height: 1 }}
+            style={{ font: SECTION_FONT, textAlign: "right", fillStyle: PANEL.gold }}
+          />
+        </view>
+        <view position={{ x: 0, y: 1 }} size={{ width: WIDTH, height: 0.04 }} bgColor={PANEL.divider} />
+        <view
+          text="仅显示装备与特殊道具 · 消耗品即时生效，不入物品栏"
+          position={{ x: 0.5, y: 1.08 }}
+          size={{ width: WIDTH - 1, height: 0.38 }}
+          style={{ font: SMALL_FONT, textAlign: "left", fillStyle: PANEL.muted }}
+        />
+
+        {groups.reduce((all, group) => all.concat(this.renderGroup(group, owned)), [])}
+
+        <view
+          text={`已收藏 ${collected}/${allItems.length} 件   剑 ${countOf("剑")}/${totalOf("剑")}   盾 ${countOf("盾牌")}/${totalOf("盾牌")}   特殊 ${countOf("特殊道具")}/${totalOf("特殊道具")}`}
+          position={{ x: 0.75, y: height - 1.45 }}
+          size={{ width: WIDTH - 1.5, height: 0.45 }}
+          style={{ font: SMALL_FONT, textAlign: "left", fillStyle: PANEL.muted }}
+        />
+        <view position={{ x: 0.5, y: height - 0.95 }} size={{ width: WIDTH - 1, height: 0.04 }} bgColor={PANEL.line} />
+        <view
+          text="返 回"
+          position={{ x: (WIDTH - 4) / 2, y: height - 0.9 }}
+          size={{ width: 4, height: 0.85 }}
+          bgColor={PANEL.goldBg}
+          border={BUTTON_BORDER}
+          style={{ font: BUTTON_FONT, fillStyle: PANEL.gold }}
+          onClick={this.onClose}
+        />
+      </view>
+    );
+  },
+};

@@ -1,3 +1,5 @@
+import { PANEL, BUTTON_BORDER, ACTIVE_BORDER, BUTTON_FONT } from "../../ui/modal/theme";
+
 export default {
   onCreate() {
     const { activeIndex = 0 } = this.props;
@@ -9,9 +11,10 @@ export default {
       width: optionSize.width || this.props?.style?.width || 3,
       height: optionSize.height || 1,
       font: optionSize.font || null,
-      // 引擎 drawBorder 只认 { width, color }。原来写 {width:3, height:5}
-      // 的 height 无效、且缺 color（黑底上描边不可见），统一用白色细边框。
-      border: optionSize.border || { width: 1, color: "white" },
+      // 引擎 drawBorder 只认 { width, color }；边框与选中态统一走主题，
+      // 不再出现黑底上的白色描边。
+      border: optionSize.border || BUTTON_BORDER,
+      activeBorder: optionSize.activeBorder || ACTIVE_BORDER,
     };
   },
   onChange() {
@@ -28,8 +31,11 @@ export default {
     }
   },
 
-  onClick({ props }) {
-    this.activeIndex = props.index;
+  onClick(e) {
+    // 商店选项嵌在 Modal 里：不阻断冒泡会继续命中遮罩的 onClose，
+    // 导致刚兑换完商店就被关掉（真实点击才暴露，直接调 handler 不会）。
+    e.cancelBubble = true;
+    this.activeIndex = e.props.index;
     this.onConfirm();
   },
 
@@ -39,14 +45,12 @@ export default {
   },
 
   render() {
-    const { width, height, font, border } = this.optionSize;
+    const { width, height, font, border, activeBorder } = this.optionSize;
     // 文字水平居中靠 context.textAlign=center（见 Draw.drawTextAt），
     // 需要 view 自身带 size.width 才会按框宽偏移到中心；垂直居中用 middle。
-    const textStyle = { textAlign: "center", textBaseline: "middle" };
-    if (font) {
-      textStyle.font = font;
-    }
+    const baseStyle = { textAlign: "center", textBaseline: "middle", font: font || BUTTON_FONT };
     const selects = this.props.options.map(({ text }, y) => {
+      const active = y === this.activeIndex;
       // 命中判定按 Math.floor(gameY) 取整数格；用整数间距让可点区域
       // 与可见边框完全重合（原来 1.2 的间距让上半格点不到「继续」）
       const select = (
@@ -54,8 +58,9 @@ export default {
           text={text}
           position={{ x: 0, y }}
           size={{ height, width }}
-          border={border}
-          style={textStyle}
+          border={active ? activeBorder : border}
+          bgColor={active ? PANEL.goldBg : PANEL.offBg}
+          style={{ ...baseStyle, fillStyle: active ? PANEL.gold : PANEL.text }}
           index={y}
           onClick={this.onClick}
         ></view>

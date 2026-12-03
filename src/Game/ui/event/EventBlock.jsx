@@ -1,4 +1,5 @@
 import { getBlockKey } from "@/utils/block";
+import { isBattleFailed } from "@/utils/battle";
 
 function transform(value, $loader) {
   const mapInfo = $loader.getResource("mapping")[value];
@@ -67,6 +68,10 @@ export default {
     }
     const { data, type, condition, yes, no } = e;
     const next = () => this.runEvent(i + 1, list, done);
+    // 战斗类事件带上当前图块 key，战斗失败时据此记录/拦截同一只怪。
+    if (type === "battle" || type === "enemy") {
+      this.$state.battleBlockKey = this.key;
+    }
     if (type === "if") {
       // 原地图数据里 MT22 把否定分支写成 false 而不是 no，两种都兼容
       const branch = this.$event.emit("checkSaveByStr", condition) ? yes : no || e.false;
@@ -79,8 +84,10 @@ export default {
       return next();
     } else if (type === "battle") {
       // 战斗是异步的：战斗面板关闭后才会执行回调，继续后续事件
-      this.$event.emit("battle", data, next);
-      return true;
+      // 若怪物已被标记为战败，handler 返回 false，这里必须原样回传，
+      // 让 Floor 知道这次进入被拒绝，不要让主角踩上怪物格。
+      const result = this.$event.emit("battle", data, next);
+      return result === false ? false : true;
     } else if (type === "removeSelf" || type === "removeBlock") {
       // DSL 的 removeBlock/removeSelf 可带 [x,y] 坐标（如 MT2 战士清门、MT4 小偷修路）；
       // 无 data 时才是移除自身。原实现无条件 emit this.key，忽略 data。
@@ -126,8 +133,9 @@ export default {
           data: this.key,
         },
       ];
-      this.runEvent();
-      return true;
+      // 战败过的怪物会在这里被拦截：必须把 false 传给 Floor，
+      // 否则主角会踩上怪物格却没有进入战斗。
+      return this.runEvent();
     } else if (type === "items") {
       // 道具定义放在图集数据里；save.items 只记录持有数量
       const item = this.$loader.getResource("sprites").items[name];
@@ -231,6 +239,7 @@ export default {
     }
     const { x, y } = this.props;
     const size = { height: 1, width: 1 };
+    const failedMonster = this.data?.image === "enemys" && isBattleFailed(this.$state, this.key);
     return (
       <view
         position={{ x, y }}
@@ -243,6 +252,8 @@ export default {
           size={size}
           image={this.data.image}
           sposition={{ sx: this.spriteFrames ? this.spriteFrames() : 0, sy: this.data.sy }}
+          // 战败过的怪物灰显，提示玩家它已不可再攻击
+          style={{ globalAlpha: failedMonster ? 0.45 : 1 }}
         ></view>
 
         {this.enemy}
