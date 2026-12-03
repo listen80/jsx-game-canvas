@@ -150,14 +150,16 @@ export function patchNode(preNode, nextNode) {
     nextNode.nodeMap = new Map();
     const preMap = isArray(preNode)
       ? preNode.nodeMap ||
-        new Map(preNode.map((child, i) => [child?.props?.key || i, child]))
+        new Map(preNode.map((child, i) => [child?.props?.key ?? i, child]))
       : null;
     if (!preMap) {
       destroyInstance(preNode);
     }
     for (let i = 0; i < nextNode.length; i++) {
       const nextChildNode = nextNode[i];
-      const key = nextChildNode?.props?.key || i;
+      // 用 ?? 而非 ||：key=0 是合法 key，|| 会把它误当成无 key 回退到下标，
+      // 位置一变就无法匹配、组件被错误销毁重建（内部 loop / 状态丢失）。
+      const key = nextChildNode?.props?.key ?? i;
       nextNode.nodeMap.set(key, nextChildNode);
       patchNode(preMap && preMap.get(key), nextChildNode);
     }

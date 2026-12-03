@@ -61,34 +61,39 @@ export default class Draw {
 
     if (bgImage) {
       context.save();
-      context.beginPath();
-      context.rect(
-        offsetX * pixelRatio,
-        offsetY * pixelRatio,
-        width * pixelRatio,
-        height * pixelRatio
-      );
+      try {
+        context.beginPath();
+        context.rect(
+          offsetX * pixelRatio,
+          offsetY * pixelRatio,
+          width * pixelRatio,
+          height * pixelRatio
+        );
 
-      const image = this.getImage(bgImage);
+        const image = this.getImage(bgImage);
 
-      if (image) {
-        // 同一张图复用 pattern：原本每帧、每个背景节点都要 createPattern，
-        // 实测 MT1 每帧约 5 次，纯属浪费。
-        if (!this.$patternCache) {
-          this.$patternCache = new WeakMap();
+        if (image) {
+          // 同一张图复用 pattern：原本每帧、每个背景节点都要 createPattern，
+          // 实测 MT1 每帧约 5 次，纯属浪费。
+          if (!this.$patternCache) {
+            this.$patternCache = new WeakMap();
+          }
+          let pattern = this.$patternCache.get(image);
+          if (!pattern) {
+            pattern = context.createPattern(image, "repeat");
+            this.$patternCache.set(image, pattern);
+          }
+          context.fillStyle = pattern;
+          context.fill();
+          context.closePath();
+        } else {
+          // 缺图时只补这一张；旧代码调用无参 loadImage() 会重加载全部图片。
+          this.$loader.loadImageByName?.(bgImage)?.catch(() => {});
         }
-        let pattern = this.$patternCache.get(image);
-        if (!pattern) {
-          pattern = context.createPattern(image, "repeat");
-          this.$patternCache.set(image, pattern);
-        }
-        context.fillStyle = pattern;
-        context.fill();
-        context.closePath();
+      } finally {
+        // 无论图片是否就绪都要 restore：否则缺图帧会漏掉一次配对，
+        // 外层 drawNode 的 restore 反而弹出这里的 save，绘制状态栈逐帧失衡。
         context.restore();
-      } else {
-        // 缺图时只补这一张；旧代码调用无参 loadImage() 会重加载全部图片。
-        this.$loader.loadImageByName?.(bgImage)?.catch(() => {});
       }
     }
   }

@@ -9,11 +9,20 @@ export default {
     this.next = null;
     this.onTalk = this.onTalk.bind(this);
     this.onClick = this.onClick.bind(this);
+    this.clearTalk = this.clearTalk.bind(this);
     this.$event.on("talk", this.onTalk);
+    // 对话中途换层 / 回标题：丢弃未读完的对话与续接回调，释放 talking 冻结，
+    // 否则 Floor.modalOpen() 会一直返回 true，地图永久无法移动。
+    this.$event.on("gotoMap", this.clearTalk);
+    this.$event.on("gotoTitle", this.clearTalk);
   },
 
-  onDestroy() {
-    this.$event.off("talk", this.onTalk);
+  // 场景切换时的静默清理：不调用 next（换层后旧事件链已无意义）
+  clearTalk() {
+    this.talks = null;
+    this.index = 0;
+    this.next = null;
+    this.$state.talking = false;
   },
 
   onTalk(data, mixin, next) {
@@ -21,9 +30,14 @@ export default {
     this.talks = list;
     this.index = 0;
     this.next = typeof next === "function" ? next : null;
+    // 对话期间冻结地图移动：事件链的 next 指向触发对话的那一格，
+    // 若玩家边看剧情边走开，后续 getItems/removeBlock 会在错误位置继续。
+    this.$state.talking = true;
   },
 
-  onClick() {
+  onClick(e) {
+    // 对话盒盖住了地图底部，点击不要冒泡到下层节点
+    e && (e.cancelBubble = true);
     if (!this.talks) {
       return true;
     }
@@ -33,9 +47,18 @@ export default {
       this.talks = null;
       this.index = 0;
       this.next = null;
+      this.$state.talking = false;
       next && next();
     }
     return true;
+  },
+
+  onDestroy() {
+    // 组件被换层/回标题销毁时，若对话还没读完也要释放冻结标记
+    this.$state.talking = false;
+    this.$event.off("talk", this.onTalk);
+    this.$event.off("gotoMap", this.clearTalk);
+    this.$event.off("gotoTitle", this.clearTalk);
   },
 
   render() {

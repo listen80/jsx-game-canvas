@@ -49,8 +49,42 @@ export default {
     this.max = this.textArr.length * this.lineHeight;
   },
 
+  // 地图的 events 是明确的场景出口：MT_END 配了 gotoTitle，MT_START 配了
+  // loadMap→MT1。旧实现无条件 startGame，会重置整局存档（通关后点继续
+  // 直接从头再来），也让剧情出口完全失效。这里按事件链顺序分发。
   onClick() {
-    this.$event.emit("startGame");
+    const events = this.$state.map && this.$state.map.events;
+    if (!Array.isArray(events) || !events.length) {
+      // 没有声明出口时回标题是安全兜底，绝不擅自清空存档
+      this.$event.emit("gotoTitle");
+      return;
+    }
+    this.runEvents(0, events);
+  },
+
+  runEvents(i, events) {
+    const e = events[i];
+    if (!e) {
+      return;
+    }
+    const next = () => this.runEvents(i + 1, events);
+    const { type, data } = e;
+    if (type === "battle" || type === "enemy" || type === "talk") {
+      // 异步事件：续接交给 handler 完成后回调
+      this.$event.emit(type, data, next);
+      return;
+    }
+    if (type === "loadMap" || type === "gotoMap") {
+      // 切场景会销毁本组件，next 无意义；loadMap handler 内部转 gotoMap
+      this.$event.emit(type, data);
+      return;
+    }
+    if (type === "playSound") {
+      this.$event.emit("playSound", e);
+    } else {
+      this.$event.emit(type, data);
+    }
+    next();
   },
 
   renderContinue() {

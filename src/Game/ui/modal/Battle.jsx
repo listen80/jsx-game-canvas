@@ -33,7 +33,8 @@ export default {
     }
 
     // 人物抽帧：怪物图集每行有 maxTick 列（怪物为 2），勇士图集 4 列，
-    // sy=1 是朝左的行（怪物在左、勇士在右）。createLoop 由每帧 render 推进，
+    // sy 朝向与地图一致：0=下 1=左 2=右 3=上。战斗里勇士改为正面朝下（sy=0），
+    // 和正面朝前的怪物对视更自然。createLoop 由每帧 render 推进 sx 切帧，
     // 所以战斗过程中两人会持续走动，而不是停在固定帧。
     const enemyTicks = Math.max(2, (this.enemy && this.enemy.maxTick) || 2)
     this.enemyFrames = this.createLoop(0, enemyTicks - 1, 1, 8)
@@ -131,7 +132,7 @@ export default {
 
   renderProperty (data, align) {
     return this.proprety.map((item, index) => {
-      const value = item.key === 'name' ? data.cnName || data.name : data[item.key]
+      const value = item.key === 'name' ? (data.cnName || data.name || '勇士') : data[item.key]
       return (
         <view position={{ y: index * 0.58 }} size={{ width: 4.3, height: 0.58 }} key={item.key}>
           <view
@@ -204,14 +205,14 @@ export default {
             image="Characters/hero.png"
             position={{ x: 6.7, y: 0.1 }}
             size={{ width: 2.3, height: 2.3 }}
-            // sy=1 为朝左（面向左侧怪物），sx 0→3 交替站立/迈步
-            sposition={{ sx: this.heroFrames(), sy: 1 }}
+            // sy=0 为朝下（正面朝向玩家），sx 0→3 交替站立/迈步
+            sposition={{ sx: this.heroFrames(), sy: 0 }}
             spixelRatio={{ swidth: 1, sheight: 1 }}
           />
         </view>
 
         <view position={{ x: 0.6, y: 3.85 }}>
-          {this.renderProperty(enemy, 'right')}
+          {this.renderProperty(enemy, 'left')}
         </view>
         <view position={{ x: 6.1, y: 3.85 }}>
           {this.renderProperty(hero, 'left')}

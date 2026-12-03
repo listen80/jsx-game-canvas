@@ -54,6 +54,10 @@ export default {
       entry = { url: shot, img, ready: false };
       this.shotCache[index] = entry;
       img.onload = () => {
+        // 同一槽位连续快速覆盖保存时，旧图可能后解码完成；只让最后一次生效
+        if (this.shotCache[index] !== entry) {
+          return;
+        }
         entry.ready = true;
         const images = this.$loader.getResource("image");
         if (images) {
