@@ -15,9 +15,13 @@ export function loadGame () {
 const SLOT_KEY = 'gameSlots'
 export const SLOT_COUNT = 6
 
+// 只认结构完整的槽位：旧版本/手工改过的 localStorage 可能留下 { savedAt } 之类
+// 缺 save 的残片，直接渲染会在 SaveSlots 读 data.mapId 时抛异常并停掉渲染循环。
+const validSlot = (slot) => (slot && slot.save && typeof slot.save === 'object' ? slot : null)
+
 export function listSlots () {
   const raw = getStorage(SLOT_KEY) || {}
-  return Array.from({ length: SLOT_COUNT }, (_, index) => raw[index] || null)
+  return Array.from({ length: SLOT_COUNT }, (_, index) => validSlot(raw[index]))
 }
 
 export function saveSlot (index, data, shot) {
@@ -33,7 +37,7 @@ export function saveSlot (index, data, shot) {
 
 export function loadSlot (index) {
   const raw = getStorage(SLOT_KEY)
-  return (raw && raw[index]) || null
+  return validSlot(raw && raw[index])
 }
 
 export function clearSlot (index) {

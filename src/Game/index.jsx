@@ -141,9 +141,12 @@ export default {
       return (
         <>
           {this.renderWindow()}
+          {/* 对话盒在屏幕底部 y=8~12，必须排在 Modal 之前渲染：
+              EventStream 取最后命中的节点，若 Talk 在后，它会盖住弹窗
+              底部的「返回」按钮（绝对 y≈10~12），导致弹窗关不掉。 */}
+          <Talk />
           {this.renderModal()}
           <Msg />
-          <Talk />
           <FPS />
         </>
       );

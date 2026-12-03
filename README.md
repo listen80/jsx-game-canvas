@@ -292,6 +292,12 @@ public/
 
 战斗弹窗改版（最新）：`Battle.jsx` 面板改为 **11×11 格居中**（23×13 屏幕上 `x=6,y=1`，四周留白均匀），内部重排为「竞技区（怪物 / VS / 勇士）→ 两列属性 → 分隔线 → 结果文字 → 返回按钮」，全部落在面板边框内。人物抽帧修复：原来 `this.loop()` 的返回值从未用于绘制，两人都是固定帧；现在怪物按 `enemy.maxTick`（怪物为 2 帧）循环 `sx`，勇士按 4 列图集、固定 `sy=1`（朝左面对怪物）循环 `sx=0..3`，各自 `createLoop(..., 8)` 约每 130ms 切一帧。验证：`npm run build`；CDP 实测面板几何 `{x:6,y:1,w:11,h:11}`、两次采样中怪物帧 `1→0`、勇士帧 `1→3→2` 均在变化，结果页与返回按钮真实点击命中；战败拦截、全局交互、三个信息弹窗与物品弹窗回归全部零异常。
 
+BUG 排查与修复（本轮）：
+- **损坏槽位会让整个渲染停住**：`gameSlots` 里若残留 `{savedAt}` 之类缺 `save` 的对象，`SaveSlots.renderCard()` 读 `data.mapId` 抛异常，渲染循环中断。`save.js` 新增 `validSlot()`，`listSlots()`/`loadSlot()` 只返回结构完整的槽位；CDP 注入损坏槽位后打开读档弹窗，零异常。
+- **连续覆盖同一槽位时截图可能回填旧图**：`SaveSlots.ensureShot()` 的 `img.onload` 闭包在 URL 变化后仍可能把旧图片写进 Loader；加 `this.shotCache[index] !== entry` 守卫，只让最后一次解码生效。
+- **守门怪（DSL `enemy` 事件）战斗未结束就开门**：`EventBlock.runEvent()` 原先只有 `battle` 走异步分支，`enemy` 落在通用分支里被立刻 `next()`，导致 MT2 金卫士等 8 处事件在战斗进行中就把门移除，且 `battleCallback` 丢失。现在 `enemy` 与 `battle` 同样把 `next` 交给 `common.js` 的 handler，战斗结束才推进事件链。CDP 实测 MT2 `(9,7)` 金卫士：战斗打开时门仍在，胜利返回后才移除 `(8,8)`、`(10,8)`。
+- 边界回归：`npm run build`；空存档「继续」、存档槽位与镜像、快速连续换层、战斗僵局、战斗中作弊、物品为 `null`、金币不足连续兑换、罗盘 27 层加载、MT23e 分区地图名，全部通过，零 console 异常 / 零 404。
+
 怪物图鉴改为本层过滤（本轮）：
 - `EnemyInfo.jsx` 原先 `dataSource` 取 `sprites.enemys` 的全部怪物；现按当前 `mapId` 读取地图 JSON，遍历 `mapTerrains` 与 `mapEvents` 的图块值，经 `mapping.dat` 解析后只保留 `type==='enemys'` 的名字，去重、按精灵行号 `sy` 排序后再取属性和战斗损失。组件被 diff 复用时 `render()` 检测 `sourceMapId` 变化自动重建，无怪物层显示「本层没有怪物」。
 - 实测（无头浏览器截图）：MT0 显示「本层没有怪物」；MT1 只显示 8 种本层怪（绿头怪/红头怪/小蝙蝠/骷髅人/骷髅士兵/兽面人/初级法师/青头怪），MT2 只显示 2 种（金卫士/金队长），页码与图标行号正确，零异常。
@@ -426,3 +432,30 @@ public/
 - **主循环**：`gameStart()` 加重入保护，`gameStop()` 真正停掉唯一一条 rAF 循环。
 
 验证：三轮 CDP 无头浏览器回归全部通过——快速连点 MT0→MT1→MT2 最终停 MT2 且三层资源都在；6 个商店并发加载后列表显示中文标题；切换 shopId 触发 `onUpdate` 并换店；`createLoop` 约 133ms 推进一帧（与刷新率无关）；重复 `gameStart` 后再 `gameStop` 渲染计数不再增长；`off()` 误删、异常隔离、`once()` 均正确；地图加载失败有提示且无未捕获异常。截图确认地图/侧栏/精灵正常，零运行时异常。
+
+### 第二轮 BUG 排查（本轮）
+
+按引擎 / 游戏逻辑 / 界面三层交叉审查，修复以下确认可达的真实缺陷（不是风格问题），全部经 `npm run build` + CDP 无头回归，零运行时异常：
+
+- **引擎绘制状态栈泄漏**：`Draw.drawBackgroundImage()` 的缺图分支漏了 `restore()`，外层 `drawNode()` 的 `restore()` 反而弹出这里的 `save()`，导致每帧背景节点绘制状态栈失衡、`fillStyle/globalAlpha` 污染后续节点。改为 `try...finally` 保证配对。
+- **加载失败永久卡死**：`Loader.loadImage()/loadSprite()` 的图片失败路径是空 catch，`loaded` 追不上 `total`，`loading` 永远为 true 卡在加载页。失败时也推进进度计数（错误由 `loadImageByName()` 内部上报）。
+- **一帧异常永久停帧**：`Engine` 的 rAF 回调若抛错则 `next()` 不执行，循环终止且 `$running` 仍为 true，重入保护又拒绝 `gameStart()` 重启，只能刷新页面。改为 `try...finally` 保证续帧，`reportFrameError()` 对相同错误节流上报。
+- **事件队列重复触发**：`EventStream.runEvents()` 先派发后清空，处理器抛错时队列不清，下一帧重复派发（一次点击可能连续购买两次）。改为先取出再清空；`runEvent()` 就地隔离单个处理器异常，不中断冒泡链。
+- **key=0 被当无 key**：数组 diff 两处用 `props.key || i`，数字 key=0 被回退成下标，位置一变就错误销毁重建组件。改用 `??` 保留 0。
+- **通关/序章剧情出口失效**：`ScrollText.onClick()` 无条件 `emit("startGame")`，忽略地图 `events`——MT_END 配的 `gotoTitle`、MT_START 配的 `loadMap→MT1` 全不执行，通关点继续会清空整局存档从头再来。改为按 `events` 顺序分发（异步事件交 next 续接），无出口时回标题兜底。`Movie` 空 `movie:[]` 会黑屏卡死，改为渲染可点击的继续按钮跳 `nextMapId`。
+- **对话期间可移动**：`Talk` 把对话状态存在实例上，`Floor.modalOpen()` 不含对话标志，玩家能边看剧情边走开，事件链的 `next` 在错误位置续接（仙子剧情赠送的钥匙会丢）。`Talk` 维护 `$state.talking` 并纳入 `modalOpen()`，监听 `gotoMap/gotoTitle` 在换层时静默清理，避免标记残留冻结地图。
+- **对话盒遮挡弹窗按钮**：`Talk` 排在 `renderModal()` 之后渲染，命中判定取最后节点，对话框盖住弹窗底部「返回」按钮导致点不动。调整 `Game/index.jsx` 渲染顺序，`Talk` 移到 Modal 之前。
+- **终局 Boss 可直接走过**：`EventBlock.onZhuangji()` 只认 `type==="enemys"`，`boss` 类型（MT24 魔龙/血影）直接 return true 放行，玩家踩过去不发生战斗。`boss` 与 `enemys` 统一走战斗链并补两帧动画。
+- **图鉴损失多算一次反击**：`EnemyInfo.checkBattle()` 用 `floor(hp/单次伤害)` 算怪物反击次数，战斗是勇士先手交替出手，整除时多算一次、把能打的怪误标致命。改用 `ceil(hits)-1`。
+
+验证：CDP 三轮回归全部 `problems: []`——单帧异常后 rAF 继续推进（n=37）、异常监听器不阻断后续、事件队列异常后清空、通关点继续回标题且 hp/金币保留、序章点继续进 MT1、对话开/读/换层清理 talking 全对、MT24 魔龙触发战斗弹窗、损失计算整除不多算、弹窗与对话渲染顺序正确，零运行时异常。
+
+遗留（未改，需确认设计意图）：钢门（86）/特殊门（85）在 `onZhuangji()` 里没有开门逻辑（圣水 `holyWater` 道具存在但全项目无使用处），摇杆能直接踩上去而门不消失，点击寻路又把它当障碍绕行，行为不一致。因不确定钢门是否需要圣水开启、贸然禁止进入可能阻断关卡流程，暂保留观察。
+
+### 战斗画面细节调整（本轮）
+
+- **勇士朝向**：战斗竞技区里勇士原本 `sy=1`（侧身朝左），改为 `sy=0` 正面朝下，与正面朝向玩家的怪物对视更自然；朝向定义与地图一致（0=下 1=左 2=右 3=上）。
+- **怪物属性左对齐**：左列 `renderProperty(enemy, 'right')` 改为 `'left'`，名称与生命/攻击/防御数值统一左对齐，和右列人物列风格一致。
+- **人物名称兜底**：`save.hero` 没有 `name/cnName` 字段，人物列名称原本空白；`renderProperty()` 的名称取值加 `|| '勇士'` 兜底。
+
+验证：`npm run build` 通过；CDP 在 MT1 打开绿头怪战斗截图确认——勇士正面朝下、两列数值均左对齐、人物名称显示「勇士」，无布局异常。

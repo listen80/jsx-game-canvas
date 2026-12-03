@@ -127,7 +127,14 @@ export default class Loader {
           this.loaded++;
           this.checkStatus();
         })
-        .catch(() => {});
+        .catch(() => {
+          // 图片失败不能吞掉：否则 loaded 永远追不上 total，loading 卡死在加载页。
+          // loadImageByName 内部已打印具体错误，这里只推进进度让首屏能继续。
+          if (this.isCurrent(gen)) {
+            this.loaded++;
+            this.checkStatus();
+          }
+        });
     });
   }
 
@@ -143,7 +150,13 @@ export default class Loader {
           this.loaded++;
           this.checkStatus();
         })
-        .catch(() => {});
+        .catch(() => {
+          // 同 loadImage：图集 PNG 失败也要推进进度，避免永久卡在 Loading
+          if (this.isCurrent(gen)) {
+            this.loaded++;
+            this.checkStatus();
+          }
+        });
 
       this.total++;
       loadText(`Sprite/${name}.dat`)

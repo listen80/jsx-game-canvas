@@ -96,10 +96,11 @@ export default {
       .slice();
   },
 
-  // 弹窗打开时暂停一切移动
+  // 弹窗/对话打开时暂停一切移动
   modalOpen() {
     const s = this.$state;
     return !!(
+      s.talking ||
       s.showBattle ||
       s.showShopList ||
       s.shopId ||

@@ -97,16 +97,26 @@ export default class EventStream {
     const { props, offsetParent } = element;
 
     e.props = props;
-    props?.[name]?.(e, props);
+    // 单个处理器抛错不能阻断冒泡链，也不能中断事件派发：
+    // 事件处理器里大多是业务代码（购买/移动等），一处异常不该让整个
+    // 交互系统停摆。异常会被 Engine 的帧循环捕获，这里就地隔离即可。
+    try {
+      props?.[name]?.(e, props);
+    } catch (error) {
+      console.error("[EventStream] 事件处理器异常", error);
+    }
 
     !e.cancelBubble && this.runEvent(offsetParent, name, e);
   }
   runEvents() {
-    this.currentFramesList.forEach((e) => {
+    // 先取出再清空：即使派发过程中抛错，本帧事件也不会残留到下一帧
+    // 被重复触发（否则一次点击可能连续购买两次）。
+    const frames = this.currentFramesList;
+    this.currentFramesList = [];
+    frames.forEach((e) => {
       const { name, $node } = e;
       this.runEvent($node, name, e);
     });
-    this.currentFramesList = [];
   }
   bind(events, dom) {
     events.forEach((name) => {

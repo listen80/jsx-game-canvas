@@ -88,11 +88,29 @@ export default class Engine {
         if (!this.$running) {
           return;
         }
-        this.gameKeyFrame();
-        next();
+        // 一帧里任何环节抛错（事件处理器 / 组件 render / 绘制）都不能让
+        // rAF 循环断掉：next() 不执行则游戏永久停帧，而 $running 仍为 true
+        // 又让 gameStart() 的重入保护拒绝重启，只能刷新页面。
+        try {
+          this.gameKeyFrame();
+        } catch (error) {
+          this.reportFrameError?.(error);
+        } finally {
+          next();
+        }
       });
     };
     next();
+  }
+
+  // 帧异常节流上报：同一个错误反复出现时只打印一次，既不刷屏也不会
+  // 让整条 rAF 循环静默死掉；开发环境可在控制台看到首个完整堆栈。
+  reportFrameError(error) {
+    const message = (error && error.message) || String(error);
+    if (message !== this.$lastFrameError) {
+      this.$lastFrameError = message;
+      console.error("[Engine] 帧更新异常，循环已跳过该帧", error);
+    }
   }
 
   gameKeyFrame() {

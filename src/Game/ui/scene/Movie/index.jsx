@@ -15,7 +15,11 @@ export default {
     this.nextMapId = map.nextMapId || "MT0";
     this.index = 0;
     this.startedAt = Date.now();
-    this.finished = this.frames.length === 0;
+    // 空 movie 数组在 Game/index.jsx 里仍会走本场景。旧实现直接 finished=true
+    // 且 render 返回 null，既无可点击节点也不会推进，玩家卡在纯黑屏。
+    // 改成渲染一个可点击的兜底出口，点一下就去 nextMapId。
+    this.empty = this.frames.length === 0;
+    this.finished = false;
   },
 
   currentDuration() {
@@ -62,7 +66,33 @@ export default {
       ));
   },
 
+  renderEmpty() {
+    const screen = this.$config.screen;
+    return (
+      <view
+        position={{ x: 0, y: 0 }}
+        size={{ width: screen.width, height: screen.height }}
+        bgColor={PANEL.panel}
+        onClick={(e) => {
+          e.cancelBubble = true;
+          this.$event.emit("gotoMap", { mapId: this.nextMapId });
+        }}
+      >
+        <view
+          align="center"
+          verticalAlign="middle"
+          position={{ x: screen.width / 2, y: screen.height / 2 }}
+          text="点击继续"
+          style={{ font: BUTTON_FONT, fillStyle: PANEL.gold }}
+        />
+      </view>
+    );
+  },
+
   render() {
+    if (this.empty) {
+      return this.renderEmpty();
+    }
     this.tick();
     if (this.finished) {
       return null;

@@ -14,6 +14,8 @@ function transform(value, $loader) {
     // mapping.dat 里怪物类型是 enemys（复数），原写成 enemy 导致怪物
     // 拿不到帧数、动画永远停在 sx=0
     enemys: 2,
+    // boss 图集同样有两帧待机动画（魔龙/血影），MT24 的终局 Boss
+    boss: 2,
   };
   const maxTick = typeToMaxTick[type] || 1;
 
@@ -82,11 +84,13 @@ export default {
         return this.runEvent(0, branch, next);
       }
       return next();
-    } else if (type === "battle") {
-      // 战斗是异步的：战斗面板关闭后才会执行回调，继续后续事件
+    } else if (type === "battle" || type === "enemy") {
+      // 战斗是异步的：战斗面板关闭后才会执行回调，继续后续事件。
+      // 地图 DSL 里守门怪用的是 enemy（data 为怪物 id），和 battle 一样必须
+      // 把 next 交给 handler；否则门会在战斗还没打完时就被提前移除。
       // 若怪物已被标记为战败，handler 返回 false，这里必须原样回传，
       // 让 Floor 知道这次进入被拒绝，不要让主角踩上怪物格。
-      const result = this.$event.emit("battle", data, next);
+      const result = this.$event.emit(type, data, next);
       return result === false ? false : true;
     } else if (type === "removeSelf" || type === "removeBlock") {
       // DSL 的 removeBlock/removeSelf 可带 [x,y] 坐标（如 MT2 战士清门、MT4 小偷修路）；
@@ -122,7 +126,9 @@ export default {
       return this.runEvent();
     }
 
-    if (type === "enemys") {
+    if (type === "enemys" || type === "boss") {
+      // boss（魔龙/血影）与 monsters 一样必须走战斗链。原实现只认 enemys，
+      // 玩家可直接踩过 MT24 的魔龙格，终局 Boss 形同虚设。
       this.event = [
         {
           type: "battle",

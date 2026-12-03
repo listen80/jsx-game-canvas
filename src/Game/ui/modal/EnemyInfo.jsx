@@ -121,8 +121,12 @@ function checkBattle(enemy, hero) {
     if (hero.def >= enemy.atk) {
       return { value: 0, danger: false };
     }
-    const atkCount = Math.floor(enemy.hp / (hero.atk - enemy.def));
-    const needHp = (enemy.atk - hero.def) * atkCount;
+    // 战斗是勇士先手、交替出手：杀死怪物需要 N=ceil(hp/dmg) 刀，
+    // 但最后一刀落下时战斗已结束，怪物只反击 N-1 次。
+    // 原用 floor 在 hp 被 dmg 整除时会多算一次反击，把能打的怪误标成致命。
+    const hits = Math.ceil(enemy.hp / (hero.atk - enemy.def));
+    const counterCount = Math.max(0, hits - 1);
+    const needHp = (enemy.atk - hero.def) * counterCount;
     return { value: needHp, danger: hero.hp <= needHp };
   }
   return { value: "-", danger: false };
