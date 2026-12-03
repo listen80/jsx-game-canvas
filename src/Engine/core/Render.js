@@ -1,6 +1,6 @@
 import { baseStyle } from "../const/style";
-import { OFFSET_ALIGN, OFFSET_VERTICAL_ALIGN } from "../const/align";
 import Draw from "./Draw";
+import { getNodeOffset } from "../utils/layout";
 import {
   isArray,
   isDisalbedElement,
@@ -14,7 +14,7 @@ export default class Render extends Draw {
     super();
     this.config = config.screen;
     this.$loader = $loader;
-    this.initCanvas(config);
+    this.initCanvas();
   }
 
   getImage(src) {
@@ -115,7 +115,7 @@ export default class Render extends Draw {
       this.renderElementNode(createdNode, offsetX, offsetY, offsetParent);
       return;
     }
-    if (isDisalbedElement(createdNode, offsetParent)) {
+    if (isDisalbedElement(createdNode)) {
       this.drawTextPrimitiv(createdNode, offsetX, offsetY, offsetParent);
       return;
     }
@@ -132,23 +132,9 @@ export default class Render extends Draw {
   }
 
   renderElementNode(node, offsetX, offsetY, offsetParent) {
-    // 非class component
-    // view node
-    // { props, children }
-    if (node.props) {
-      const { position, size } = node.props;
-
-      const { x = 0, y = 0 } = position || {};
-      const { width = 0, height = 0 } = size || {};
-
-      const { align = "left", verticalAlign = "top" } = node.props;
-      const offsetAlignRate = OFFSET_ALIGN[align];
-      offsetX += x + width * offsetAlignRate;
-
-      const offsetVerticalAlignRate = OFFSET_VERTICAL_ALIGN[verticalAlign];
-      offsetY += y + height * offsetVerticalAlignRate;
-    }
-    this.drawNode(node, offsetX, offsetY, offsetParent);
+    // 与 EventStream 共用偏移换算，杜绝渲染位置与命中区漂移
+    const rect = getNodeOffset(node.props, offsetX, offsetY);
+    this.drawNode(node, rect.x, rect.y, offsetParent);
   }
 
   render(createdNode) {

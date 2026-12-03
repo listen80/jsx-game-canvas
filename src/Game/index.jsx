@@ -87,7 +87,7 @@ export default {
         </Modal>
 
         <Modal show={shopId} onClose={() => this.$event.emit("closeShop")}>
-          <Shop />
+          <Shop shopId={shopId} />
         </Modal>
 
         <Modal show={showConfig} onClose={() => ($state.showConfig = false)}>

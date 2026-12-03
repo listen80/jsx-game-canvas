@@ -17,8 +17,15 @@ export default {
     this.ensureShop();
   },
 
+  onUpdate(props, prevProps) {
+    if (props.shopId !== prevProps.shopId) {
+      this.ensureShop();
+    }
+  },
+
   ensureShop() {
-    const { shopId } = this.$state;
+    // 优先用 props（由 onUpdate 驱动），兼容旧调用直接读 $state.shopId
+    const shopId = this.props.shopId || this.$state.shopId;
     if (!shopId) {
       return;
     }
@@ -86,8 +93,7 @@ export default {
   },
 
   render() {
-    // 组件实例可能被 diff 复用：shopId 变了就换 JSON，防止还显示上一家商店。
-    this.ensureShop();
+    // shopId 变化由 onUpdate 统一处理，render 不再做副作用轮询
     if (!this.shopJSON) {
       return null;
     }

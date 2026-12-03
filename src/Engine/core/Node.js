@@ -19,18 +19,29 @@ export function createNode(createtor, props, ...children) {
   };
 }
 
-// 供组件内部驱动简单循环动画，例如战斗画面里的箭头
+// 供组件内部驱动简单循环动画，例如怪物抽帧。
+// interval 沿用旧单位：以 60fps 为基准的帧数（8 ≈ 133ms）；
+// 小于 1 表示每次调用都推进，保持战斗箭头等原有视觉不变。
+// 内部按真实时间推进，高刷屏不再让动画成倍加速。
 export function createLoop(start = 0, end = 1, step = 1, interval = 1, repeat = true) {
+  const everyCall = interval < 1
+  const intervalMs = everyCall ? 0 : Math.max(1, interval * (1000 / 60))
   let value = start
-  let tick = 0
+  let acc = 0
+  let last = 0
   return () => {
-    tick++
-    if (tick >= interval) {
-      tick = 0
-      value += step
-      if (value > end) {
-        value = repeat ? start : end
-      }
+    const now = performance.now()
+    if (!last) last = now
+    const delta = Math.min(now - last, 250) // 后台切回时不要一次追太多帧
+    last = now
+    if (!everyCall) {
+      acc += delta
+      if (acc < intervalMs) return value
+      acc %= intervalMs
+    }
+    value += step
+    if (value > end) {
+      value = repeat ? start : end
     }
     return value
   }
@@ -68,20 +79,20 @@ function createInstance(next) {
   renderNode(next);
 }
 
-function destoryInstance(pre) {
+function destroyInstance(pre) {
   // && isBoolean(pre)
   if (!isDisalbedElement(pre)) {
     if (isComponent(pre)) {
       // 组件
-      destoryInstance(pre.$node);
+      destroyInstance(pre.$node);
       pre.$instance.onDestroy?.();
     } else if (isArray(pre)) {
       pre.forEach((item) => {
-        destoryInstance(item);
+        destroyInstance(item);
       });
     } else if (isElement(pre)) {
       // view
-      destoryInstance(pre.children);
+      destroyInstance(pre.children);
     }
   }
 }
@@ -91,11 +102,16 @@ function destoryInstance(pre) {
 // createNode上面更新实例
 
 function updateInstance(pre, next) {
-  next.$instance = pre.$instance;
+  const $instance = pre.$instance;
+  next.$instance = $instance;
   next.$node = pre.$node;
-  next.$instance.props = next.props;
-  // pre.props = next.props;
-  // pre.$instance.props = next.props;
+  const prevProps = $instance.props;
+  $instance.props = next.props;
+  // Modal 等容器组件会直接渲染 this.children；不更新就会永远持有
+  // 首次创建时的子 vnode（例如 shopId 还是 undefined 的旧 Shop）。
+  $instance.children = next.children;
+  // 给组件一个响应 props 变化的时机，避免只能在 render() 里轮询副作用
+  $instance.onUpdate?.(next.props, prevProps);
   renderNode(next);
 }
 
@@ -111,12 +127,12 @@ export function patchNode(preNode, nextNode) {
   // class component
   // view node
   if (isDisalbedElement(nextNode)) {
-    destoryInstance(preNode);
+    destroyInstance(preNode);
   } else if (isElement(nextNode)) {
     if (isElement(preNode)) {
       patchNode(preNode?.children, nextNode.children);
     } else {
-      destoryInstance(preNode);
+      destroyInstance(preNode);
       patchNode(null, nextNode.children);
     }
   } else if (isComponent(nextNode)) {
@@ -127,27 +143,32 @@ export function patchNode(preNode, nextNode) {
     ) {
       updateInstance(preNode, nextNode);
     } else {
-      destoryInstance(preNode);
+      destroyInstance(preNode);
       createInstance(nextNode);
     }
   } else if (isArray(nextNode)) {
     nextNode.nodeMap = new Map();
-    if (isArray(preNode)) {
-      for (let i = 0; i < nextNode.length; i++) {
-        // diff array
-        const nextChildNode = nextNode[i];
-        const key = nextChildNode?.props?.key || i;
-        nextNode.nodeMap.set(key, nextChildNode);
-        patchNode(preNode.nodeMap.get(key), nextChildNode);
-      }
-    } else {
-      destoryInstance(preNode);
-      for (let i = 0; i < nextNode.length; i++) {
-        const nextChildNode = nextNode[i];
-        const key = nextChildNode?.props?.key || i;
-        nextNode.nodeMap.set(key, nextChildNode);
-        patchNode(null, nextNode[i]);
-      }
+    const preMap = isArray(preNode)
+      ? preNode.nodeMap ||
+        new Map(preNode.map((child, i) => [child?.props?.key || i, child]))
+      : null;
+    if (!preMap) {
+      destroyInstance(preNode);
+    }
+    for (let i = 0; i < nextNode.length; i++) {
+      const nextChildNode = nextNode[i];
+      const key = nextChildNode?.props?.key || i;
+      nextNode.nodeMap.set(key, nextChildNode);
+      patchNode(preMap && preMap.get(key), nextChildNode);
+    }
+    // 新数组里已消失的 key 必须销毁，否则 onDestroy 不触发，
+    // blockRegistry 一类注册表会残留上一批节点。
+    if (preMap) {
+      preMap.forEach((oldChild, key) => {
+        if (!nextNode.nodeMap.has(key)) {
+          destroyInstance(oldChild);
+        }
+      });
     }
   }
   return nextNode;
