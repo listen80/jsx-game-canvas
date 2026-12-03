@@ -227,6 +227,7 @@ public/
 - 遗留项收尾实测（本轮）：无头浏览器真实点击打开设置面板，逐项切换后 `bgm=false / se=false / showFps=false / stepMs=90` 全部写入存档并生效；统计面板显示 9 行真实数据、探索楼层 1/27、步数与击杀随游戏更新；MT0→MT1 换层后 `blockRegistry` 旧层 key 为 0、新层 136 个；`MT_MOVIE` 两帧过场自动/点击推进后正确回到 MT0；全程零异常、零 console error。
 - 三项交互问题实测（本轮）：`gotoMap` 调用瞬间 `loader.loading=true / loaded=0`，加载完成后 `loading=false`；注入返回 false 的事件后点仙子格，主角从 `(6,10)` 出发最终回到 `(6,10)` 而非站上目标格；标题「继续」在按钮上半格 `(11,9)` 真实点击可跳回存档层 MT2，无存档时留在标题并提示；MT1→MT10 连续换层十次全部到达、零异常。
 - 商店选项框（本轮）：6 个商店逐个打开截图核验——原先选项框仅 3 格宽、文字（如「购买1把黄钥匙(10)」）溢出边框且左对齐、描边参数 `border={{width:3,height:5}}` 的 height 无效且缺 color。`Select` 新增 `optionSize`（宽/高/字体/边框），选项 view 按框宽 `textAlign=center` + `textBaseline=middle` 居中、统一白色细边框；`Shop.jsx` 把选项框加宽到 7 格并在面板内居中。实测六种商店文字全部完整显示在框内、水平+垂直居中、白框清晰；点击「增加800点生命」使 hp 1000→1800 且面板关闭；标题页「开始/继续」共用 Select 保持正常，零异常。
+- 商店列表显示中文名（本轮）：`ShopList.jsx` 原先列表项 `text={shopId}` 直接显示英文 id。`shopName(id)` 改为从 `$loader.getResource("shops")[id].title` 取中文名；因商店 JSON 是按需加载、首次打开列表时缓存为空，`ensureShopData()` 在 render 中对未加载的 shopId 调 `loadShop()` 补齐（用 `pendingShopIds` Set 去重避免每帧重复请求），数据到位后每帧重渲染自动切换成中文名。点击改传独立的 `shopId` prop（不再依赖显示文本）。实测开局缓存 0→打开列表后 6、六项显示「3楼商店/11楼商店/5楼老人/13楼老人/5楼钥匙商人/12楼钥匙商人」居中无溢出，点第一项正确打开 `moneyShop1`，零异常。
 
 本次实玩定位并已修复的问题：
 
@@ -292,6 +293,20 @@ public/
 怪物图鉴改为本层过滤（本轮）：
 - `EnemyInfo.jsx` 原先 `dataSource` 取 `sprites.enemys` 的全部怪物；现按当前 `mapId` 读取地图 JSON，遍历 `mapTerrains` 与 `mapEvents` 的图块值，经 `mapping.dat` 解析后只保留 `type==='enemys'` 的名字，去重、按精灵行号 `sy` 排序后再取属性和战斗损失。组件被 diff 复用时 `render()` 检测 `sourceMapId` 变化自动重建，无怪物层显示「本层没有怪物」。
 - 实测（无头浏览器截图）：MT0 显示「本层没有怪物」；MT1 只显示 8 种本层怪（绿头怪/红头怪/小蝙蝠/骷髅人/骷髅士兵/兽面人/初级法师/青头怪），MT2 只显示 2 种（金卫士/金队长），页码与图标行号正确，零异常。
+- 表格显示（本轮）：`Table.jsx` 新增 `showHeader/headerStep/titleStyle`，按列 `title` 绘制居中表头；怪物弹窗传入 `showHeader headerStep={0.65} rowStep={0.78}`，表头显示「名字/生命/攻击/防御/损失」。同时把「损失」列 `height` 从 0.7 改回 1（引擎按 `size.height` 计算文字垂直居中，之前 0.7 让整列数字比其他列高一截），所有列恢复同高。无头浏览器截图确认表头与每行文字对齐、与底部按钮无重叠，零异常。
+
+楼层选择弹窗（本轮）：
+- `FloorListModal.jsx` 改为按地图 JSON 的 `name` 显示中文楼层名（序章 / 第1~22层 / 第23层·东南西 / 地下层）。地图 JSON 按需加载，`ensureFloorNames()` 用 `loader.loadJSON()` 补齐、`pendingFloors` 防重复请求，中文兜底函数避免先闪英文 id；点击改用独立 `mapId` prop，不再依赖显示文字。
+- 布局按 `itemWidth=3 / itemHeight=0.8 / gap=0.2` 计算，`startX=(gridWidth-rowWidth)/2`，横向与纵向间隙统一为 0.2 格且整体左右居中，`gridY=1.45`、14px 字号。截图确认 27 层完整落在弹窗内、中文名不被边框裁切；直接调用点击处理器验证 MT1 跳转与关闭弹窗正常。
+
+状态栏点击提示（本轮）：
+- `StatusBar.jsx` 原先九行都只发 `message("属性")`，点哪一行都弹同一个模糊提示。现在每行带 `describe()`，实时拼出确切文案：等级：1 级 / 当前生命：1000 点 / 当前攻击力：10 点 / 当前防御力：10 点 / 当前经验：0 点 / 持有金币：0 枚 / 持有黄钥匙：0 把 / 持有蓝钥匙：0 把 / 持有红钥匙：0 把，控制在 5 格提示框宽度内。
+- 实测渲染节点九条 data 全部正确，截图确认提示文字完整、可读、不溢出，零异常。
+
+商店弹窗共用与连续兑换（本轮）：
+- `Shop.jsx` 确认六个商店（3楼/11楼商店、5楼/13楼老人、钥匙买卖）共用一个组件，只按 `$state.shopId` 读对应 JSON；新增 `ensureShop()`，组件被 diff 复用时 `shopId` 变化会重读 JSON/文案，未加载的商店会按需 `loadShop()` 补齐，不再显示空白或上一家店。
+- 购买选项保持弹窗打开，可连续兑换；成功提示「兑换成功！」、条件不足提示「条件不足，无法兑换」，只有「退出」按钮走 `closeShop` 关闭。说明文字下加一行「可连续兑换，点退出离开」提示。
+- 实测：moneyShop1 连续购买两次数值正确且 `shopId` 不变；金币不足时文案正确且数值不变；切换到 moneyShop2 后标题/说明自动变为「11楼商店」；截图确认提示行与选项不重叠，零异常。
 
 遗留项收尾（本轮）：
 
