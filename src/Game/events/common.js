@@ -2,7 +2,7 @@ import * as save from "../utils/save";
 
 import { clone } from "../utils/object.js";
 import { getBlockKey, markDestroyed } from "../utils/block.js";
-import { isBattleFailed, predictBattle, settleBattle } from "../utils/battle.js";
+import { isBattleFailed, markBattleKilled, predictBattle, settleBattle } from "../utils/battle.js";
 
 const getMapId = (data) =>
   typeof data === "string" ? data : data && (data.mapId || data.map);
@@ -93,6 +93,11 @@ const startBattle = (emit, enemy, { $state }, next) => {
   if ($state.save.settings && $state.save.settings.quickBattle) {
     // 快速战斗不弹面板，结算后直接续接后续事件（如 removeBlock 清掉怪物格）。
     const result = settleBattle($state, enemy, blockKey);
+    if (result.win) {
+      // 记击杀：普通怪靠 removeBlock 把自身格摘掉，但守门怪的事件链只移除别的格
+      // （开门），自身格仍在地图上。洞察图鉴据此判定「已死亡」。
+      markBattleKilled($state, blockKey, enemyName(enemy));
+    }
     $state.battleBlockKey = null;
     $state.battleCallback = null;
     $state.enemy = null;

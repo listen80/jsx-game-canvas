@@ -1,5 +1,5 @@
 import { clone } from "@/utils/object";
-import { markBattleFailed } from "@/utils/battle";
+import { markBattleFailed, markBattleKilled } from "@/utils/battle";
 import {
   PANEL,
   PANEL_BORDER,
@@ -65,6 +65,10 @@ export default {
         // 僵局：双方都破不了防，伤害恒为 0。允许撤退，敌人保留、事件链不推进
         this.$event.emit('message', '攻击不足，已撤退')
       } else {
+        // 胜利：记击杀，供洞察图鉴判定「已死亡」。
+        // 普通怪随后会被 removeBlock 摘掉自身格；守门怪的事件链只移除别的格
+        // （开门），自身格仍留在地图上，必须单独记录。
+        markBattleKilled(this.$state, blockKey, enemyName)
         callback && callback()
       }
     }

@@ -80,7 +80,8 @@
     },
  "flags": {},
  "mapsDestroyTerrains": {},
- "failedMonsters": {}
+ "failedMonsters": {},
+ "killedMonsters": {}
   },
   "resource": {
     "init": ["save", "shops", "resource"],

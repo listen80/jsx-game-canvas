@@ -25,6 +25,30 @@ export function getBattleBlockKey($state) {
   return $state?.battleBlockKey || null;
 }
 
+// 击杀记录：按「地图格」记录被击败的怪物。
+// 普通地形怪击杀后会被 removeBlock 摘掉（mapsDestroyTerrains 有标记），
+// 但守门怪的事件链只移除别的格（开门），自身没有标记，
+// 洞察图鉴无法据此判断「已死亡」。这里单独记一份，供图鉴过滤。
+export function markBattleKilled($state, key, name) {
+  if (!key || !$state || !$state.save) {
+    return;
+  }
+  if (!$state.save.killedMonsters) {
+    $state.save.killedMonsters = {};
+  }
+  $state.save.killedMonsters[key] = {
+    name: name || "",
+    at: Date.now(),
+  };
+}
+
+export function isBattleKilled($state, key) {
+  if (!key || !$state || !$state.save) {
+    return false;
+  }
+  return !!$state.save.killedMonsters?.[key];
+}
+
 // 预估一场战斗的胜负与耗血。战斗规则和 Battle.calc() 一致：勇士先手、
 // 双方交替出手，杀死怪物需要 N=ceil(hp/伤害) 刀，怪物只反击 N-1 次。
 // 打不过分两种情况：攻击破不了防（heroHit<=0），或预估掉血 >= 当前生命。
