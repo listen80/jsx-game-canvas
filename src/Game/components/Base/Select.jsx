@@ -17,6 +17,17 @@ export default {
       activeBorder: optionSize.activeBorder || ACTIVE_BORDER,
     };
   },
+  // 选中项可以被外部受控：props.activeIndex 变化时同步内部状态。
+  // 标题页据此在「有存档 → 高亮继续 / 无存档 → 高亮开始」之间切换。
+  onUpdate(props, prevProps) {
+    if (
+      props.activeIndex !== undefined &&
+      props.activeIndex !== prevProps?.activeIndex
+    ) {
+      this.activeIndex = props.activeIndex;
+    }
+  },
+
   onChange() {
     this.props.onChange?.(
       this.props.options[this.activeIndex],

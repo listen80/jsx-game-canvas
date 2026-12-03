@@ -28,13 +28,13 @@ export default {
         se: true,
         showFps: true,
         stepMs: 140,
-        cheatMode: true,
+        cheatMode: false,
         quickBattle: false,
       };
     }
-    // 旧存档没有该字段时默认开启作弊模式，右键立即可用
+    // 旧存档没有该字段时同样默认关闭作弊模式：作弊是需要主动开启的特权
     if (save.settings.cheatMode === undefined) {
-      save.settings.cheatMode = true;
+      save.settings.cheatMode = false;
     }
     // 旧存档默认关闭快速战斗，保留原来的战斗面板体验
     if (save.settings.quickBattle === undefined) {

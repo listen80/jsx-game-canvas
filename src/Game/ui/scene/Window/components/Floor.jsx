@@ -107,7 +107,6 @@ export default {
       s.showCompass ||
       s.showEnemyInfo ||
       s.showConfig ||
-      s.showStatistics ||
       s.showSaveSlots ||
       s.showLoadSlots ||
       s.showAbout ||

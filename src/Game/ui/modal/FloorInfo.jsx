@@ -1,4 +1,5 @@
 import { toggleShowFloorInfo, toggleShowEnemyInfo } from "@/events/mota";
+import { getFloorName } from "@/utils/floorName";
 import {
   PANEL,
   PANEL_BORDER,
@@ -9,7 +10,7 @@ import {
 } from "./theme";
 
 const WIDTH = 13;
-const HEIGHT = 11.2;
+const HEIGHT = 10.5;
 
 // 统计地图里出现过的某一类图元种类数（按 mapping.dat 的 name 去重）。
 // 纯数据函数，不能用 this，也不要在里面写 JSX。
@@ -26,27 +27,6 @@ function countTypes(map, mapping, type) {
     (map.mapEvents || []).forEach((item) => collect(item.value));
   }
   return Object.keys(names).length;
-}
-
-// 从地图事件里找出楼梯通往的下一层（忽略返回低层的楼梯）
-function findExit(map, mapId, maps) {
-  const ids = [];
-  (map && map.mapEvents || []).forEach((item) => {
-    (item.events || []).forEach((event) => {
-      if (event.type === "loadMap" && event.data && event.data.mapId) {
-        const target = event.data.mapId;
-        if (target !== mapId && target !== "MT0" && ids.indexOf(target) < 0) {
-          ids.push(target);
-        }
-      }
-    });
-  });
-  if (!ids.length) {
-    return null;
-  }
-  const next = ids[0];
-  const name = maps[next] && maps[next].name;
-  return name ? `${name}（${next}）` : next;
 }
 
 export default {
@@ -136,16 +116,15 @@ export default {
 
     const monsters = countTypes(map, mapping, "enemys");
     const items = countTypes(map, mapping, "items");
-    const exit = findExit(map, mapId, maps);
     const floorNo = Number((String(map.name || "").match(/\d+/) || [])[0] || 0);
     const localShops = (save.shops || [])
       .map((id) => shops[id] && shops[id].title)
       .filter((title) => title && title.indexOf(floorNo + "楼") === 0);
 
     const hint1 = monsters
-      ? `本层怪物 ${monsters} 种，点右侧「怪物」可查看战斗损耗。`
+      ? `本层怪物 ${monsters} 种，点右侧「洞察」可查看战斗损耗。`
       : "本层没有怪物，可以安心探索。";
-    const hint2 = exit ? `楼梯通往 ${exit}，出发前备好钥匙与补给。` : "这里是高塔尽头，冒险即将圆满。";
+    const hint2 = "出发前备好钥匙与补给，注意别被怪物堵住退路。";
 
     return (
       <view
@@ -161,7 +140,7 @@ export default {
       >
         <view position={{ x: 0, y: 0 }} size={{ width: WIDTH, height: 1 }} bgColor={PANEL.header}>
           <view
-            text={map.name || mapId}
+            text={getFloorName(mapId, map)}
             position={{ x: 0, y: 0 }}
             size={{ width: WIDTH, height: 1 }}
             style={{ font: TITLE_FONT, fillStyle: PANEL.gold }}
@@ -173,21 +152,20 @@ export default {
         {this.renderStat(1.9, "地图编号", mapId || "-")}
         {this.renderStat(2.52, "当前坐标", `(${pos.x || 0}, ${pos.y || 0})`)}
         {this.renderStat(3.14, "地图尺寸", `${map.width || "-"} × ${map.height || "-"}`)}
-        {this.renderStat(3.76, "楼梯通往", exit || "无")}
 
-        {this.renderSection(4.5, "资源分布")}
-        {this.renderStat(5.25, "怪物种类", `${monsters} 种`)}
-        {this.renderStat(5.87, "道具种类", `${items} 种`)}
-        {this.renderStat(6.49, "本层商店", localShops.length ? localShops.join("、") : "无")}
+        {this.renderSection(3.95, "资源分布")}
+        {this.renderStat(4.7, "怪物种类", `${monsters} 种`)}
+        {this.renderStat(5.32, "道具种类", `${items} 种`)}
+        {this.renderStat(5.94, "本层商店", localShops.length ? localShops.join("、") : "无")}
 
-        {this.renderSection(7.25, "冒险提示")}
-        {this.renderHint(7.95, hint1)}
-        {this.renderHint(8.55, hint2)}
+        {this.renderSection(6.7, "冒险提示")}
+        {this.renderHint(7.4, hint1)}
+        {this.renderHint(8.0, hint2)}
 
-        <view position={{ x: 0.5, y: 9.45 }} size={{ width: WIDTH - 1, height: 0.04 }} bgColor={PANEL.line} />
+        <view position={{ x: 0.5, y: 8.85 }} size={{ width: WIDTH - 1, height: 0.04 }} bgColor={PANEL.line} />
         <view
           text="查看怪物"
-          position={{ x: 1.2, y: 9.8 }}
+          position={{ x: 1.2, y: 9.2 }}
           size={{ width: 4, height: 0.9 }}
           bgColor={PANEL.header}
           border={BUTTON_BORDER}
@@ -196,7 +174,7 @@ export default {
         />
         <view
           text="返 回"
-          position={{ x: 7.8, y: 9.8 }}
+          position={{ x: 7.8, y: 9.2 }}
           size={{ width: 4, height: 0.9 }}
           bgColor={PANEL.goldBg}
           border={BUTTON_BORDER}
