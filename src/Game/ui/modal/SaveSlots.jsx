@@ -91,7 +91,7 @@ export default {
       return "第23层·东";
     }
     if (mapId === "MT23s") {
-      return "第23层·南";
+      return "第23层";
     }
     if (mapId === "MT23w") {
       return "第23层·西";

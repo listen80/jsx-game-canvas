@@ -23,11 +23,22 @@ export default {
   getSettings() {
     const save = this.$state.save;
     if (!save.settings) {
-      save.settings = { bgm: true, se: true, showFps: true, stepMs: 140, cheatMode: true };
+      save.settings = {
+        bgm: true,
+        se: true,
+        showFps: true,
+        stepMs: 140,
+        cheatMode: true,
+        quickBattle: false,
+      };
     }
     // 旧存档没有该字段时默认开启作弊模式，右键立即可用
     if (save.settings.cheatMode === undefined) {
       save.settings.cheatMode = true;
+    }
+    // 旧存档默认关闭快速战斗，保留原来的战斗面板体验
+    if (save.settings.quickBattle === undefined) {
+      save.settings.quickBattle = false;
     }
     return save.settings;
   },
@@ -47,7 +58,14 @@ export default {
         this.$sound.play("bgm", this.$state.map.bgm);
       }
     }
-    this.$event.emit("message", settings[key] ? "已开启" : "已关闭");
+    if (key === "quickBattle") {
+      this.$event.emit(
+        "message",
+        settings.quickBattle ? "快速战斗：开（直接结算）" : "快速战斗：关（显示面板）"
+      );
+    } else {
+      this.$event.emit("message", settings[key] ? "已开启" : "已关闭");
+    }
   },
 
   onSpeedSet(e) {
@@ -155,7 +173,7 @@ export default {
 
   render() {
     const width = 12;
-    const height = 9.1;
+    const height = 9.7;
     const settings = this.getSettings();
 
     return (
@@ -190,17 +208,18 @@ export default {
         {this.renderSection(4.81, "操 作")}
         {this.renderSpeedRow(5.46, settings.stepMs)}
         {this.renderToggleRow(6.18, "作弊模式（右键瞬移）", "cheatMode", settings.cheatMode !== false)}
+        {this.renderToggleRow(6.9, "快速战斗（跳过战斗面板）", "quickBattle", !!settings.quickBattle)}
 
         <view
-          text="提示：开启作弊后，右键地图可瞬移到该格"
-          position={{ x: 0.5, y: 7.05 }}
+          text="提示：作弊可右键瞬移；快速战斗直接结算，不弹战斗窗"
+          position={{ x: 0.5, y: 7.72 }}
           size={{ width: 11, height: 0.5 }}
           style={{ font: SMALL_FONT, textAlign: "left", fillStyle: PANEL.muted }}
         />
-        <view position={{ x: 0.5, y: 7.65 }} size={{ width: 11, height: 0.04 }} bgColor={PANEL.line} />
+        <view position={{ x: 0.5, y: 8.35 }} size={{ width: 11, height: 0.04 }} bgColor={PANEL.line} />
         <view
           text="返 回"
-          position={{ x: 4, y: 7.95 }}
+          position={{ x: 4, y: 8.65 }}
           size={{ width: 4, height: 0.8 }}
           bgColor={PANEL.header}
           border={BUTTON_BORDER}

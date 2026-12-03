@@ -2,7 +2,7 @@ import * as save from "../utils/save";
 
 import { clone } from "../utils/object.js";
 import { getBlockKey, markDestroyed } from "../utils/block.js";
-import { isBattleFailed } from "../utils/battle.js";
+import { isBattleFailed, predictBattle, settleBattle } from "../utils/battle.js";
 
 const getMapId = (data) =>
   typeof data === "string" ? data : data && (data.mapId || data.map);
@@ -69,6 +69,43 @@ const removeMapBlock = "removeMapBlock";
 const battle = "battle";
 const enemy = "enemy";
 const closeBattle = "closeBattle";
+
+const enemyName = (enemy) => (enemy && (enemy.cnName || enemy.name)) || "这只怪物";
+
+// 战斗入口共用流程：战败怪物拦截 → 打不过则提示并拒绝进入 → 快速战斗直接结算。
+// 返回 false 时 EventBlock 会让主角停在原地，事件链不再往下走。
+const startBattle = (emit, enemy, { $state }, next) => {
+  const blockKey = $state.battleBlockKey;
+  if (isBattleFailed($state, blockKey)) {
+    emit("message", `「${enemyName(enemy)}」曾让你战败，无法再次攻击`);
+    return false;
+  }
+
+  const predict = predictBattle($state.save.hero, enemy);
+  if (!predict.canWin) {
+    const reason = predict.heroHit <= 0
+      ? "攻击不足以破防"
+      : `预计损失 ${predict.damage} 点生命，你只有 ${$state.save.hero.hp} 点`;
+    emit("message", `「${enemyName(enemy)}」打不过：${reason}`);
+    return false;
+  }
+
+  if ($state.save.settings && $state.save.settings.quickBattle) {
+    // 快速战斗不弹面板，结算后直接续接后续事件（如 removeBlock 清掉怪物格）。
+    const result = settleBattle($state, enemy, blockKey);
+    $state.battleBlockKey = null;
+    $state.battleCallback = null;
+    $state.enemy = null;
+    emit("message", `快速战斗：击败${enemyName(enemy)}，获得${result.money}金币、${result.exp}经验`);
+    next && next();
+    return true;
+  }
+
+  $state.enemy = enemy;
+  $state.battleCallback = next;
+  $state.showBattle = true;
+  return true;
+};
 
 export default {
   [startGame](data, { $state, $config, $sound }) {
@@ -252,15 +289,7 @@ export default {
       next && next();
       return;
     }
-    // 战败过的怪物不允许再次挑战：事件链返回 false，Floor 也不会让玩家上格。
-    if (isBattleFailed($state, $state.battleBlockKey)) {
-      const name = enemyData.cnName || enemyData.name || "这只怪物";
-      this.emit("message", `「${name}」曾让你战败，无法再次攻击`);
-      return false;
-    }
-    $state.enemy = clone(enemyData);
-    $state.battleCallback = next || null;
-    $state.showBattle = true;
+    return startBattle(this.emit.bind(this), clone(enemyData), { $state }, next);
   },
 
   // DSL：移除另一张地图上的图块，如 MT4 小偷剧情开 MT2 的门 / 修 MT18 的路
@@ -278,14 +307,7 @@ export default {
 
   // 战斗：enemy 是地图上的敌人数据，next 是战斗结束后的回调
   [battle](enemy, { $state }, next) {
-    if (isBattleFailed($state, $state.battleBlockKey)) {
-      const name = enemy && (enemy.cnName || enemy.name) || "这只怪物";
-      this.emit("message", `「${name}」曾让你战败，无法再次攻击`);
-      return false;
-    }
-    $state.enemy = enemy;
-    $state.battleCallback = next;
-    $state.showBattle = true;
+    return startBattle(this.emit.bind(this), enemy, { $state }, next);
   },
 
   [closeBattle](data, { $state }) {

@@ -17,7 +17,7 @@ function fallbackName(id) {
   if (id === "MT24") return "地下层";
   const match = /^MT(\d+)([esw])?$/.exec(id || "");
   if (!match) return id;
-  const direction = { e: "东", s: "南", w: "西" }[match[2]];
+  const direction = { e: "东", w: "西" }[match[2]];
   return `第${match[1]}层${direction ? `·${direction}` : ""}`;
 }
 

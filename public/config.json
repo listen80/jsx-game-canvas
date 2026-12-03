@@ -56,8 +56,8 @@
       "MT20",
       "MT21",
       "MT22",
-      "MT23e",
       "MT23s",
+      "MT23e",
       "MT23w",
       "MT24"
     ],
@@ -69,7 +69,8 @@
     "se": true,
     "showFps": true,
     "stepMs": 140,
-    "cheatMode": true
+    "cheatMode": true,
+    "quickBattle": false
   },
     "stats": {
       "kills": 0,

@@ -73,11 +73,13 @@ export default {
     ];
     const size = { width: 1, height: 1 };
 
-    // 与状态栏一致：条目间留 0.2 格间隙，整列下移使最后一项顶到底部墙。
+    // 与状态栏一致：条目间留 0.2 格间隙，整列在可用高度内垂直居中，
+    // 顶部与底部各留同样宽的缝隙，不再把最后一项贴死在底墙上。
     // 命中判定现在是像素级的，小数行距同样能精确点到。
     const gap = 0.2;
     const usableHeight = this.$config.screen.height - 2; // 从 y=1 到底部墙 y=height-1
-    const firstY = usableHeight - (rowProperty.length + (rowProperty.length - 1) * gap);
+    const rowsHeight = rowProperty.length + (rowProperty.length - 1) * gap;
+    const firstY = (usableHeight - rowsHeight) / 2;
 
     return (
       <view {...this.wrapProps}>

@@ -19,14 +19,19 @@ const ICON = 0.62;
 const SECTION_H = 0.55;
 const SECTION_GAP = 0.22;
 
-// 只展示真正留在身上的东西：剑、盾牌、特殊道具。
+// 只展示真正留在身上的东西：装备（剑 + 盾牌）、特殊道具。
 // 钥匙/宝石/药水/飞羽/钱袋等拾取即生效的消耗品不占物品栏。
-const SWORD_IDS = ["sword1", "sword3", "sword5"];
-const SHIELD_IDS = ["shield1", "shield3", "shield5"];
+const EQUIP_IDS = [
+  "sword1",
+  "sword3",
+  "sword5",
+  "shield1",
+  "shield3",
+  "shield5",
+];
 
 const CATEGORIES = [
-  { title: "剑", ids: SWORD_IDS },
-  { title: "盾牌", ids: SHIELD_IDS },
+  { title: "装备", ids: EQUIP_IDS },
   {
     title: "特殊道具",
     // items.dat 里 type=special 的才是随身道具，含 wand0~wand2 三把灵杖。
@@ -78,6 +83,8 @@ export default {
         <view
           image="items"
           sposition={{ sy: item.sy || 0 }}
+          // 图集每格 32×32，显示尺寸只有 0.62 格；不指定源尺寸会只截左上角约 1/4。
+          spixelRatio={{ swidth: 1, sheight: 1 }}
           position={{ x: 0.18, y: (ROW_H - ICON) / 2 }}
           size={{ width: ICON, height: ICON }}
           style={{ globalAlpha: has ? 1 : 0.35 }}
@@ -196,7 +203,7 @@ export default {
         {groups.reduce((all, group) => all.concat(this.renderGroup(group, owned)), [])}
 
         <view
-          text={`已收藏 ${collected}/${allItems.length} 件   剑 ${countOf("剑")}/${totalOf("剑")}   盾 ${countOf("盾牌")}/${totalOf("盾牌")}   特殊 ${countOf("特殊道具")}/${totalOf("特殊道具")}`}
+          text={`已收藏 ${collected}/${allItems.length} 件   装备 ${countOf("装备")}/${totalOf("装备")}   特殊 ${countOf("特殊道具")}/${totalOf("特殊道具")}`}
           position={{ x: 0.75, y: height - 1.45 }}
           size={{ width: WIDTH - 1.5, height: 0.45 }}
           style={{ font: SMALL_FONT, textAlign: "left", fillStyle: PANEL.muted }}
