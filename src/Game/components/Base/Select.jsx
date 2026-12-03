@@ -15,6 +15,9 @@ export default {
       // 不再出现黑底上的白色描边。
       border: optionSize.border || BUTTON_BORDER,
       activeBorder: optionSize.activeBorder || ACTIVE_BORDER,
+      // 选项之间的额外空隙（格）。标题页「开始」「继续」要留 0.3 格，
+      // 商店选项原本是 0.85 高的框配 1 格行距（等价 gap 0.15）。
+      gap: optionSize.gap ?? 0,
     };
   },
   // 选中项可以被外部受控：props.activeIndex 变化时同步内部状态。
@@ -56,14 +59,17 @@ export default {
   },
 
   render() {
-    const { width, height, font, border, activeBorder } = this.optionSize;
+    const { width, height, font, border, activeBorder, gap } = this.optionSize;
     // 文字水平居中靠 context.textAlign=center（见 Draw.drawTextAt），
     // 需要 view 自身带 size.width 才会按框宽偏移到中心；垂直居中用 middle。
     const baseStyle = { textAlign: "center", textBaseline: "middle", font: font || BUTTON_FONT };
-    const selects = this.props.options.map(({ text }, y) => {
-      const active = y === this.activeIndex;
-      // 命中判定按 Math.floor(gameY) 取整数格；用整数间距让可点区域
-      // 与可见边框完全重合（原来 1.2 的间距让上半格点不到「继续」）
+    // 行距 = 框高 + 额外空隙。gap 为 0 时等价于旧的「每项占 1 格」。
+    const rowHeight = height + gap;
+    const selects = this.props.options.map(({ text }, index) => {
+      const active = index === this.activeIndex;
+      const y = index * rowHeight;
+      // 命中判定是像素级的（EventStream.calcEvent 按画布坐标比对矩形），
+      // 所以小数行距既能精确点到，也不会出现「看得见点不到」。
       const select = (
         <view
           text={text}
@@ -72,7 +78,7 @@ export default {
           border={active ? activeBorder : border}
           bgColor={active ? PANEL.goldBg : PANEL.offBg}
           style={{ ...baseStyle, fillStyle: active ? PANEL.gold : PANEL.text }}
-          index={y}
+          index={index}
           onClick={this.onClick}
         ></view>
       );
