@@ -1,5 +1,6 @@
 import Table from "@/components/Data/Table";
 import { toggleShowEnemyInfo } from '@/events/mota'
+import { getBlockKey } from "@/utils/block";
 import {
   PANEL,
   PANEL_BORDER,
@@ -18,7 +19,7 @@ const PAGE_SIZE = 10;
 const WIDTH = 11;
 const HEIGHT = 11;
 
-// 列宽合计 10.5，配合 x=0.25 让表格左右各留 0.25 格。
+// 列宽合计 10.2，配合 x=0.25 让表格左右各留约 0.4 格。
 const columns = [
   {
     title: null,
@@ -36,9 +37,25 @@ const columns = [
   },
   {
     title: "名字",
-    width: 2.2,
+    width: 1.9,
     height: 1,
     dataIndex: "name",
+    render({ rowData, column }) {
+      return (
+        <view
+          text={rowData[column.dataIndex]}
+          size={{ width: column.width, height: column.height }}
+          style={CELL_STYLE}
+        ></view>
+      );
+    },
+  },
+  {
+    // 本层还活着的数量：同名怪可能有多只，死了的不计入。
+    title: "数量",
+    width: 1,
+    height: 1,
+    dataIndex: "count",
     render({ rowData, column }) {
       return (
         <view
@@ -135,25 +152,39 @@ function checkBattle(enemy, hero) {
 export default {
   // 图鉴只展示当前地图出现的怪物：地图图块值经 mapping.dat 映射到
   // { type, name }，type==='enemys' 的才是怪物。
+  // 已死亡的怪物不再列出：逐格判断该格是否还存在（未被 removeBlock 摘掉、
+  // 也未被标记为已击杀），同种怪只统计仍存活的那几只。
   rebuild() {
     const { mapId, save } = this.$state;
     const map = this.$loader.getResource("maps")[mapId];
     const mapping = this.$loader.getResource("mapping");
     const spriteEnemys = this.$loader.getResource("sprites").enemys;
+    const destroyed = save.mapsDestroyTerrains || {};
+    const killed = save.killedMonsters || {};
+    // 每只怪按「种类 + 数量」聚合：同名怪活着的算一只，死的不计。
     const names = Object.create(null);
-    const collect = (value) => {
+    const alive = (x, y) => {
+      const key = getBlockKey(mapId, x, y);
+      return !destroyed[key] && !killed[key];
+    };
+    const collect = (value, x, y) => {
       if (!value) return;
       const info = mapping && mapping[value];
-      if (info && info.type === "enemys") {
-        names[info.name] = true;
-      }
+      if (!info || info.type !== "enemys") return;
+      if (!alive(x, y)) return;
+      names[info.name] = (names[info.name] || 0) + 1;
     };
     if (map) {
-      (map.mapTerrains || []).forEach((row) => row.forEach(collect));
-      (map.mapEvents || []).forEach((item) => collect(item.value));
+      (map.mapTerrains || []).forEach((row, y) =>
+        row.forEach((value, x) => collect(value, x, y))
+      );
+      (map.mapEvents || []).forEach((item) => collect(item.value, item.x, item.y));
     }
     this.dataSource = Object.keys(names)
-      .map((name) => spriteEnemys[name])
+      .map((name) => {
+        const enemy = spriteEnemys[name];
+        return enemy ? { ...enemy, count: names[name] } : null;
+      })
       .filter(Boolean)
       .sort((a, b) => (a.sy || 0) - (b.sy || 0))
       .map((enemy) => ({
