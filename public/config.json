@@ -69,7 +69,7 @@
     "se": true,
     "showFps": true,
     "stepMs": 140,
-    "cheatMode": true,
+    "cheatMode": false,
     "quickBattle": false
   },
     "stats": {

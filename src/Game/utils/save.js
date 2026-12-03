@@ -46,6 +46,38 @@ export function clearSlot (index) {
   setStorage(SLOT_KEY, raw)
 }
 
+// 是否有任何可用存档：「最近存档」镜像或 6 个槽位任一非空。
+// 标题页据此决定默认高亮「开始」还是「继续」，每帧都会问一次，
+// 所以这里只做轻量检查：镜像只判断 key 是否存在，不整包 JSON.parse。
+export function hasAnySave () {
+  try {
+    if (localStorage.getItem('game')) {
+      return true
+    }
+    const raw = localStorage.getItem(SLOT_KEY)
+    if (!raw) {
+      return false
+    }
+    const parsed = JSON.parse(raw)
+    return Object.keys(parsed).some((key) => validSlot(parsed[key]))
+  } catch (e) {
+    return false
+  }
+}
+
+// 最近写入的槽位（按 savedAt 取最新），用于镜像缺失时「继续」的兜底。
+export function latestSlot () {
+  const raw = getStorage(SLOT_KEY) || {}
+  let best = null
+  Object.keys(raw).forEach((key) => {
+    const slot = validSlot(raw[key])
+    if (slot && (!best || (slot.savedAt || 0) > (best.savedAt || 0))) {
+      best = slot
+    }
+  })
+  return best
+}
+
 export const setSave = ($state, data, next) => {
   Object.entries(data).forEach(([context, keyValues]) => {
     const saveData = context ? $state.save[context] : $state.save

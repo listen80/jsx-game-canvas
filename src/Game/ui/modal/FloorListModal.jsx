@@ -1,4 +1,5 @@
 import Grid from "@/components/Grid/Grid";
+import { getFloorName, fallbackFloorName } from "@/utils/floorName";
 import {
   PANEL,
   PANEL_BORDER,
@@ -12,13 +13,9 @@ import {
 
 // 地图 JSON 按需加载，弹窗刚打开时可能还没拿到全部 name。
 // 这里给出与 JSON 一致的中文兜底，避免先闪一屏 MT0/MT1 这样的英文 id。
+// 楼层名统一走 floorName 工具（23 层支线用「炎 / 心」）。
 function fallbackName(id) {
-  if (id === "MT0") return "序章";
-  if (id === "MT24") return "地下层";
-  const match = /^MT(\d+)([esw])?$/.exec(id || "");
-  if (!match) return id;
-  const direction = { e: "东", w: "西" }[match[2]];
-  return `第${match[1]}层${direction ? `·${direction}` : ""}`;
+  return fallbackFloorName(id);
 }
 
 // 楼层列表类弹窗（罗盘）的唯一差异只有标题、宽度、网格偏移和关闭事件，
@@ -54,7 +51,7 @@ export function createFloorListModal({
       const maps = this.$loader.getResource("maps") || {};
       (this.$state.save.floors || []).forEach((id) => {
         if (maps[id]) {
-          this.floorNames[id] = maps[id].name || fallbackName(id);
+          this.floorNames[id] = getFloorName(id, maps[id]);
           return;
         }
         if (this.floorNames[id] || this.pendingFloors.has(id)) return;
@@ -62,7 +59,7 @@ export function createFloorListModal({
         this.$loader
           .loadMapMeta(id)
           .then((map) => {
-            this.floorNames[id] = map.name || fallbackName(id);
+            this.floorNames[id] = getFloorName(id, map);
           })
           .catch(() => {
             this.floorNames[id] = fallbackName(id);
@@ -106,7 +103,7 @@ export function createFloorListModal({
       this.ensureFloorNames();
       const maps = this.$loader.getResource("maps") || {};
       const label = (id) =>
-        this.floorNames[id] || (maps[id] && maps[id].name) || fallbackName(id);
+        this.floorNames[id] || getFloorName(id, maps[id]);
       const current = this.$state.mapId;
 
       return (

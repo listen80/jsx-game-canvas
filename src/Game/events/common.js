@@ -120,7 +120,10 @@ export default {
   },
 
   [loadGame](data, { $state, $config, $sound }) {
-    const stored = save.loadGame();
+    // 「继续」优先读最近存档镜像；镜像缺失时回退到最近写入的槽位，
+    // 保证标题页判定「有存档」后点继续一定能载入。
+    const slot = save.latestSlot();
+    const stored = save.loadGame() || (slot && slot.save);
     if (!stored) {
       this.emit("message", "没有找到存档");
       return;
@@ -236,6 +239,19 @@ export default {
     $sound && $sound.stopAll();
     $state.mapId = null;
     $state.battleBlockKey = null;
+    // 回到标题必须清空所有弹窗：不同来源触发 gotoTitle（关于弹窗的返回标题、
+    // 通关回标题等）如果各自清理，很容易漏掉某个面板，让弹窗残留在标题页上。
+    $state.showAbout = false;
+    $state.showConfig = false;
+    $state.showEnemyInfo = false;
+    $state.showCompass = false;
+    $state.showShopList = false;
+    $state.showSaveSlots = false;
+    $state.showLoadSlots = false;
+    $state.showInventory = false;
+    $state.showFloorInfo = false;
+    $state.shopId = null;
+    $state.showBattle = false;
   },
 
   [openShop](shopId, { $state, $loader }) {

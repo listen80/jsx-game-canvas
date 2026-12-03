@@ -1,4 +1,5 @@
 import Select from "@/components/Base/Select";
+import { hasAnySave } from "@/utils/save";
 import { PANEL, BUTTON_FONT, HERO_FONT } from "../../modal/theme";
 
 export default {
@@ -28,6 +29,24 @@ export default {
         event: "loadGame",
       },
     ];
+
+    // 默认选中项：有存档时高亮「继续」，没有则高亮「开始」。
+    // 实际取值在 render 里按节流刷新（见 refreshDefaultIndex），
+    // 因为标题组件在标题页停留期间不会重建，只靠 onCreate 会漏掉
+    // 「刚存完档回到标题」这类变化。
+    this.defaultIndex = hasAnySave() ? 1 : 0;
+    this.checkedAt = 0;
+  },
+
+  // 存档存在与否会随「存/读档、清除槽位」变化。localStorage 读取有成本，
+  // 每帧都读不划算，这里按 500ms 节流刷新一次即可。
+  refreshDefaultIndex() {
+    const now = Date.now();
+    if (now - this.checkedAt < 500) {
+      return;
+    }
+    this.checkedAt = now;
+    this.defaultIndex = hasAnySave() ? 1 : 0;
   },
 
   onConfirm({ event }) {
@@ -37,6 +56,7 @@ export default {
   },
 
   render() {
+    this.refreshDefaultIndex();
     return (
       <>
         <view {...this.textProps}></view>
@@ -45,6 +65,7 @@ export default {
           position={this.position}
           size={{ height: 5, width: 3 }}
           align='center'
+          activeIndex={this.defaultIndex}
           options={this.options}
           onConfirm={this.onConfirm}
         ></Select>

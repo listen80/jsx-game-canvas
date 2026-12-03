@@ -1,7 +1,6 @@
 export const toggleShowEnemyInfo = "toggleShowEnemyInfo";
 export const toggleShowCompass = "toggleShowCompass";
 export const toggleShowShopList = "toggleShowShopList";
-export const toggleStaticList = "toggleStaticList";
 export const toggleShowConfig = "toggleShowConfig";
 export const toggleShowAbout = "toggleShowAbout";
 export const toggleShowFloorInfo = "toggleShowFloorInfo";
@@ -13,9 +12,6 @@ export default {
   },
   [toggleShowCompass](data, { $state }) {
     $state.showCompass = !$state.showCompass;
-  },
-  [toggleStaticList](data, { $state }) {
-    $state.showStatistics = !$state.showStatistics;
   },
   [toggleShowConfig](data, { $state }) {
     $state.showConfig = !$state.showConfig;

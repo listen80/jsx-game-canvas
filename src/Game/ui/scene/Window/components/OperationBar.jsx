@@ -1,4 +1,5 @@
 import { PANEL, HUD_FONT, HUD_FONT_SM } from "../../../modal/theme";
+import { getFloorName } from "../../../../utils/floorName";
 
 export default {
   onCreate() {
@@ -20,6 +21,8 @@ export default {
   render() {
     const { mapId } = this.$state;
     const map = this.$loader.getResource("maps")[mapId];
+    // 楼层名统一走 floorName（23 层三条支线用「炎 / 心」而不是「东 / 西」）
+    const floorName = getFloorName(mapId, map);
     const rowProperty = [
       {
         // 游戏标题：点击打开「关于魔塔」弹窗（简介 + 冒险概况 + 返回标题）
@@ -30,13 +33,14 @@ export default {
       {
         // 当前楼层名：点击打开「本层情报」弹窗。MT23e/s/w 都叫「第23层·X」，
         // 比普通层名长，用 fontSize 字段给文字区单独设小字号，避免溢出右栏。
-        text: map.name,
-        fontSize: map.name && map.name.length > 4 ? HUD_FONT_SM : HUD_FONT,
+        text: floorName,
+        fontSize: floorName.length > 4 ? HUD_FONT_SM : HUD_FONT,
         sposition: { sy: 1 },
         event: "toggleShowFloorInfo",
       },
       {
-        text: "怪物",
+        // 怪物图鉴入口：文案改为「洞察」，更贴合"查看情报"的意思
+        text: "洞察",
         sposition: { sy: 11 },
         event: "toggleShowEnemyInfo",
       },

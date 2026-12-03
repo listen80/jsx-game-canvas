@@ -8,6 +8,7 @@ import {
   SMALL_FONT,
 } from "./theme";
 import { listSlots } from "../../utils/save";
+import { getFloorName } from "../../utils/floorName";
 
 // 存档 / 读档共用一个弹窗：2 列 × 3 行共 6 个槽位。
 // 每个槽位显示缩略截图、楼层、等级/生命/攻防、金币钥匙与保存时间。
@@ -80,24 +81,7 @@ export default {
 
   floorName(mapId) {
     const maps = this.$loader.getResource("maps") || {};
-    const name = maps[mapId] && maps[mapId].name;
-    if (name) {
-      return name;
-    }
-    if (mapId === "MT0") {
-      return "序章";
-    }
-    if (mapId === "MT23e") {
-      return "第23层·东";
-    }
-    if (mapId === "MT23s") {
-      return "第23层";
-    }
-    if (mapId === "MT23w") {
-      return "第23层·西";
-    }
-    const matched = /^MT(\d+)$/.exec(mapId || "");
-    return matched ? `第${Number(matched[1])}层` : mapId || "未知楼层";
+    return getFloorName(mapId, maps[mapId]);
   },
 
   renderLine(x, y, width, text, color = PANEL.text, font = SECTION_FONT) {
