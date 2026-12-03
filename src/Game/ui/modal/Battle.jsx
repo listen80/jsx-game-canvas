@@ -65,10 +65,14 @@ export default {
         // 僵局：双方都破不了防，伤害恒为 0。允许撤退，敌人保留、事件链不推进
         this.$event.emit('message', '攻击不足，已撤退')
       } else {
-        // 胜利：记击杀，供洞察图鉴判定「已死亡」。
-        // 普通怪随后会被 removeBlock 摘掉自身格；守门怪的事件链只移除别的格
-        // （开门），自身格仍留在地图上，必须单独记录。
+        // 胜利：记击杀，供洞察图鉴判定「已死亡」；同时摘掉怪物自身格——
+        // 守门怪（冥队长等）的事件链只清理门/铁框，不移除自身，不补这一步
+        // 击杀后怪物会残留在地图上。普通怪的链里本就有 removeBlock(自身)，
+        // markDestroyed 幂等，重复执行无害。
         markBattleKilled(this.$state, blockKey, enemyName)
+        if (blockKey) {
+          this.$event.emit('removeBlock', blockKey)
+        }
         callback && callback()
       }
     }
