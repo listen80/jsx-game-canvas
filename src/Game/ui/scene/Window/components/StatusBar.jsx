@@ -5,15 +5,15 @@ const hero = (save) => (save && save.hero) || {};
 const items = (save) => (save && save.items) || {};
 
 const STATUS_ROWS = [
-  { sy: 2, value: (save) => hero(save).lv || 0 },
-  { sy: 3, value: (save) => hero(save).hp || 0 },
-  { sy: 4, value: (save) => hero(save).atk || 0 },
-  { sy: 5, value: (save) => hero(save).def || 0 },
-  { sy: 6, value: (save) => hero(save).exp || 0 },
-  { sy: 7, value: (save) => (save && save.money) || 0 },
-  { sy: 8, value: (save) => items(save).yellowKey || 0 },
-  { sy: 9, value: (save) => items(save).blueKey || 0 },
-  { sy: 10, value: (save) => items(save).redKey || 0 },
+  { sy: 2, value: (save) => hero(save).lv || 0, describe: (v) => `等级：${v} 级` },
+  { sy: 3, value: (save) => hero(save).hp || 0, describe: (v) => `当前生命：${v} 点` },
+  { sy: 4, value: (save) => hero(save).atk || 0, describe: (v) => `当前攻击力：${v} 点` },
+  { sy: 5, value: (save) => hero(save).def || 0, describe: (v) => `当前防御力：${v} 点` },
+  { sy: 6, value: (save) => hero(save).exp || 0, describe: (v) => `当前经验：${v} 点` },
+  { sy: 7, value: (save) => (save && save.money) || 0, describe: (v) => `持有金币：${v} 枚` },
+  { sy: 8, value: (save) => items(save).yellowKey || 0, describe: (v) => `持有黄钥匙：${v} 把` },
+  { sy: 9, value: (save) => items(save).blueKey || 0, describe: (v) => `持有蓝钥匙：${v} 把` },
+  { sy: 10, value: (save) => items(save).redKey || 0, describe: (v) => `持有红钥匙：${v} 把` },
 ];
 
 export default {
@@ -38,13 +38,13 @@ export default {
 
     return (
       <view {...wrapProps}>
-        {STATUS_ROWS.map(({ sy, value }, index) => (
+        {STATUS_ROWS.map(({ sy, value, describe }, index) => (
           <view
             // 与操作栏一致：整数行距 + height:1，保证可见位置与命中格重合
             position={{ y: index }}
             size={{ width: 4, height: 1 }}
             event="message"
-            data="属性"
+            data={describe(value(save))}
             onClick={this.onClick}
           >
             <view image="icons" size={size} sposition={{ sy }} />

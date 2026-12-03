@@ -9,15 +9,44 @@ const height = 10;
 // 面板宽 8 格，选项框 7 格可居中且两侧各留 0.5 格边距。
 const optionWidth = 7;
 
+// 六个商店（3楼/11楼商店、5楼/13楼老人、钥匙买卖）共用这一个组件：
+// 只按 $state.shopId 读取对应 JSON，不按 shopId 复制弹窗。
 export default {
   onCreate() {
-    const { shopId } = this.$state;
-    this.shopJSON = this.$loader.getResource("shops")[shopId];
+    this.pendingShopLoads = new Set();
+    this.ensureShop();
+  },
 
+  ensureShop() {
+    const { shopId } = this.$state;
+    if (!shopId) {
+      return;
+    }
+    if (this.shopId === shopId && this.shopJSON) {
+      return;
+    }
+    this.shopId = shopId;
+    this.shopJSON = this.$loader.getResource("shops")[shopId];
+    if (!this.shopJSON) {
+      // 正常入口 openShop 会先 loadShop；这里兜底按需加载，
+      // 让同一个组件也能直接切换 shopId 而不显示空白。
+      if (!this.pendingShopLoads.has(shopId)) {
+        this.pendingShopLoads.add(shopId);
+        this.$loader
+          .loadShop(shopId)
+          .then(() => {
+            this.pendingShopLoads.delete(shopId);
+            if (this.shopId === shopId) {
+              this.ensureShop();
+            }
+          })
+          .catch(() => this.pendingShopLoads.delete(shopId));
+      }
+      return;
+    }
     if (!this.$state.save.shops.includes(shopId)) {
       this.$state.save.shops.push(shopId);
     }
-
     this.textArr = this.shopJSON.text.split(/\n/);
   },
 
@@ -27,12 +56,15 @@ export default {
       if (this.$event.emit("checkSaveByStr", need)) {
         this.$event.emit("setSaveByStr", need);
         this.$event.emit("setSaveByStr", effect);
+        // 购买后保持弹窗打开，方便用户连续兑换；数值变化同步显示在左侧状态栏。
+        this.$event.emit("message", "兑换成功！");
       } else {
-        this.$event.emit("message", "不行");
+        this.$event.emit("message", "条件不足，无法兑换");
       }
-    } else {
-      this.$state.shopId = null;
+      return;
     }
+    // 没有消耗条件的选项只可能是旧数据里的「离开」，走统一关闭入口。
+    this.$event.emit("closeShop");
   },
   // 退出按钮：走 closeShop handler 统一清理 shopId，不直接改 $state
   onExit() {
@@ -40,12 +72,25 @@ export default {
   },
 
   renderText() {
-    return this.textArr.map((text, index) => (
+    const lines = this.textArr.map((text, index) => (
       <view position={{ y: index / 2 }} text={text}></view>
     ));
+    lines.push(
+      <view
+        position={{ y: this.textArr.length / 2 + 0.5 }}
+        text="可连续兑换，点退出离开"
+        style={{ font: "14px 楷体" }}
+      ></view>
+    );
+    return lines;
   },
 
   render() {
+    // 组件实例可能被 diff 复用：shopId 变了就换 JSON，防止还显示上一家商店。
+    this.ensureShop();
+    if (!this.shopJSON) {
+      return null;
+    }
     return (
       <view
         position={{

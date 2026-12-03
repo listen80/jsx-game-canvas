@@ -6,6 +6,10 @@ export default createFloorListModal({
   titleY: 0.75,
   gridWidth: 11,
   gridHeight: null,
-  itemX: 0.6,
+  gridY: 1.45,
+  columns: 3,
+  itemWidth: 3,
+  itemHeight: 0.8,
+  gap: 0.2,
   toggleEvent: "toggleShowCompass",
 });

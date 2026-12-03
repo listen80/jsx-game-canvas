@@ -7,7 +7,7 @@ const columns = [
   {
     title: null,
     width: 1,
-    height: 1.2,
+    height: 1,
     render({ rowIndex }) {
       return (
         <view
@@ -77,7 +77,7 @@ const columns = [
   {
     title: "损失",
     width: 2,
-    height: 0.7,
+    height: 1,
     dataIndex: "battleResult",
     render({ rowData, column }) {
       // checkBattle 返回 { value, danger }；danger 表示这一战会耗光当前血量，
@@ -208,7 +208,13 @@ export default {
         ></view>
         {this.dataSource.length ? (
           <view position={{ x: 0.3, y: 1 }}>
-            <Table dataSource={pageData} columns={pagedColumns} rowStep={0.82} />
+            <Table
+              dataSource={pageData}
+              columns={pagedColumns}
+              showHeader
+              headerStep={0.65}
+              rowStep={0.78}
+            />
           </view>
         ) : (
           <view
