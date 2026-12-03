@@ -130,10 +130,17 @@ public/
 ### 4.3 事件系统：两条链路
 
 **A. 浏览器输入 → 组件回调（`EventStream`）**
-支持 `Click`、`TouchStart/End/Move/Cancel`、`KeyDown/Up`（`onWheel`、`onMouseMove` 在代码中出现但事件流未注册 Wheel/MouseMove）。指针坐标统一从 `clientX/Y`（触摸则取 `touches/changedTouches[0]`）配合 `canvas.getBoundingClientRect()` 换算成 canvas 逻辑坐标，再 `Math.floor(/pixelRatio)` 成格坐标；竖屏下 `#game` 被 `rotateZ(90deg)`，换算时会据此交换并翻转坐标轴。`touchmove` 阻止页面默认滚动，`touchstart/end` 放行以保留浏览器合成的 `click`。键盘事件没有 `code` 坐标，直接派发给命中的节点。`e.cancelBubble` 可以阻止继续向父节点冒泡。
+支持 `Click`、`ContextMenu`、`TouchStart/End/Move/Cancel`、`KeyDown/Up`（`onWheel`、`onMouseMove` 在代码中出现但事件流未注册 Wheel/MouseMove）。指针坐标统一从 `clientX/Y`（触摸则取 `touches/changedTouches[0]`）配合 `canvas.getBoundingClientRect()` 换算成 canvas 逻辑坐标，再 `Math.floor(/pixelRatio)` 成格坐标；竖屏下 `#game` 被 `rotateZ(90deg)`，换算时会据此交换并翻转坐标轴。键盘事件没有 `code` 坐标，直接派发给命中的节点。`e.cancelBubble` 可以阻止继续向父节点冒泡。
 
-**A2. 虚拟摇杆（移动端触摸）**
-`public/index.html` 内嵌一个 `#joystick` 摇杆（左下角，pointer 事件兼容触摸与鼠标），拖动后把屏幕方向向量写入 `$state.joyDir`。`Floor.pollJoy()` 在 `render()` 中每帧轮询，按 140ms 间隔驱动 `stepByJoy()` → `tryMove(dx,dy)` 逐格移动。`stepByJoy()` 先把屏幕方向按 canvas 旋转角换算到游戏方向并取主轴；`tryMove()` 遇到空格直接前进，遇到图块则复用 `EventBlock.onZhuangji()`（拾取/开门/战斗/换层），成功后才踏上该格，弹窗打开时暂停。摇杆是 DOM 层，不随 `#game` 旋转，竖屏/横屏方向映射均已实测。移动带 140ms 补间：`save.position` 保持整数格（供碰撞/存档），`heroView` 是浮点渲染坐标（`Hero.render()` 用它），主角平滑滑到下一格后才落格。点击空地走 `findPath()` BFS 路径，同样逐格补间，不再瞬移到鼠标位置。
+**A2. 触摸与鼠标统一走 `onClick`（移动端 / 桌面端同一条路径）**
+摇杆已移除。移动端用手指点按，桌面端用鼠标点击，两者在引擎层收敛为同一个 `onClick` 事件，因此所有交互组件（地图寻路、图块、弹窗按钮、对话翻页）只写一套 handler。
+
+`EventStream.callback()` 对触摸做点按识别：`touchstart` 记录起点与时刻，`touchend` 时若位移 ≤ 12px 且按住 ≤ 600ms，判定为一次「点击」，合成一个 `{ type: "click", name: "onClick", canvasX/canvasY, gameX/gameY }` 事件推进命中判定与派发；滑动或长按不触发点击。`touchstart/move/end/cancel` 一律 `preventDefault()`，配合画布的 `touch-action: none`，避免页面滚动、双击缩放与长按菜单。
+
+浏览器在 `touchend` 后通常还会补发一次合成 `click`，同一次点按触发两遍会导致「开门扣两把钥匙」这类错误。引擎用「时间接近（< 800ms）且位置重合（≤ 16px）」双重条件识别并丢弃它，只在位置重合时才拦，避免误伤触屏笔记本上紧接的真实鼠标点击。
+
+**A3. 键盘控制（TODO，未实现）**
+引擎已把 `KeyDown/KeyUp` 映射成 `onKeyDown/onKeyUp` 并绑定到 `window`，但键盘事件没有坐标，会被直接派发到根节点；目前没有任何组件声明这两个 handler，因此按键不影响游戏。后续接入方式：在根 view 上声明 `onKeyDown`，按 `e.code` 分派方向键/WASD → `Floor.tryMove(dx, dy)` 逐格移动，Enter/空格 → 触发当前控件的 `onClick`。接入点注释在 `EventStream.js` 与 `Floor.jsx`。
 
 **B. 业务逻辑 → 事件总线（`EventEmitter`）**
 `events/*.js` 导出 `{ 事件名: handler }`，由根组件 `onCreate()` 一次性 `registry()` 注册。handler 签名为 `(data, mixin)`，其中 mixin 是 `$config/$state/$loader/$sound/$render` 的集合，`this` 指向 EventEmitter 自身，所以 handler 内部可以 `this.emit(...)` 串起后续事件。
@@ -182,7 +189,7 @@ public/
 - 作弊模式：默认开启，在地图区域内**按鼠标右键即可瞬移到该格**——不寻路、不受墙阻挡、不计步数，落格后照常触发该格事件（楼梯/道具/NPC/怪物）；可在设置面板关闭。传送本身不弹消息，目标格自身事件（拾取/开门/战斗/换层）的提示照常。右键事件由 `EventStream` 的 `ContextMenu` 映射产生，画布上已阻止浏览器默认菜单。
 - 战斗：`Battle.calc()` 每 3 帧双方交替出手，伤害为 `max(攻击 - 防御, 0)`；敌人死亡后把 `exp`、`money` 结算给主角并显示胜利提示。战败时主角被送回 MT0、血量兜底为 1，该怪物按地图格键写入 `save.failedMonsters` 并灰显，之后**禁止再次攻击**（点击弹「曾让你战败，无法再次攻击」，主角不会踏上怪物格）。
 - 寻路：`utils/physics.findPath()` 是四方向 BFS，返回带方向标记 `sy` 的路径；`Hero` 负责沿路径移动，按格子是否被占用决定「走过去」还是「触发事件」。
-- 地图交互（先移动、后事件）：点击图块经 `EventBlock.onClick()` 把坐标交给本层 `Floor.interactBlock()`，点击空地经 `onClickx()`，摇杆经 `pollJoy()/stepByJoy()`——三条入口统一走 BFS 寻路 + 逐格补间，**先走到目标格、落格后（`updateTween()` 的 `pendingInteract`）才调 `EventBlock.onZhuangji()`**。墙/越界/寻路失败弹 message tips 且不移动；门特殊处理（门前判钥匙，无钥匙弹 tips 不进入）。`onZhuangji()` 按图元类型分派——敌人战斗、道具拾取或改属性、门消耗对应钥匙、楼梯换层，事件都在主角已站上该格后发生。
+- 地图交互（先移动、后事件）：点击图块经 `EventBlock.onClick()` 把坐标交给本层 `Floor.interactBlock()`，点击空地经 `onClickx()`——两条入口统一走 BFS 寻路 + 逐格补间，**先走到目标格、落格后（`updateTween()` 的 `pendingInteract`）才调 `EventBlock.onZhuangji()`**。移动端触摸与桌面端鼠标在引擎层已统一为 `onClick`，因此移动与桌面行为完全一致。墙/越界/寻路失败弹 message tips 且不移动；门特殊处理（门前判钥匙，无钥匙弹 tips 不进入）。`onZhuangji()` 按图元类型分派——敌人战斗、道具拾取或改属性、门消耗对应钥匙、楼梯换层，事件都在主角已站上该格后发生。
 - UI：状态栏（9 项数值）、右侧操作栏（魔塔/层名/怪物/罗盘/商店/物品/读档/存档/设置）、楼层罗盘、商店列表与购买面板、敌人图鉴（**只显示当前楼层出现的怪物**，按地图图块值经 `mapping.dat` 过滤 `type==='enemys'`、去重并按精灵行号排序；无怪物的层显示「本层没有怪物」）、战斗画面、剧情滚动文字、消息飘字、对话、FPS。
 
 ### 4.6 存档
@@ -396,8 +403,8 @@ BUG 排查与修复（本轮）：
 | 随身物品弹窗 | `src/Game/ui/modal/Inventory.jsx`，只显示剑/盾/特殊道具（特殊按 `items.dat` 的 `type=special` 自动收集），两列卡片；右栏「物品」按钮触发 |
 | 界面配色 / 字号 / 边框 | `src/Game/ui/modal/theme.js`（全局唯一令牌源；弹窗、场景、HUD、提示条共用） |
 | 渲染与输入 | `src/Engine/core/Render.js`、`Draw.js`、`EventStream.js` |
-| 虚拟摇杆（DOM + 方向写入） | `public/index.html` 的 `#joystick` 脚本 |
-| 摇杆轮询与逐格移动 | `src/Game/ui/scene/Window/components/Floor.jsx` 的 `pollJoy()` / `stepByJoy()` / `tryMove()` / `startStep()` |
+| 触摸点按 → onClick 合成 | `src/Engine/core/EventStream.js` 的 `callback()`（点按判定 + 合成 click + 抑制浏览器重复 click） |
+| 键盘控制（TODO） | `src/Engine/core/EventStream.js` 的 `KeyDown/KeyUp` 映射（已绑定 window，待接玩法） |
 | 行走补间与点击寻路 | `Floor.jsx` 的 `updateTween()`（smoothstep 缓动，速度取 `save.settings.stepMs`）/ `onClickx()` / `interactBlock()` / `findPathTo()` / `pollPath()`；渲染坐标在 `$state.heroView`、动画帧在 `$state.heroFrame`、落格后事件在 `pendingInteract`；不可达提示 `Floor.tip()` |
 | 作弊模式（右键瞬移） | `EventStream.js` 的 `ContextMenu` 映射 + 画布 `preventDefault()`；`Floor.jsx` 的 `onContextMenu()` 直接落格并清空补间/路径；开关在 `Config.jsx` 的「作弊模式（右键瞬移）」，默认开启，存于 `save.settings.cheatMode` |
 | 主角朝向/动画 | `src/Game/ui/event/Hero.jsx` 的 `render()`（`sposition` 的 sx=帧、sy=朝向）；精灵图 `public/Image/Characters/hero.png`（4 行朝向 × 4 列帧） |
@@ -450,7 +457,7 @@ BUG 排查与修复（本轮）：
 
 验证：CDP 三轮回归全部 `problems: []`——单帧异常后 rAF 继续推进（n=37）、异常监听器不阻断后续、事件队列异常后清空、通关点继续回标题且 hp/金币保留、序章点继续进 MT1、对话开/读/换层清理 talking 全对、MT24 魔龙触发战斗弹窗、损失计算整除不多算、弹窗与对话渲染顺序正确，零运行时异常。
 
-遗留（未改，需确认设计意图）：钢门（86）/特殊门（85）在 `onZhuangji()` 里没有开门逻辑（圣水 `holyWater` 道具存在但全项目无使用处），摇杆能直接踩上去而门不消失，点击寻路又把它当障碍绕行，行为不一致。因不确定钢门是否需要圣水开启、贸然禁止进入可能阻断关卡流程，暂保留观察。
+遗留（未改，需确认设计意图）：钢门（86）/特殊门（85）在 `onZhuangji()` 里没有开门逻辑（圣水 `holyWater` 道具存在但全项目无使用处），点按寻路会把它当障碍绕行、无法踏上。因不确定钢门是否需要圣水开启、贸然禁止进入可能阻断关卡流程，暂保留观察。
 
 ### 战斗画面细节调整（本轮）
 
@@ -516,4 +523,18 @@ BUG 排查与修复（本轮）：
 遗留（未改，与本轮改动无关）：仙子第三个分支的条件 `items.sss:-1` 引用的道具 id `sss` 在 `public/Sprite/items.dat` 中并不存在（灵之杖实际是 `wand0/wand1/wand2`），该分支在当前数据下不可达；因不确定原版意图（是否该触发、是否该消耗灵杖），保持原样待确认。
 
 验证：`npm run build` 通过；CDP 回归 15 项 PASS——标题页「开始」矩形 y=8/高 1、「继续」矩形 y=9.3/高 1，间距 0.3 格；真实鼠标点击空隙处不触发任何选项、点「继续」框内触发 `loadGame`；仙子首次对话只触发 **1** 段 talk（28 句）且不再追加兜底句，`flags.fairy=-1`、三把钥匙入包；第二次（无十字架）只出现 1 句兜底；带十字架时出现 8 句十字架分支且十字架被消耗（-1→0）；之后再对话回到 1 句兜底；商店弹窗选项行距仍为 1.0 格；零运行时异常。
+
+### 移除虚拟摇杆 / 触摸与鼠标统一 / 键盘支持 TODO（本轮）
+
+- **移除虚拟摇杆**：原摇杆是 `public/index.html` 里的纯 DOM 覆盖层（`#joystick` 元素 + CSS + 一段 pointer 事件脚本），拖动后把屏幕方向向量写入 `$state.joyDir`，再由 `Floor.pollJoy()` 每帧轮询驱动 `stepByJoy()` → `tryMove()` 逐格移动。本轮把这条链路整体删除：HTML 中的摇杆元素/样式/脚本、`Floor.jsx` 的 `pollJoy()` / `stepByJoy()`、`$state.joyDir` 状态，以及各处提及摇杆的注释。`tryMove()` / `startStep()` / `pollPath()` 保留——它们是 BFS 寻路行走链路的组成部分。
+- **移动端改用触摸，桌面端用鼠标，两者手感一致**：原先移动端靠摇杆连续推格子，桌面端靠鼠标点按寻路，是两套交互。本轮在引擎层把两者收敛成同一个 `onClick`：`EventStream.callback()` 对触摸做点按识别——`touchstart` 记录起点与时刻，`touchend` 时若位移 ≤ 12px 且按住 ≤ 600ms，判定为一次点击，合成 `{ type: "click", name: "onClick", canvasX/canvasY, gameX/gameY }` 事件推进同一套像素级命中判定与派发；滑动（位移过大）或长按（超时）不触发点击。这样所有交互组件（地图寻路、图块、弹窗按钮、对话翻页）只写一套 handler，移动端与桌面端行为完全相同。
+- **重复点击抑制**：浏览器在 `touchend` 之后通常还会补发一次合成 `click`，同一次点按触发两遍会让「开门扣两把钥匙」这类操作出错。引擎用「时间接近（< 800ms）**且**位置重合（≤ 16px）」双重条件识别并丢弃，只在位置重合时才拦，避免误伤触屏笔记本上紧接的真实鼠标点击。
+- **移动端页面不再被触摸带动**：画布加 `touch-action: none` 与 `user-select: none`，`viewport` 加 `maximum-scale=1, user-scalable=no`，触摸事件一律 `preventDefault()`——页面不滚动、不双击缩放、不触发长按菜单与文本选择。
+- **键盘支持标记为 TODO（本轮不实现玩法）**：引擎已把 `KeyDown/KeyUp` 映射成 `onKeyDown/onKeyUp` 并绑定到 `window`，但键盘事件没有坐标、会被直接派发到根节点，目前没有任何组件声明这两个 handler，按键不影响游戏。接入点注释写在 `EventStream.js` 与 `Floor.jsx`：根 view 上声明 `onKeyDown`，按 `e.code` 分派方向键/WASD → `Floor.tryMove(dx, dy)`，Enter/空格 → 触发当前控件的 `onClick`。
+
+验证：`npm run build` 通过。CDP 回归三组全部 PASS——
+- **横屏 13 项**：摇杆 DOM/CSS/`joyDir` 均已消失、鼠标点「开始」进游戏、触摸点按地图主角移动 `(6,10)→(6,9)`、鼠标点按移动 `(6,9)→(5,9)`、**触摸一次只派发 1 次 click（无重复触发）**、键盘事件不破坏游戏状态、9 个弹窗开关正常、`canvas touch-action: none`。
+- **竖屏 8 项**（iPhone 12 尺寸 + 触摸模拟）：`rotateZ(90deg)` 布局生效、触摸点「开始」进游戏、竖屏触摸点按地图主角移动、**触摸一次只派发 1 次 click**、**滑动（touchmove）不触发点击**、触摸后页面未滚动、零运行时异常。
+- **弹窗触摸 7 项**：触摸点对话区可翻页且不误关、触摸遮罩关闭「关于」弹窗、触摸操作栏「洞察」打开图鉴、零运行时异常。
+- **全功能综合回归 20 项**：新游戏/换层/快速战斗击杀与图块移除/楼梯换层/拾取道具/9 个弹窗/商店/存读档/仙子对话与冻结释放全部正常，零运行时异常、零 `console.error`。
 

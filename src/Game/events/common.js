@@ -209,11 +209,11 @@ export default {
       // 同步存档层号：否则存档永远停留在初始 MT1，读档会回错层
       $state.save.mapId = mapId;
       // 同步换层，不再先置 null 再 setTimeout：过渡帧里 EventBlock 曾按旧 mapId
-      // 注册到 blockRegistry，残留的错位块会让摇杆交互指向上一层。
+      // 注册到 blockRegistry，残留的错位块会让点按交互指向上一层。
       // 用递增 epoch 配合 <Window key> 强制重建，同层重进也能刷新场景。
       $state.mapEpoch = ($state.mapEpoch || 0) + 1;
       $state.mapId = mapId;
-      // 旧层注册的图块一并清空，避免摇杆按旧 key 摸到上一层的块
+      // 旧层注册的图块一并清空，避免按旧 key 摸到上一层的块
       $state.blockRegistry = Object.create(null);
       const stats = $state.save.stats;
       if (stats && Array.isArray(stats.visited) && !stats.visited.includes(mapId)) {

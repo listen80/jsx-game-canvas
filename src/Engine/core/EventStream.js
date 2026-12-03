@@ -14,11 +14,28 @@ const mouseEvents = [
   // "MouseUp",
   // "MouseMove",
 ];
-const figureEvents = ["TouchStart", "TouchEnd", "TouchMove", "TouchCancel"];
+const touchEvents = ["TouchStart", "TouchEnd", "TouchMove", "TouchCancel"];
 
 const keyEvents = ["KeyDown", "KeyUp"];
 
-const listEvents = [...mouseEvents, ...figureEvents];
+const listEvents = [...mouseEvents, ...touchEvents];
+
+// TODO: 键盘控制待实现（本轮只保留事件通路，不做玩法）。
+// 引擎已把 KeyDown/KeyUp 映射成 onKeyDown/onKeyUp 并绑定到 window，
+// 但键盘事件没有坐标，calcEvent 会把它直接派发到根节点（e.code 存在即跳过
+// 像素命中）。接入方式：在 Game/index.jsx 或 Window 场景的根 view 上声明
+// onKeyDown，按 e.code 分派方向键/WASD → Floor.tryMove(dx, dy)，
+// Enter/空格 → 触发当前聚焦控件的 onClick。
+
+// 触摸点按判定：位移不超过该像素数、且按住不超过该毫秒数，才算一次「点击」。
+// 与桌面端鼠标单击保持同一手感，避免滑动页面时被误判成点击。
+const TAP_MOVE_TOLERANCE = 12;
+const TAP_MAX_DURATION = 600;
+// 浏览器在 touchend 之后还会补发一次合成 click，这里把它挡掉，
+// 否则同一次点按会触发两遍（例如既寻路又触发图块事件）。
+const SYNTHETIC_CLICK_GUARD = 800;
+// 判定「合成 click 与触摸点重合」的像素半径
+const SYNTHETIC_CLICK_GUARD_PX = 16;
 
 const map = Object.create(null);
 
@@ -32,6 +49,9 @@ export default class EventStream {
     this.$engine = engine;
     this.pixelRatio = (engine.$config.screen && engine.$config.screen.pixelRatio) || 32;
     this.currentFramesList = [];
+    this.touchStart = null;
+    this.lastSyntheticClickAt = 0;
+    this.lastSyntheticClickPoint = null;
     this.bindEvents();
 
     const canvas = this.canvas;
@@ -76,11 +96,75 @@ export default class EventStream {
     e.canvasY = canvasY;
     e.gameX = Math.floor(canvasX / pixelRatio);
     e.gameY = Math.floor(canvasY / pixelRatio);
-    e.name = map[e.type];
-    // 仅 touchmove 阻止页面滚动；touchstart/end 放行以保留浏览器合成的 click
+
+    // 移动端与桌面端统一走 onClick：触摸抬手时合成一次 click 派发，
+    // 所有交互组件（地图寻路、图块、弹窗按钮、对话翻页）都只认 onClick，
+    // 桌面鼠标与移动端手指因此是同一套代码路径、同一手感。
+    if (e.type === "touchstart") {
+      // 记录起点：抬手时若位移过大或超时，说明是滑动而非点按
+      this.touchStart = { x: clientX, y: clientY, at: Date.now() };
+      // 阻止浏览器把触摸转成 click（我们自己合成），也阻止长按菜单/滚动
+      e.preventDefault();
+      return;
+    }
     if (e.type === "touchmove") {
       e.preventDefault();
+      return;
     }
+    if (e.type === "touchcancel") {
+      this.touchStart = null;
+      e.preventDefault();
+      return;
+    }
+    if (e.type === "touchend") {
+      e.preventDefault();
+      const start = this.touchStart;
+      this.touchStart = null;
+      if (!start) {
+        return;
+      }
+      const moved =
+        Math.abs(clientX - start.x) > TAP_MOVE_TOLERANCE ||
+        Math.abs(clientY - start.y) > TAP_MOVE_TOLERANCE;
+      const held = Date.now() - start.at > TAP_MAX_DURATION;
+      if (moved || held) {
+        return; // 滑动/长按不触发点击
+      }
+      // 合成一次 click：复用同一套坐标与命中判定。
+      // 原生 TouchEvent 的属性挂在原型上，展开运算符拿不到，
+      // 因此显式构造一个只含引擎所需字段的普通对象。
+      this.lastSyntheticClickAt = Date.now();
+      this.lastSyntheticClickPoint = { x: canvasX, y: canvasY };
+      this.collectEvent({
+        type: "click",
+        name: map.click,
+        canvasX,
+        canvasY,
+        gameX: e.gameX,
+        gameY: e.gameY,
+        // 触摸事件没有 code 字段，命中判定按像素矩形走，与鼠标一致
+        code: undefined,
+        cancelBubble: false,
+      });
+      return;
+    }
+
+    // 浏览器在 touchend 之后通常还会补发一次合成 click（preventDefault
+    // 拦不住所有浏览器），同一次点按触发两遍会让「开门扣两把钥匙」这类
+    // 操作出错。这里只在「时间接近且位置重合」时才判定为同一击，
+    // 避免误伤触屏笔记本上紧接的真实鼠标点击。
+    if (e.type === "click" && this.lastSyntheticClickPoint) {
+      const point = this.lastSyntheticClickPoint;
+      const near =
+        Math.abs(canvasX - point.x) <= SYNTHETIC_CLICK_GUARD_PX &&
+        Math.abs(canvasY - point.y) <= SYNTHETIC_CLICK_GUARD_PX;
+      if (near && Date.now() - this.lastSyntheticClickAt < SYNTHETIC_CLICK_GUARD) {
+        return;
+      }
+      this.lastSyntheticClickPoint = null;
+    }
+
+    e.name = map[e.type];
     // 右键要把事件交给画布处理，不能弹出浏览器默认菜单
     if (e.type === "contextmenu") {
       e.preventDefault();

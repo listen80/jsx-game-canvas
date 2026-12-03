@@ -31,7 +31,7 @@ export default {
   onCreate() {
     this.$event.registry(commonEvent, motaEvent, soundEvent, itemEvent);
 
-    // 地图图块注册表：EventBlock 挂载/销毁时登记，供摇杆逐格移动复用交互逻辑
+    // 地图图块注册表：EventBlock 挂载/销毁时登记，供点按交互复用事件逻辑
     this.$state.blockRegistry = Object.create(null);
     this.$event.on("registerBlock", ({ key, block }) => {
       this.$state.blockRegistry[key] = block;
