@@ -66,6 +66,7 @@ export default {
           size={{ height: 5, width: 3 }}
           align='center'
           activeIndex={this.defaultIndex}
+          optionSize={{ width: 3, height: 1, gap: 0.3 }}
           options={this.options}
           onConfirm={this.onConfirm}
         ></Select>
