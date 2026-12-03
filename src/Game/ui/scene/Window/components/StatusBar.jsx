@@ -38,11 +38,13 @@ export default {
     const { save } = $state;
     const size = { width: 1, height: 1 };
 
-    // 条目之间留 0.2 格间隙，并把整列下移，让最后一个条目刚好顶到底部墙。
+    // 条目之间留 0.2 格间隙；整列在可用高度内垂直居中，
+    // 让顶部与底部各留同样宽的缝隙，不再把最后一项贴死在底墙上。
     // 引擎命中已改为像素级判定，小数行距不会造成点击错位。
     const gap = 0.2;
     const usableHeight = this.$config.screen.height - 2; // 从 y=1 到底部墙 y=height-1
-    const firstY = usableHeight - (STATUS_ROWS.length + (STATUS_ROWS.length - 1) * gap);
+    const rowsHeight = STATUS_ROWS.length + (STATUS_ROWS.length - 1) * gap;
+    const firstY = (usableHeight - rowsHeight) / 2;
 
     return (
       <view {...wrapProps}>
