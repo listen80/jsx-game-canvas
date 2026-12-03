@@ -106,7 +106,12 @@ export default {
       s.showCompass ||
       s.showEnemyInfo ||
       s.showConfig ||
-      s.showStatistics
+      s.showStatistics ||
+      s.showSaveSlots ||
+      s.showLoadSlots ||
+      s.showAbout ||
+      s.showFloorInfo ||
+      s.showInventory
     );
   },
 
@@ -212,7 +217,7 @@ export default {
       this.$state.heroFrame = 0;
       return;
     }
-    this.$event.emit("message", `作弊传送：(${tx}, ${ty})`);
+    // 作弊传送本身不弹提示；目标格事件（拾取/战斗/换层等）的提示照常触发。
   },
 
   // 点击具体图块：先走到该格，落格后再触发事件（拾取/战斗/换层）

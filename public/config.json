@@ -77,8 +77,9 @@
       "visited": [],
       "startedAt": 0
     },
-    "flags": {},
-    "mapsDestroyTerrains": {}
+ "flags": {},
+ "mapsDestroyTerrains": {},
+ "failedMonsters": {}
   },
   "resource": {
     "init": ["save", "shops", "resource"],

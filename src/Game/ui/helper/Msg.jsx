@@ -1,12 +1,12 @@
 import { calcLength } from "../../utils/string";
+import { PANEL, BUTTON_BORDER, BUTTON_FONT } from "../modal/theme";
 
 export default {
   onMessage(data) {
-    const { width, pixelRatio } = this.$config.screen;
+    const { width } = this.$config.screen;
     data = data + "";
-    const length = calcLength(data);
-    const fontSize = 16;
-    const fontWidth = ((fontSize / 2) * (length + 1)) / pixelRatio;
+    // 中文按 2 个字符宽度算，提示框随文案伸缩，避免长消息溢出。
+    const boxWidth = Math.max(5, Math.ceil(calcLength(data) / 2) + 1);
     const msg = {
       message: data,
       tick: 60,
@@ -14,13 +14,8 @@ export default {
         position: {
           x: width / 2,
         },
-        size: {
-          width: fontWidth,
-        },
-        border: {
-          width: 2,
-          color: "white",
-        },
+        width: boxWidth,
+        border: BUTTON_BORDER,
       },
     };
     this.messages.unshift(msg);
@@ -46,15 +41,20 @@ export default {
     this.calc();
     return this.messages.map((config, index) => {
       const { message, messageStyle, tick } = config;
-      const style = { globalAlpha: tick / 60 };
+      const style = {
+        globalAlpha: tick / 60,
+        font: BUTTON_FONT,
+        fillStyle: PANEL.text,
+      };
       return (
         <view
           style={style}
           align="center"
           text={message}
           position={messageStyle.position}
-          size={{ height: 1, width: 5 }}
-          bgColor="rgba(0,0,0,.7)"
+          size={{ height: 1, width: messageStyle.width }}
+          bgColor={PANEL.toastBg}
+          border={messageStyle.border}
         ></view>
       );
     });

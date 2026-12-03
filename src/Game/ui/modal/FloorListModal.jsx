@@ -1,5 +1,14 @@
 import Grid from "@/components/Grid/Grid";
-import { font25 } from "@/constant/font";
+import {
+  PANEL,
+  PANEL_BORDER,
+  BUTTON_BORDER,
+  ACTIVE_BORDER,
+  TITLE_FONT,
+  SECTION_FONT,
+  BUTTON_FONT,
+  LIST_FONT,
+} from "./theme";
 
 // 地图 JSON 按需加载，弹窗刚打开时可能还没拿到全部 name。
 // 这里给出与 JSON 一致的中文兜底，避免先闪一屏 MT0/MT1 这样的英文 id。
@@ -18,15 +27,14 @@ export function createFloorListModal({
   title,
   width,
   height = 11,
-  titleY = 0.8,
   gridWidth = width - 1,
   gridHeight = height,
-  gridY = 1.5,
+  gridY = 1.8,
   columns = 3,
   itemWidth = 3,
-  itemHeight = 0.8,
-  gap = 0.2,
-  itemFont = "14px 楷体",
+  itemHeight = 0.7,
+  gap = 0.15,
+  itemFont = LIST_FONT,
   toggleEvent,
 }) {
   const stepX = itemWidth + gap;
@@ -52,7 +60,7 @@ export function createFloorListModal({
         if (this.floorNames[id] || this.pendingFloors.has(id)) return;
         this.pendingFloors.add(id);
         this.$loader
-          .loadJSON(id)
+          .loadMapMeta(id)
           .then((map) => {
             this.floorNames[id] = map.name || fallbackName(id);
           })
@@ -76,11 +84,30 @@ export function createFloorListModal({
       this.$event.emit("gotoMap", { mapId });
     },
 
+    onClose(e) {
+      e.cancelBubble = true;
+      this.$event.emit(toggleEvent);
+    },
+
+    renderSection(y, text) {
+      return (
+        <view position={{ x: 0.5, y }} size={{ width: width - 1, height: 0.5 }} bgColor={PANEL.header}>
+          <view
+            text={text}
+            position={{ x: 0.25, y: 0 }}
+            size={{ width: width - 1.5, height: 0.5 }}
+            style={{ font: SECTION_FONT, textAlign: "left", fillStyle: PANEL.gold }}
+          />
+        </view>
+      );
+    },
+
     render() {
       this.ensureFloorNames();
       const maps = this.$loader.getResource("maps") || {};
       const label = (id) =>
         this.floorNames[id] || (maps[id] && maps[id].name) || fallbackName(id);
+      const current = this.$state.mapId;
 
       return (
         <view
@@ -91,14 +118,20 @@ export function createFloorListModal({
             y: this.$config.screen.height / 2,
           }}
           size={{ width, height }}
-          bgColor="black"
-          border={{ width: 2, color: "white" }}
+          bgColor={PANEL.panel}
+          border={PANEL_BORDER}
         >
-          <view
-            text={title}
-            position={{ x: width / 2, y: titleY }}
-            style={{ font: font25 }}
-          />
+          <view position={{ x: 0, y: 0 }} size={{ width, height: 0.95 }} bgColor={PANEL.header}>
+            <view
+              text={title}
+              position={{ x: 0, y: 0 }}
+              size={{ width, height: 0.95 }}
+              style={{ font: TITLE_FONT, fillStyle: PANEL.gold }}
+            />
+          </view>
+          <view position={{ x: 0, y: 0.95 }} size={{ width, height: 0.04 }} bgColor={PANEL.divider} />
+          {this.renderSection(1.12, "全部楼层")}
+
           <Grid
             align="center"
             position={{ x: width / 2, y: gridY }}
@@ -109,20 +142,34 @@ export function createFloorListModal({
             }
             columns={columns}
             data={this.$state.save.floors}
-            render={(item, { rowIndex, columnIndex }) => (
-              <view
-                text={label(item)}
-                mapId={item}
-                position={{
-                  x: startX + rowIndex * stepX,
-                  y: columnIndex * stepY,
-                }}
-                size={{ height: itemHeight, width: itemWidth }}
-                border={{ width: 1, color: "white" }}
-                style={{ font: itemFont }}
-                onClick={this.onClick}
-              />
-            )}
+            render={(item, { rowIndex, columnIndex }) => {
+              const active = item === current;
+              return (
+                <view
+                  text={label(item)}
+                  mapId={item}
+                  position={{
+                    x: startX + rowIndex * stepX,
+                    y: columnIndex * stepY,
+                  }}
+                  size={{ height: itemHeight, width: itemWidth }}
+                  bgColor={active ? PANEL.goldBg : PANEL.offBg}
+                  border={active ? ACTIVE_BORDER : BUTTON_BORDER}
+                  style={{ font: itemFont, fillStyle: active ? PANEL.gold : PANEL.text }}
+                  onClick={this.onClick}
+                />
+              );
+            }}
+          />
+
+          <view
+            text="返 回"
+            position={{ x: (width - 4) / 2, y: height - 1.35 }}
+            size={{ width: 4, height: 0.8 }}
+            bgColor={PANEL.header}
+            border={BUTTON_BORDER}
+            style={{ font: BUTTON_FONT, fillStyle: PANEL.text }}
+            onClick={this.onClose}
           />
         </view>
       );

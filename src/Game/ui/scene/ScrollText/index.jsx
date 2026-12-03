@@ -1,3 +1,4 @@
+import { PANEL, PANEL_BORDER, SECTION_FONT, SCENE_FONT } from "../../modal/theme";
 
 export default {
   onCreate() {
@@ -11,17 +12,16 @@ export default {
     this.scrollSpeed = 1;
     this.lineHeight = 1.5;
 
-    const continueMessageFontSize = 64;
-
     this.scrollText = {
       position: {
         x: 1,
         y: 13,
       },
       style: {
-        font: "24px 楷体",
+        font: SECTION_FONT,
         textAlign: "left",
         textBaseline: "top",
+        fillStyle: PANEL.text,
       },
     };
 
@@ -29,7 +29,8 @@ export default {
       align: "center",
       verticalAlign: "middle",
       style: {
-        font: `${continueMessageFontSize}px 楷体`,
+        font: SCENE_FONT,
+        fillStyle: PANEL.gold,
       },
       // 命中判定按 size 的宽高计算；原来注释掉导致宽高为 0，
       // 「点击继续」永远无法命中，通关/序章卡死。给足按钮尺寸。
@@ -41,7 +42,8 @@ export default {
         x: screenWidth / 2,
         y: screenHeight / 2,
       },
-      bgColor: "red",
+      bgColor: PANEL.panel,
+      border: PANEL_BORDER,
     };
 
     this.max = this.textArr.length * this.lineHeight;

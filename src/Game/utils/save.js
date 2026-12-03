@@ -1,5 +1,6 @@
 import { setStorage, getStorage } from './storage'
 import { convertPropertyStr } from './format'
+import { clone } from './object'
 
 export function saveGame (save) {
   return setStorage('game', save)
@@ -7,6 +8,38 @@ export function saveGame (save) {
 
 export function loadGame () {
   return getStorage('game')
+}
+
+// 六个独立存档位。保留上面的 game 键作为「继续」用的最近存档镜像，
+// 旧存档/旧流程不受影响。
+const SLOT_KEY = 'gameSlots'
+export const SLOT_COUNT = 6
+
+export function listSlots () {
+  const raw = getStorage(SLOT_KEY) || {}
+  return Array.from({ length: SLOT_COUNT }, (_, index) => raw[index] || null)
+}
+
+export function saveSlot (index, data, shot) {
+  const raw = getStorage(SLOT_KEY) || {}
+  raw[index] = {
+    save: clone(data),
+    shot: shot || null,
+    savedAt: Date.now(),
+  }
+  setStorage(SLOT_KEY, raw)
+  return raw[index]
+}
+
+export function loadSlot (index) {
+  const raw = getStorage(SLOT_KEY)
+  return (raw && raw[index]) || null
+}
+
+export function clearSlot (index) {
+  const raw = getStorage(SLOT_KEY) || {}
+  delete raw[index]
+  setStorage(SLOT_KEY, raw)
 }
 
 export const setSave = ($state, data, next) => {

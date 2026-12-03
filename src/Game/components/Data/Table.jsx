@@ -1,4 +1,8 @@
-const DEFAULT_TITLE_STYLE = { font: "16px 楷体", textAlign: "center" };
+import { PANEL, SECTION_FONT } from "../../ui/modal/theme";
+
+// 表头金色、表体浅色，所有使用 Table 的面板自动继承同一套文字风格。
+const DEFAULT_TITLE_STYLE = { font: SECTION_FONT, textAlign: "center", fillStyle: PANEL.gold };
+const DEFAULT_BODY_STYLE = { font: SECTION_FONT, textAlign: "center", fillStyle: PANEL.text };
 
 export default {
   renderHeader(columns, startY, headerStep, titleStyle) {
@@ -65,7 +69,7 @@ export default {
                     dataExtra,
                   })
                 ) : (
-                  <view text={rowData[dataIndex]}></view>
+                  <view text={rowData[dataIndex]} style={DEFAULT_BODY_STYLE}></view>
                 )}
               </view>
             );

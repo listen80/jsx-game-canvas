@@ -1,9 +1,13 @@
+import { PANEL, SMALL_FONT } from "../modal/theme";
+
 export default {
   onCreate () {
     this.attr = {
       style: {
         textAlign: 'right',
         textBaseline: 'top',
+        font: SMALL_FONT,
+        fillStyle: PANEL.muted,
       },
       position: {
         x: this.$config.screen.width,

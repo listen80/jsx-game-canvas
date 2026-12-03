@@ -1,8 +1,24 @@
 import Table from "@/components/Data/Table";
 import { toggleShowEnemyInfo } from '@/events/mota'
+import {
+  PANEL,
+  PANEL_BORDER,
+  BUTTON_BORDER,
+  TITLE_FONT,
+  SECTION_FONT,
+  BUTTON_FONT,
+  LIST_FONT,
+  DIALOG_FONT,
+} from "./theme";
+
+// 表格所有数据列共用同一套文字风格，只有「损失」列按危险程度覆盖颜色。
+const CELL_STYLE = { font: SECTION_FONT, textAlign: "center", fillStyle: PANEL.text };
 
 const PAGE_SIZE = 10;
+const WIDTH = 11;
+const HEIGHT = 11;
 
+// 列宽合计 10.5，配合 x=0.25 让表格左右各留 0.25 格。
 const columns = [
   {
     title: null,
@@ -20,7 +36,7 @@ const columns = [
   },
   {
     title: "名字",
-    width: 2.5,
+    width: 2.2,
     height: 1,
     dataIndex: "name",
     render({ rowData, column }) {
@@ -28,13 +44,14 @@ const columns = [
         <view
           text={rowData[column.dataIndex]}
           size={{ width: column.width, height: column.height }}
+          style={CELL_STYLE}
         ></view>
       );
     },
   },
   {
     title: "生命",
-    width: 1.5,
+    width: 1.4,
     height: 1,
     dataIndex: "hp",
     render({ rowData, column }) {
@@ -42,13 +59,14 @@ const columns = [
         <view
           text={rowData[column.dataIndex]}
           size={{ width: column.width, height: column.height }}
+          style={CELL_STYLE}
         ></view>
       );
     },
   },
   {
     title: "攻击",
-    width: 2,
+    width: 1.8,
     height: 1,
     dataIndex: "atk",
     render({ rowData, column }) {
@@ -56,13 +74,14 @@ const columns = [
         <view
           text={rowData[column.dataIndex]}
           size={{ width: column.width, height: column.height }}
+          style={CELL_STYLE}
         ></view>
       );
     },
   },
   {
     title: "防御",
-    width: 2,
+    width: 1.8,
     height: 1,
     dataIndex: "def",
     render({ rowData, column }) {
@@ -70,23 +89,20 @@ const columns = [
         <view
           text={rowData[column.dataIndex]}
           size={{ width: column.width, height: column.height }}
+          style={CELL_STYLE}
         ></view>
       );
     },
   },
   {
     title: "损失",
-    width: 2,
+    width: 2.3,
     height: 1,
     dataIndex: "battleResult",
     render({ rowData, column }) {
-      // checkBattle 返回 { value, danger }；danger 表示这一战会耗光当前血量，
-      // 用红色标出。render 由 Table 以 call(this) 调用，这里用 this.$createElement 是安全的。
+      // checkBattle 返回 { value, danger }；danger 表示这一战会耗光当前血量。
       const result = rowData[column.dataIndex] || { value: "-", danger: false };
-      const style = { textAlign: "center" };
-      if (result.danger) {
-        style.fillStyle = "red";
-      }
+      const style = { ...CELL_STYLE, fillStyle: result.danger ? PANEL.danger : PANEL.text };
       return (
         <view
           text={String(result.value)}
@@ -100,7 +116,6 @@ const columns = [
 
 // 只算纯数据，不在这里返回 JSX：本函数在 onCreate 里被普通调用，
 // this 不是组件实例，JSX 编译出的 this.$createElement 会抛错。
-// 红色高亮交给「损失」列的 render（Table 会用 call 绑定实例）处理。
 function checkBattle(enemy, hero) {
   if (hero.atk > enemy.def) {
     if (hero.def >= enemy.atk) {
@@ -115,8 +130,7 @@ function checkBattle(enemy, hero) {
 
 export default {
   // 图鉴只展示当前地图出现的怪物：地图图块值经 mapping.dat 映射到
-  // { type, name }，type==='enemys' 的才是怪物。地形上的图块和 mapEvents
-  // 里的 value 都要收集，按名字去重、按精灵图行号排序。
+  // { type, name }，type==='enemys' 的才是怪物。
   rebuild() {
     const { mapId, save } = this.$state;
     const map = this.$loader.getResource("maps")[mapId];
@@ -149,22 +163,55 @@ export default {
   onCreate() {
     this.rebuild();
   },
+
   turnPage(delta) {
     const max = Math.max(0, Math.ceil(this.dataSource.length / PAGE_SIZE) - 1);
     const p = this.page + delta;
     this.page = p < 0 ? 0 : p > max ? max : p;
   },
+
   onPrev(e) {
     e.cancelBubble = true;
     this.turnPage(-1);
   },
+
   onNext(e) {
     e.cancelBubble = true;
     this.turnPage(1);
   },
-  onClick() {
-    this.$event.emit(toggleShowEnemyInfo)
+
+  onClose(e) {
+    e.cancelBubble = true;
+    this.$event.emit(toggleShowEnemyInfo);
   },
+
+  renderSection(y, title) {
+    return (
+      <view position={{ x: 0.25, y }} size={{ width: WIDTH - 0.5, height: 0.5 }} bgColor={PANEL.header}>
+        <view
+          text={title}
+          position={{ x: 0.2, y: 0 }}
+          size={{ width: WIDTH - 0.9, height: 0.5 }}
+          style={{ font: SECTION_FONT, textAlign: "left", fillStyle: PANEL.gold }}
+        />
+      </view>
+    );
+  },
+
+  renderButton(x, text, onClick, highlight) {
+    return (
+      <view
+        text={text}
+        position={{ x, y: 9.72 }}
+        size={{ width: 2.8, height: 0.78 }}
+        bgColor={PANEL.header}
+        border={BUTTON_BORDER}
+        style={{ font: BUTTON_FONT, fillStyle: highlight ? PANEL.gold : PANEL.text }}
+        onClick={onClick}
+      />
+    );
+  },
+
   render() {
     // 组件实例可能被 diff 复用，换层后必须重建数据源，否则还显示上一层的怪
     if (this.sourceMapId !== this.$state.mapId) {
@@ -187,61 +234,60 @@ export default {
       }
       return col;
     });
+
     return (
       <view
         position={{
           x: this.$config.screen.width / 2,
           y: this.$config.screen.height / 2,
         }}
-        size={{ width: 11, height: 11 }}
+        size={{ width: WIDTH, height: HEIGHT }}
         align="center"
         verticalAlign="middle"
-        bgColor="black"
-        border={{ width: 2, color: "white" }}
-        onClick={this.onClick}
+        bgColor={PANEL.panel}
+        border={PANEL_BORDER}
       >
-        <view text="本层怪物" position={{ x: 3.5, y: 0.45 }} style={{ font: "20px 楷体" }}></view>
-        <view
-          text={`第${this.page + 1}/${max + 1}页`}
-          position={{ x: 8, y: 0.45 }}
-          style={{ font: "16px 楷体" }}
-        ></view>
+        <view position={{ x: 0, y: 0 }} size={{ width: WIDTH, height: 0.95 }} bgColor={PANEL.header}>
+          <view
+            text="本层怪物"
+            position={{ x: 0, y: 0 }}
+            size={{ width: WIDTH, height: 0.95 }}
+            style={{ font: TITLE_FONT, fillStyle: PANEL.gold }}
+          />
+          <view
+            text={`第${this.page + 1}/${max + 1}页`}
+            // 引擎的 textAlign:right 以 position.x 为文字右边缘（向左延伸）
+            position={{ x: 10.4, y: 0 }}
+            size={{ width: 3, height: 0.95 }}
+            style={{ font: LIST_FONT, textAlign: "right", fillStyle: PANEL.muted }}
+          />
+        </view>
+        <view position={{ x: 0, y: 0.95 }} size={{ width: WIDTH, height: 0.04 }} bgColor={PANEL.divider} />
+
+        {this.renderSection(1.12, "本层出没")}
         {this.dataSource.length ? (
-          <view position={{ x: 0.3, y: 1 }}>
+          <view position={{ x: 0.25, y: 1.72 }}>
             <Table
               dataSource={pageData}
               columns={pagedColumns}
               showHeader
               headerStep={0.65}
-              rowStep={0.78}
+              rowStep={0.72}
+              titleStyle={{ font: LIST_FONT, textAlign: "center", fillStyle: PANEL.gold }}
             />
           </view>
         ) : (
           <view
             text="本层没有怪物"
-            position={{ x: 3, y: 4 }}
-            size={{ width: 5, height: 1 }}
-            style={{ font: "20px 楷体", textAlign: "center" }}
+            position={{ x: 2.5, y: 4.5 }}
+            size={{ width: 6, height: 1 }}
+            style={{ font: DIALOG_FONT, textAlign: "center", fillStyle: PANEL.muted }}
           ></view>
         )}
-        <view
-          text="上一页"
-          position={{ x: 2.6, y: 10 }}
-          size={{ width: 3, height: 1 }}
-          align="center"
-          border={{ width: 1, color: "white" }}
-          style={{ font: "18px 楷体" }}
-          onClick={this.onPrev}
-        ></view>
-        <view
-          text="下一页"
-          position={{ x: 8.4, y: 10 }}
-          size={{ width: 3, height: 1 }}
-          align="center"
-          border={{ width: 1, color: "white" }}
-          style={{ font: "18px 楷体" }}
-          onClick={this.onNext}
-        ></view>
+
+        {this.renderButton(0.5, "上一页", this.onPrev, false)}
+        {this.renderButton(4.1, "返 回", this.onClose, true)}
+        {this.renderButton(7.7, "下一页", this.onNext, false)}
       </view>
     );
   },

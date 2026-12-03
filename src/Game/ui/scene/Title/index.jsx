@@ -1,4 +1,5 @@
 import Select from "@/components/Base/Select";
+import { PANEL, BUTTON_FONT, HERO_FONT } from "../../modal/theme";
 
 export default {
   onCreate() {
@@ -6,13 +7,11 @@ export default {
       position: { x: this.$config.screen.width / 2, y: 4 },
 
       text: this.$config.title,
-      style: {
-        font: "128px 楷体",
-      },
-      bgColor: "red",
+      // 金色标题直接落在地图背景上，不再用刺眼的纯红底
+      style: { font: HERO_FONT, fillStyle: PANEL.gold },
     };
 
-    this.style = { font: "24px 楷体" };
+    this.style = { font: BUTTON_FONT };
 
     this.position = {
       x: this.$config.screen.width / 2,

@@ -1,3 +1,5 @@
+import { PANEL, BUTTON_FONT, MOVIE_FONT } from "../../modal/theme";
+
 const DEFAULT_DURATION = 2600;
 
 // 数据驱动的过场场景：地图 JSON 里写 movie 数组即可，每帧可配 image / text / duration。
@@ -55,7 +57,7 @@ export default {
         <view
           text={line}
           position={{ x: 0, y: index * 1.3 }}
-          style={{ font: "25px 楷体", textAlign: "center" }}
+          style={{ font: MOVIE_FONT, textAlign: "center", fillStyle: PANEL.text }}
         />
       ));
   },
@@ -75,7 +77,7 @@ export default {
       <view
         position={{ x: 0, y: 0 }}
         size={{ width: screen.width, height: screen.height }}
-        bgColor="black"
+        bgColor={PANEL.panel}
         onClick={this.onClick}
       >
         {frame.image && (
@@ -99,7 +101,7 @@ export default {
           align="center"
           text="点击继续"
           position={{ x: screen.width / 2, y: screen.height - 2 }}
-          style={{ font: "18px 楷体" }}
+          style={{ font: BUTTON_FONT, fillStyle: PANEL.gold }}
         />
       </view>
     );
