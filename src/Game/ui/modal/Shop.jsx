@@ -62,6 +62,15 @@ export default {
     this.textArr = this.shopJSON.text.split(/\n/);
   },
 
+  // 兑换音效：资源缺失或自动播放被拦截都不影响交易本身
+  playSe(name) {
+    try {
+      this.$sound && this.$sound.play("se", name);
+    } catch (e) {
+      // 音效缺失不影响购买
+    }
+  },
+
   onConfirm(option, index) {
     const { need, effect } = option;
     if (need) {
@@ -70,8 +79,10 @@ export default {
         this.$event.emit("setSaveByStr", effect);
         // 购买后保持弹窗打开，方便用户连续兑换；数值变化同步显示在左侧状态栏。
         this.$event.emit("message", "兑换成功！");
+        this.playSe("buy.mp3");
       } else {
         this.$event.emit("message", "条件不足，无法兑换");
+        this.playSe("sell.mp3");
       }
       return;
     }

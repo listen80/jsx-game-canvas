@@ -56,9 +56,12 @@ export default {
       const enemyName = this.enemy && (this.enemy.cnName || this.enemy.name)
       this.$event.emit('closeBattle')
       if (this.lose) {
-        // 战败：记录这只怪，之后禁止再次攻击；血量兜底回到 1 避免负数卡死
+        // 战败：记录这只怪，之后禁止再次攻击（避免反复送死）。
+        // 血量不能只留 1：序章没有怪可刷，1 血回序章后连低层都爬不回去，
+        // 会形成软锁。给一个保底血量，让玩家能重新爬楼、刷低级怪升级。
         markBattleFailed(this.$state, blockKey, enemyName)
-        this.$state.save.hero.hp = Math.max(1, this.$state.save.hero.hp)
+        const hero = this.$state.save.hero
+        hero.hp = Math.max(100, Math.floor((Number(hero.hp) || 0) / 2))
         this.$event.emit('message', '战斗失败，你被送回了序章')
         this.$event.emit('gotoMap', { mapId: 'MT0', position: { x: 6, y: 10 } })
       } else if (this.stalemate) {

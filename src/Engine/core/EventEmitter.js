@@ -22,10 +22,14 @@ export default class EventEmitter {
 
   // 发送监听
   // 第三个参数 next 供需要延续事件链的场景使用（例如战斗结束后移除地图块）。
-  // 单个监听器抛错不应中断整条链，但错误要显式报出来便于定位。
+  // 单个监听器抛错不应中断「其他监听器」的执行，但整条事件链必须视为失败：
+  // EventBlock 依赖 emit(...)===false 决定是否停下主角。原实现取「最后一个非
+  // undefined 返回值」，前一个监听器的 false 会被后一个的 true 覆盖，异常也被
+  // 吞成 undefined，结果就是踩上怪格却没进战斗、后续 removeBlock 照常执行。
   emit(type, data, next) {
     const listeners = this.event[type] || (this.event[type] = []);
     let result;
+    let aborted = false;
     // 复制一份：监听器可能在回调里 off/once，避免遍历中下标漂移
     listeners.slice().forEach((fn) => {
       let value;
@@ -33,13 +37,17 @@ export default class EventEmitter {
         value = fn.call(this, data, this.mixin, next);
       } catch (error) {
         console.error(`[EventEmitter] ${type} 监听异常`, error);
+        aborted = true;
         return;
+      }
+      if (value === false) {
+        aborted = true;
       }
       if (value !== undefined) {
         result = value;
       }
     });
-    return result;
+    return aborted ? false : result;
   }
 
   // 移除监听器

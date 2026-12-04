@@ -18,7 +18,16 @@ export default {
   getFps () {
     const timeStamp = performance.now()
     if (this.timeStamp) {
-      this.attr.text = (1000 / (timeStamp - this.timeStamp)).toFixed() + 'fps'
+      const delta = timeStamp - this.timeStamp
+      // 单帧间隔抖动大（16ms→62fps、17ms→58fps 逐帧跳），且极小分母会
+      // 算出 Infinity。用滑动平均平滑，约半秒才更新一次读数，稳定易读。
+      if (delta > 0) {
+        this.avgDelta = this.avgDelta ? this.avgDelta * 0.9 + delta * 0.1 : delta
+        this.sampleCount = (this.sampleCount || 0) + 1
+        if (this.sampleCount % 30 === 0 && this.avgDelta > 0) {
+          this.attr.text = (1000 / this.avgDelta).toFixed() + 'fps'
+        }
+      }
     }
     this.timeStamp = timeStamp
   },

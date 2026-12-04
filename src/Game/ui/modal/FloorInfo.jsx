@@ -1,5 +1,6 @@
 import { toggleShowFloorInfo, toggleShowEnemyInfo } from "@/events/mota";
 import { getFloorName } from "@/utils/floorName";
+import { forEachMapBlock } from "@/utils/mapBlocks";
 import {
   PANEL,
   PANEL_BORDER,
@@ -22,10 +23,7 @@ function countTypes(map, mapping, type) {
       names[info.name] = true;
     }
   };
-  if (map) {
-    (map.mapTerrains || []).forEach((row) => row.forEach(collect));
-    (map.mapEvents || []).forEach((item) => collect(item.value));
-  }
+  forEachMapBlock(map, collect);
   return Object.keys(names).length;
 }
 

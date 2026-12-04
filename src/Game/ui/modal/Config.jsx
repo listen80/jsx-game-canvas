@@ -1,3 +1,5 @@
+import * as save from "../../utils/save";
+
 import {
   PANEL,
   PANEL_BORDER,
@@ -18,7 +20,8 @@ const SPEEDS = [
 ];
 
 // 设置面板：声音 / 画面 / 操作三个分区，开关与速度都可直接点选。
-// 设置写在 save.settings 里，随存档保存；点按钮或「返回」关闭。
+// 运行时读 save.settings，改动另存到独立 localStorage 键（不随存档走）；
+// 点按钮或「返回」关闭。
 export default {
   getSettings() {
     const save = this.$state.save;
@@ -51,6 +54,7 @@ export default {
     }
     const settings = this.getSettings();
     settings[key] = !settings[key];
+    save.saveSettings(settings);
     if (key === "bgm" || key === "se") {
       this.$sound.setEnabled(key, settings[key]);
       // 重新打开背景音乐时立刻恢复当前层 BGM，不必等到下次换层
@@ -74,7 +78,9 @@ export default {
     if (!stepMs) {
       return;
     }
-    this.getSettings().stepMs = stepMs;
+    const settings = this.getSettings();
+    settings.stepMs = stepMs;
+    save.saveSettings(settings);
     const speed = SPEEDS.find((item) => item.stepMs === stepMs) || SPEEDS[1];
     this.$event.emit("message", "行走速度：" + speed.label);
   },
@@ -88,6 +94,7 @@ export default {
     const index = SPEEDS.findIndex((item) => item.stepMs === settings.stepMs);
     const next = SPEEDS[(index + 1) % SPEEDS.length];
     settings.stepMs = next.stepMs;
+    save.saveSettings(settings);
     this.$event.emit("message", "行走速度：" + next.label);
   },
 
