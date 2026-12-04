@@ -9,6 +9,7 @@ export default {
     this.next = null;
     this.onTalk = this.onTalk.bind(this);
     this.onClick = this.onClick.bind(this);
+    this.onSkip = this.onSkip.bind(this);
     this.clearTalk = this.clearTalk.bind(this);
     this.$event.on("talk", this.onTalk);
     // 对话中途换层 / 回标题：丢弃未读完的对话与续接回调，释放 talking 冻结，
@@ -17,12 +18,18 @@ export default {
     this.$event.on("gotoTitle", this.clearTalk);
   },
 
-  // 场景切换时的静默清理：不调用 next（换层后旧事件链已无意义）
+  // 场景切换时清理对话，但必须续接完事件链：
+  // MT0 仙子的顺序是 flags.fairy:-1 → talk → getItems(三把钥匙)，标志位在
+  // 对话前就已落盘。若玩家对话中途点罗盘跳层，旧实现丢弃 next，getItems
+  // 永不执行，而 flags.fairy 已置位无法重触发 —— 三把钥匙永久丢失，游戏软锁。
+  // 先取出 next 再清空状态，避免续接里再次 gotoMap 时重入。
   clearTalk() {
+    const next = this.next;
     this.talks = null;
     this.index = 0;
     this.next = null;
     this.$state.talking = false;
+    next && next();
   },
 
   onTalk(data, mixin, next) {
@@ -35,6 +42,16 @@ export default {
     this.$state.talking = true;
   },
 
+  // 读完剩余对话并续接事件链。onClick 翻到最后一句与「跳过」按钮共用此收尾逻辑。
+  finishTalk() {
+    const next = this.next;
+    this.talks = null;
+    this.index = 0;
+    this.next = null;
+    this.$state.talking = false;
+    next && next();
+  },
+
   onClick(e) {
     // 对话盒盖住了地图底部，点击不要冒泡到下层节点
     e && (e.cancelBubble = true);
@@ -43,12 +60,16 @@ export default {
     }
     this.index++;
     if (this.index >= this.talks.length) {
-      const next = this.next;
-      this.talks = null;
-      this.index = 0;
-      this.next = null;
-      this.$state.talking = false;
-      next && next();
+      this.finishTalk();
+    }
+    return true;
+  },
+
+  // 跳过按钮：长剧情不必逐句点击，一次读完剩余对话
+  onSkip(e) {
+    e && (e.cancelBubble = true);
+    if (this.talks) {
+      this.finishTalk();
     }
     return true;
   },
@@ -95,6 +116,15 @@ export default {
           size={{ width: 1.6, height: 1 }}
           style={{ font: DIALOG_FONT, textAlign: "right", fillStyle: PANEL.gold }}
         />
+        {this.index < this.talks.length - 1 && (
+          <view
+            text="跳过"
+            position={{ x: boxWidth - 2.2, y: 0.15 }}
+            size={{ width: 1.8, height: 0.8 }}
+            style={{ font: DIALOG_FONT, textAlign: "right", fillStyle: PANEL.gold }}
+            onClick={this.onSkip}
+          />
+        )}
       </view>
     );
   },

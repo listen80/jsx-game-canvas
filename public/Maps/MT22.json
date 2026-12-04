@@ -132,7 +132,7 @@
         },
         {
           "type": "playSound",
-          "name": "unlockCtrl.mp3"
+          "name": "relieve.mp3"
         }
       ]
     },

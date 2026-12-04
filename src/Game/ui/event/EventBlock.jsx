@@ -1,5 +1,44 @@
 import { getBlockKey, KEY_DOORS } from "@/utils/block";
 import { isBattleFailed } from "@/utils/battle";
+import { convertPropertyStr } from "@/utils/format";
+
+// 属性中文名：拾取红宝石/血瓶等 update 类道具时拼「攻击+3」这类反馈。
+// 与 Data/propertyNames.json 保持一致，但内联常量避免运行时加载依赖。
+const PROPERTY_NAMES = {
+  hero: "勇士",
+  lv: "等级",
+  money: "金币",
+  hp: "生命",
+  atk: "攻击",
+  def: "防御",
+  exp: "经验",
+  yellowKey: "黄钥匙",
+  blueKey: "蓝钥匙",
+  redKey: "红钥匙",
+  greenKey: "绿钥匙",
+  steelKey: "钢钥匙",
+  boxKey: "钥匙盒",
+};
+
+// 把 property 字符串（如 "hero.atk:3" 或 "items.yellowKey:1;blueKey:1"）
+// 拼成可读的「攻击+3、黄钥匙+1」文案。
+function describeProperty(property) {
+  if (!property || typeof property !== "string") {
+    return "";
+  }
+  const parsed = convertPropertyStr(property);
+  const parts = [];
+  Object.keys(parsed).forEach((context) => {
+    Object.entries(parsed[context] || {}).forEach(([key, value]) => {
+      if (!value) {
+        return;
+      }
+      const name = PROPERTY_NAMES[key] || key;
+      parts.push(`${name}${value > 0 ? "+" : ""}${value}`);
+    });
+  });
+  return parts.join("、");
+}
 
 // 开门动画：animates 图集里每种门都有 4 帧（门逐渐收窄变透明）。
 // 第一帧与 terrains 里的静态门像素一致，切换时没有跳变。
@@ -219,7 +258,13 @@ export default {
         ];
         this.runEvent();
       } else if (type === "update") {
+        // 显示获得反馈：原实现只静默改数值，玩家不知道捡到了什么。
+        const detail = describeProperty(property);
         this.event = [
+          {
+            type: "message",
+            data: `获得${item.name}${detail ? `（${detail}）` : ""}`,
+          },
           {
             type: "setSaveByStr",
             data: property,
@@ -229,33 +274,7 @@ export default {
             data: this.key,
           },
         ];
-        // "propertyNames": {
-        //   "hero": "勇士",
-        //   "lv": "等级",
-        //   "money": "金币",
-        //   "hp": "生命",
-        //   "atk": "攻击",
-        //   "def": "防御",
-        //   "exp": "经验"
-        // }
-        // const propertyNames = this.$state.config.propertyNames
-        // const [name, property] = item.property;
-        // let msg = `获得${item.name}`;
-        // property.forEach((property) => {
-        //   const [key, value] = property;
-        //   let propertyName = key;
-        //   if (name === "hero") {
-        //     propertyName = propertyNames[key];
-        //   } else if (name === "items") {
-        //     propertyName = this.$state.items[key].name;
-        //   } else if (key === "money") {
-        //     propertyName = "金币";
-        //   }
-        //   msg += ` ${propertyName}${value > 0 ? "+" : "-"}${value}`;
-        //   this.$event.emit('message', msg);
-        // });
         this.runEvent();
-
         this.$sound.play("se", "item.mp3");
       }
       return true;

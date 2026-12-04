@@ -1,4 +1,5 @@
 import { PANEL, HUD_FONT } from "../../../modal/theme";
+import { centeredColumnLayout } from "../../../../utils/layout";
 
 // 状态栏各条目仅取值与图标帧不同，其余布局/事件完全一致。
 // 直接 gotoMap 到某层（调试/剧情跳转）时存档可能还没初始化，
@@ -41,10 +42,10 @@ export default {
     // 条目之间留 0.2 格间隙；整列在可用高度内垂直居中，
     // 让顶部与底部各留同样宽的缝隙，不再把最后一项贴死在底墙上。
     // 引擎命中已改为像素级判定，小数行距不会造成点击错位。
-    const gap = 0.2;
-    const usableHeight = this.$config.screen.height - 2; // 从 y=1 到底部墙 y=height-1
-    const rowsHeight = STATUS_ROWS.length + (STATUS_ROWS.length - 1) * gap;
-    const firstY = (usableHeight - rowsHeight) / 2;
+    const { gap, firstY } = centeredColumnLayout(
+      STATUS_ROWS.length,
+      this.$config.screen.height
+    );
 
     return (
       <view {...wrapProps}>

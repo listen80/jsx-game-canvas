@@ -53,52 +53,56 @@ export default class Render extends Draw {
   drawNode(node, offsetX, offsetY, offsetParent) {
     const { context } = this;
     context.save();
-    const { children, props } = node;
-    if (props) {
-      const {
-        style,
-        image,
-        text,
-        border,
-        bgImage,
-        bgColor,
-        lineGradient,
-      } = props;
+    // 任一子节点绘制抛错都必须 restore：Engine 帧循环会吞掉异常继续下一帧，
+    // 若 state 栈只压不弹，之后的 globalAlpha/font/fillStyle 会逐帧串色并无限增长。
+    try {
+      const { children, props } = node;
+      if (props) {
+        const {
+          style,
+          image,
+          text,
+          border,
+          bgImage,
+          bgColor,
+          lineGradient,
+        } = props;
 
-      if (style) {
-        this.mergeStyle(style);
+        if (style) {
+          this.mergeStyle(style);
+        }
+
+        if (bgColor) {
+          this.drawBackgroundColor(node, offsetX, offsetY);
+        }
+
+        if (bgImage) {
+          this.drawBackgroundImage(node, offsetX, offsetY);
+        }
+
+        if (image) {
+          this.drawImage(node, offsetX, offsetY);
+        }
+
+        if (text != null) {
+          this.drawText(node, offsetX, offsetY, offsetParent);
+        }
+
+        if (border) {
+          this.drawBorder(node, offsetX, offsetY);
+        }
+
+        if (lineGradient) {
+          this.drawLineGradient(node, offsetX, offsetY);
+        }
       }
 
-      if (bgColor) {
-        this.drawBackgroundColor(node, offsetX, offsetY);
-      }
-
-      if (bgImage) {
-        this.drawBackgroundImage(node, offsetX, offsetY);
-      }
-
-      if (image) {
-        this.drawImage(node, offsetX, offsetY);
-      }
-
-      if (text != null) {
-        this.drawText(node, offsetX, offsetY, offsetParent);
-      }
-
-      if (border) {
-        this.drawBorder(node, offsetX, offsetY);
-      }
-
-      if (lineGradient) {
-        this.drawLineGradient(node, offsetX, offsetY);
-      }
+      children.forEach((child) =>
+        this.renderAnything(child, offsetX, offsetY, node)
+      );
+    } finally {
+      context.restore();
     }
-
-    children.forEach((child) =>
-      this.renderAnything(child, offsetX, offsetY, node)
-    );
-
-    context.restore();
   }
 
   renderAnything(createdNode, offsetX, offsetY, offsetParent) {

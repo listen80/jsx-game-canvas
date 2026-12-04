@@ -1,6 +1,8 @@
 import Table from "@/components/Data/Table";
 import { toggleShowEnemyInfo } from '@/events/mota'
 import { getBlockKey } from "@/utils/block";
+import { predictBattle } from "@/utils/battle";
+import { forEachMapBlock } from "@/utils/mapBlocks";
 import {
   PANEL,
   PANEL_BORDER,
@@ -133,20 +135,15 @@ const columns = [
 
 // 只算纯数据，不在这里返回 JSX：本函数在 onCreate 里被普通调用，
 // this 不是组件实例，JSX 编译出的 this.$createElement 会抛错。
+// 战斗公式统一复用 predictBattle，避免图鉴与实际战斗各算一遍而漂移。
 function checkBattle(enemy, hero) {
-  if (hero.atk > enemy.def) {
-    if (hero.def >= enemy.atk) {
-      return { value: 0, danger: false };
-    }
-    // 战斗是勇士先手、交替出手：杀死怪物需要 N=ceil(hp/dmg) 刀，
-    // 但最后一刀落下时战斗已结束，怪物只反击 N-1 次。
-    // 原用 floor 在 hp 被 dmg 整除时会多算一次反击，把能打的怪误标成致命。
-    const hits = Math.ceil(enemy.hp / (hero.atk - enemy.def));
-    const counterCount = Math.max(0, hits - 1);
-    const needHp = (enemy.atk - hero.def) * counterCount;
-    return { value: needHp, danger: hero.hp <= needHp };
+  const predict = predictBattle(hero, enemy);
+  // 破不了防：展示「-」而非数值（能破防但耗血则照常显示）。
+  if (predict.heroHit <= 0) {
+    return { value: "-", danger: false };
   }
-  return { value: "-", danger: false };
+  // predict.canWin = heroHp > damage；danger 表示这一战会耗光当前血量
+  return { value: predict.damage, danger: !predict.canWin };
 }
 
 export default {
@@ -174,12 +171,7 @@ export default {
       if (!alive(x, y)) return;
       names[info.name] = (names[info.name] || 0) + 1;
     };
-    if (map) {
-      (map.mapTerrains || []).forEach((row, y) =>
-        row.forEach((value, x) => collect(value, x, y))
-      );
-      (map.mapEvents || []).forEach((item) => collect(item.value, item.x, item.y));
-    }
+    forEachMapBlock(map, collect);
     this.dataSource = Object.keys(names)
       .map((name) => {
         const enemy = spriteEnemys[name];

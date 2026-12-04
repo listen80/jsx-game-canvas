@@ -53,6 +53,12 @@ export default {
   // loadMap→MT1。旧实现无条件 startGame，会重置整局存档（通关后点继续
   // 直接从头再来），也让剧情出口完全失效。这里按事件链顺序分发。
   onClick() {
+    // 出口事件链只触发一次：连点「点击继续」会重复走 loadMap/gotoTitle，
+    // 造成重复换层或通关后又被拉回标题。场景只展示一次，触发后即上锁。
+    if (this.fired) {
+      return;
+    }
+    this.fired = true;
     const events = this.$state.map && this.$state.map.events;
     if (!Array.isArray(events) || !events.length) {
       // 没有声明出口时回标题是安全兜底，绝不擅自清空存档

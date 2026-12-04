@@ -10,6 +10,19 @@ export function loadGame () {
   return getStorage('game')
 }
 
+// 设置是全局偏好，不随任何存档走：在 A 档调好的速度/音效，读 B 档或开新游戏
+// 都应保留。config.save.settings 只作默认值模板，用户的改动存独立键。
+const SETTINGS_KEY = 'gameSettings'
+
+export function loadSettings (defaults) {
+  const stored = getStorage(SETTINGS_KEY)
+  return Object.assign({}, defaults, stored && typeof stored === 'object' ? stored : {})
+}
+
+export function saveSettings (settings) {
+  return setStorage(SETTINGS_KEY, settings)
+}
+
 // 六个独立存档位。保留上面的 game 键作为「继续」用的最近存档镜像，
 // 旧存档/旧流程不受影响。
 const SLOT_KEY = 'gameSlots'

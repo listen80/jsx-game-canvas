@@ -5,7 +5,28 @@ export function isBattleFailed($state, key) {
   if (!key || !$state || !$state.save) {
     return false;
   }
-  return !!$state.save.failedMonsters?.[key];
+  const record = $state.save.failedMonsters?.[key];
+  if (!record) {
+    return false;
+  }
+  // 战败标记不是永久的：勇士成长后应当能回去挑战。
+  // 原实现永久禁打，若在 MT21 打主线 Boss 吸血鬼战败，升满级也回不去，
+  // 主线 MT21→MT_END 会被彻底卡死，与「送回序章刷怪升级」的设计矛盾。
+  const hero = $state.save.hero || {};
+  const snap = record.hero;
+  if (!snap) {
+    // 旧存档没有战败时的属性快照：宽松处理，允许重试，避免历史脏数据软锁。
+    delete $state.save.failedMonsters[key];
+    return false;
+  }
+  const grew = ["atk", "def", "lv"].some(
+    (k) => (Number(hero[k]) || 0) > (Number(snap[k]) || 0)
+  );
+  if (grew) {
+    delete $state.save.failedMonsters[key];
+    return false;
+  }
+  return true;
 }
 
 export function markBattleFailed($state, key, name) {
@@ -15,9 +36,17 @@ export function markBattleFailed($state, key, name) {
   if (!$state.save.failedMonsters) {
     $state.save.failedMonsters = {};
   }
+  const hero = $state.save.hero || {};
   $state.save.failedMonsters[key] = {
     name: name || "",
     at: Date.now(),
+    // 记录战败时的战力快照；isBattleFailed 检测成长后自动解除禁打。
+    // 只用 atk/def/lv：战败时 hp 已被扣到 0，不能作为成长基准。
+    hero: {
+      atk: Number(hero.atk) || 0,
+      def: Number(hero.def) || 0,
+      lv: Number(hero.lv) || 0,
+    },
   };
 }
 

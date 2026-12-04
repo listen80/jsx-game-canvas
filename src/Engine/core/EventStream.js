@@ -34,8 +34,12 @@ const TAP_MAX_DURATION = 600;
 // 浏览器在 touchend 之后还会补发一次合成 click，这里把它挡掉，
 // 否则同一次点按会触发两遍（例如既寻路又触发图块事件）。
 const SYNTHETIC_CLICK_GUARD = 800;
-// 判定「合成 click 与触摸点重合」的像素半径
+// 判定「合成 click 与触摸点重合」的像素半径。
+// 比较的是 clientX/clientY（CSS 像素），与 TAP_MOVE_TOLERANCE 同一坐标空间，
+// 不再用 canvas 后备缓冲像素（那会随设备缩放导致手感差一倍）。
 const SYNTHETIC_CLICK_GUARD_PX = 16;
+// 合成 click 抑制槽：保留最近若干次点按，防止快速连点时单槽被覆盖导致漏抑制。
+const SYNTHETIC_CLICK_QUEUE_MAX = 8;
 
 const map = Object.create(null);
 
@@ -49,124 +53,159 @@ export default class EventStream {
     this.$engine = engine;
     this.pixelRatio = (engine.$config.screen && engine.$config.screen.pixelRatio) || 32;
     this.currentFramesList = [];
-    this.touchStart = null;
-    this.lastSyntheticClickAt = 0;
-    this.lastSyntheticClickPoint = null;
+    // 多点触控：按 identifier 分别记录起点，避免后按下的手指覆盖先按下的起点
+    this.touchStarts = new Map();
+    // 合成 click 抑制用队列：浏览器补发的 click 可能晚到或多指同时到达，
+    // 单槽会被下一次 touchend 覆盖，导致漏抑制、同一操作执行两遍。
+    this.syntheticClicks = [];
     this.bindEvents();
-
-    const canvas = this.canvas;
-    this.canvas.$offsetWidth = canvas.offsetWidth;
-    this.canvas.$offsetHeight = canvas.offsetHeight;
   }
-  callback = (e) => {
+
+  // 把 clientX/clientY 换算成 canvas 后备缓冲坐标与整格逻辑坐标。
+  // getBoundingClientRect 是强制同步布局，只在真正需要坐标的事件里调用
+  // （touchstart/touchmove 只用 client 像素判位移，不需要它）。
+  toCanvasPoint(clientX, clientY) {
     const canvas = this.canvas;
-    const { pixelRatio = 32 } = this.$engine.$config.screen || {};
+    const rect = canvas.getBoundingClientRect();
     const width = canvas.width;
     const height = canvas.height;
-
-    // 触摸事件没有 offsetX/offsetY，统一从 touches / clientX 取指针坐标
-    const touch =
-      (e.changedTouches && e.changedTouches[0]) ||
-      (e.touches && e.touches[0]);
-    const clientX = touch ? touch.clientX : e.clientX;
-    const clientY = touch ? touch.clientY : e.clientY;
-
-    const rect = canvas.getBoundingClientRect();
     let nx, ny;
     if (rect.width && rect.height) {
       nx = (clientX - rect.left) / rect.width;
       ny = (clientY - rect.top) / rect.height;
     } else {
-      nx = (clientX - (canvas.$offsetLeft || 0)) / (canvas.$offsetWidth || width);
-      ny = (clientY - (canvas.$offsetTop || 0)) / (canvas.$offsetHeight || height);
+      // rect 不可用时退回 DOM 实时尺寸。$offsetLeft/$offsetTop 从未被赋值，
+      // 这里改用 offsetLeft/offsetTop 并每次现取，避免窗口 resize 后缓存过期。
+      nx = (clientX - (canvas.offsetLeft || 0)) / (canvas.offsetWidth || width);
+      ny = (clientY - (canvas.offsetTop || 0)) / (canvas.offsetHeight || height);
     }
-
     // 竖屏时 #game 被 rotateZ(90deg)，屏幕坐标轴与 canvas 轴互换并翻转
     const rotated = rect.height > rect.width;
-    let canvasX, canvasY;
-    if (rotated) {
-      canvasX = ny * width;
-      canvasY = (1 - nx) * height;
-    } else {
-      canvasX = nx * width;
-      canvasY = ny * height;
+    const canvasX = rotated ? ny * width : nx * width;
+    const canvasY = rotated ? (1 - nx) * height : ny * height;
+    const ratio = this.pixelRatio;
+    return {
+      canvasX,
+      canvasY,
+      gameX: Math.floor(canvasX / ratio),
+      gameY: Math.floor(canvasY / ratio),
+    };
+  }
+  callback = (e) => {
+    const type = e.type;
+
+    // touchstart/touchmove 只用 client 像素记录起点/判滑动，不换算坐标，
+    // 因此不调用 getBoundingClientRect——避免移动端每个 move 都触发强制同步布局。
+    if (type === "touchstart") {
+      // 每根手指独立记录起点：原先只存 touches[0]，第二根手指按下会覆盖
+      // 第一根的起点，随后任意一根抬起就清空，导致双指点按产生 0 次 click。
+      const touches = e.changedTouches || [];
+      for (let i = 0; i < touches.length; i++) {
+        const t = touches[i];
+        this.touchStarts.set(t.identifier, {
+          x: t.clientX,
+          y: t.clientY,
+          at: Date.now(),
+        });
+      }
+      e.preventDefault();
+      return;
+    }
+    if (type === "touchmove") {
+      e.preventDefault();
+      return;
+    }
+    if (type === "touchcancel") {
+      const touches = e.changedTouches || [];
+      for (let i = 0; i < touches.length; i++) {
+        this.touchStarts.delete(touches[i].identifier);
+      }
+      e.preventDefault();
+      return;
     }
 
-    e.canvasX = canvasX;
-    e.canvasY = canvasY;
-    e.gameX = Math.floor(canvasX / pixelRatio);
-    e.gameY = Math.floor(canvasY / pixelRatio);
-
-    // 移动端与桌面端统一走 onClick：触摸抬手时合成一次 click 派发，
-    // 所有交互组件（地图寻路、图块、弹窗按钮、对话翻页）都只认 onClick，
-    // 桌面鼠标与移动端手指因此是同一套代码路径、同一手感。
-    if (e.type === "touchstart") {
-      // 记录起点：抬手时若位移过大或超时，说明是滑动而非点按
-      this.touchStart = { x: clientX, y: clientY, at: Date.now() };
-      // 阻止浏览器把触摸转成 click（我们自己合成），也阻止长按菜单/滚动
+    if (type === "touchend") {
       e.preventDefault();
-      return;
-    }
-    if (e.type === "touchmove") {
-      e.preventDefault();
-      return;
-    }
-    if (e.type === "touchcancel") {
-      this.touchStart = null;
-      e.preventDefault();
-      return;
-    }
-    if (e.type === "touchend") {
-      e.preventDefault();
-      const start = this.touchStart;
-      this.touchStart = null;
-      if (!start) {
-        return;
-      }
-      const moved =
-        Math.abs(clientX - start.x) > TAP_MOVE_TOLERANCE ||
-        Math.abs(clientY - start.y) > TAP_MOVE_TOLERANCE;
-      const held = Date.now() - start.at > TAP_MAX_DURATION;
-      if (moved || held) {
-        return; // 滑动/长按不触发点击
-      }
-      // 合成一次 click：复用同一套坐标与命中判定。
-      // 原生 TouchEvent 的属性挂在原型上，展开运算符拿不到，
-      // 因此显式构造一个只含引擎所需字段的普通对象。
-      this.lastSyntheticClickAt = Date.now();
-      this.lastSyntheticClickPoint = { x: canvasX, y: canvasY };
-      this.collectEvent({
-        type: "click",
-        name: map.click,
-        canvasX,
-        canvasY,
-        gameX: e.gameX,
-        gameY: e.gameY,
-        // 触摸事件没有 code 字段，命中判定按像素矩形走，与鼠标一致
-        code: undefined,
-        cancelBubble: false,
+      const touches = e.changedTouches || [];
+      // 一次 touchend 可能同时抬起多根手指：逐个独立判定并合成点击。
+      // 原实现只取 touches[0]，双指同时点按会丢掉第二根手指的点击。
+      touches.forEach((touch) => {
+        const start = this.touchStarts.get(touch.identifier);
+        this.touchStarts.delete(touch.identifier);
+        if (!start) {
+          return;
+        }
+        const moved =
+          Math.abs(touch.clientX - start.x) > TAP_MOVE_TOLERANCE ||
+          Math.abs(touch.clientY - start.y) > TAP_MOVE_TOLERANCE;
+        const held = Date.now() - start.at > TAP_MAX_DURATION;
+        if (moved || held) {
+          return; // 滑动/长按不触发点击
+        }
+        const { canvasX, canvasY, gameX, gameY } = this.toCanvasPoint(
+          touch.clientX,
+          touch.clientY
+        );
+        // 抑制信息用 client 像素记录，和浏览器补发的 click 处于同一坐标空间。
+        this.syntheticClicks.push({
+          x: touch.clientX,
+          y: touch.clientY,
+          at: Date.now(),
+        });
+        if (this.syntheticClicks.length > SYNTHETIC_CLICK_QUEUE_MAX) {
+          this.syntheticClicks.shift();
+        }
+        // 合成一次 click：复用同一套坐标与命中判定。
+        // 原生 TouchEvent 的属性挂在原型上，展开运算符拿不到，
+        // 因此显式构造一个只含引擎所需字段的普通对象。
+        this.collectEvent({
+          type: "click",
+          name: map.click,
+          canvasX,
+          canvasY,
+          gameX,
+          gameY,
+          code: undefined,
+          cancelBubble: false,
+        });
       });
       return;
     }
 
-    // 浏览器在 touchend 之后通常还会补发一次合成 click（preventDefault
-    // 拦不住所有浏览器），同一次点按触发两遍会让「开门扣两把钥匙」这类
-    // 操作出错。这里只在「时间接近且位置重合」时才判定为同一击，
-    // 避免误伤触屏笔记本上紧接的真实鼠标点击。
-    if (e.type === "click" && this.lastSyntheticClickPoint) {
-      const point = this.lastSyntheticClickPoint;
-      const near =
-        Math.abs(canvasX - point.x) <= SYNTHETIC_CLICK_GUARD_PX &&
-        Math.abs(canvasY - point.y) <= SYNTHETIC_CLICK_GUARD_PX;
-      if (near && Date.now() - this.lastSyntheticClickAt < SYNTHETIC_CLICK_GUARD) {
+    // 浏览器在 touchend 之后常补发一次合成 click（preventDefault 拦不住所有浏览器），
+    // 同一次点按触发两遍会让「开门扣两把钥匙」这类操作出错。
+    // 用队列而非单槽：快速连点/多指时每次 touchend 不再覆盖上一条记录；
+    // 匹配成功后才从队列移除，未匹配的老记录随时间过期自然淘汰。
+    if (type === "click" && this.syntheticClicks.length) {
+      const now = Date.now();
+      const index = this.syntheticClicks.findIndex(
+        (item) =>
+          now - item.at < SYNTHETIC_CLICK_GUARD &&
+          Math.abs(e.clientX - item.x) <= SYNTHETIC_CLICK_GUARD_PX &&
+          Math.abs(e.clientY - item.y) <= SYNTHETIC_CLICK_GUARD_PX
+      );
+      if (index !== -1) {
+        this.syntheticClicks.splice(index, 1);
         return;
       }
-      this.lastSyntheticClickPoint = null;
     }
 
-    e.name = map[e.type];
+    // 键盘事件（绑在 window）没有 clientX/clientY，换算会得到 NaN；
+    // 直接派发，命中判定按 e.code 走根节点分支。
+    if (type === "keydown" || type === "keyup") {
+      e.name = map[type];
+      this.collectEvent(e);
+      return;
+    }
+
+    const { canvasX, canvasY, gameX, gameY } = this.toCanvasPoint(e.clientX, e.clientY);
+    e.canvasX = canvasX;
+    e.canvasY = canvasY;
+    e.gameX = gameX;
+    e.gameY = gameY;
+    e.name = map[type];
     // 右键要把事件交给画布处理，不能弹出浏览器默认菜单
-    if (e.type === "contextmenu") {
+    if (type === "contextmenu") {
       e.preventDefault();
     }
     this.collectEvent(e);
@@ -240,7 +279,12 @@ export default class EventStream {
     const bottom = top + rect.height * ratio;
     this.currentFramesList.forEach((e) => {
       if (e.code) {
-        e.$node = node;
+        // 键盘事件没有坐标，注释约定派发到根节点。DFS 会访问到每个 view，
+        // 若每次都覆盖 $node，最终落到树里最后一个叶子（Msg/FPS/弹窗按钮），
+        // 从错误位置冒泡。首次命中即锁定，才是真正的根节点。
+        if (!e.$node) {
+          e.$node = node;
+        }
         return;
       }
       // 像素级命中：小数行距 / 居中控件也能精确点到。

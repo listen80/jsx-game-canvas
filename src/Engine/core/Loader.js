@@ -20,6 +20,9 @@ export default class Loader {
     this.#resource.shops = Object.create(null);
     this.#resource.image = Object.create(null);
     this.#resource.sprites = Object.create(null);
+    // mapping 也必须预初始化：加载失败时 transform 会读 getResource("mapping")[id]，
+    // undefined 会让每帧渲染前抛错，画布永久空白。
+    this.#resource.mapping = Object.create(null);
   }
 
   init(config) {
@@ -63,14 +66,18 @@ export default class Loader {
   }
 
   checkStatus() {
-    if (this.loaded === this.total) {
+    if (this.loaded >= this.total) {
       this.loading = false;
     }
   }
 
+  // 失败也要推进 loaded，否则 loaded 永远追不上 total。
+  // 原实现直接置 loading=false 却不加 loaded：进度条状态与 UI 场景不一致，
+  // 后续成功回调再 checkStatus 时可能被误判。与图片失败的兜底保持一致。
   fail(gen, label, error) {
     if (gen !== undefined && this.isCurrent(gen)) {
-      this.loading = false;
+      this.loaded++;
+      this.checkStatus();
     }
     console.error(`[Loader] ${label} 加载失败`, error);
   }
@@ -193,53 +200,42 @@ export default class Loader {
       });
   }
 
-  // 商店不存在 Loading 场景，不重置进度也不置 loading，
-  // 只做按 key 的请求代次控制。
-  loadShop(id) {
-    const request = this.startRequest("shops", id);
-    return loadJSON(`Shops/${id}.json`)
+  // 无进度条的按需 JSON 请求统一走这里：按 kind 做代次控制、
+  // 只在仍是最新请求时写入对应资源桶。
+  // kind 同时决定 token 命名空间与资源桶，避免不同用途用同一 id 时互相顶掉
+  // （原 loadJSON 用 "maps" 命名空间写 maps 桶，会和 loadMapMeta 的楼层名请求碰撞）。
+  fetchInto(kind, id, url) {
+    const request = this.startRequest(kind, id);
+    return loadJSON(url)
       .then((data) => {
         if (this.isLatest(request)) {
-          this.#resource.shops[id] = data;
+          const bucket = this.#resource[kind] || (this.#resource[kind] = Object.create(null));
+          bucket[id] = data;
         }
         return data;
       })
       .catch((error) => {
-        this.fail(undefined, `Shops/${id}.json`, error);
+        this.fail(undefined, url, error);
         throw error;
       });
+  }
+
+  // 商店不存在 Loading 场景，不重置进度也不置 loading，
+  // 只做按 key 的请求代次控制。
+  loadShop(id) {
+    return this.fetchInto("shops", id, `Shops/${id}.json`);
   }
 
   // 只取地图元信息（如中文楼层名），不触发进度条/Loading 场景。
   // 楼层列表需要显示 27 层的名字，走 loadMap 会闪 Loading 并切地图。
   loadMapMeta(id) {
-    const request = this.startRequest("maps", id);
-    return loadJSON(`Maps/${id}.json`)
-      .then((data) => {
-        if (this.isLatest(request)) {
-          this.#resource.maps[id] = data;
-        }
-        return data;
-      })
-      .catch((error) => {
-        this.fail(undefined, `Maps/${id}.json`, error);
-        throw error;
-      });
+    return this.fetchInto("maps", id, `Maps/${id}.json`);
   }
 
+  // Data 目录的配置 JSON（如 propertyNames）。用独立 "data" 桶，
+  // 与地图请求彻底隔离。
   loadJSON(id) {
-    const request = this.startRequest("maps", id);
-    return loadJSON(`Data/${id}.json`)
-      .then((data) => {
-        if (this.isLatest(request)) {
-          this.#resource.maps[id] = data;
-        }
-        return data;
-      })
-      .catch((error) => {
-        this.fail(undefined, `Data/${id}.json`, error);
-        throw error;
-      });
+    return this.fetchInto("data", id, `Data/${id}.json`);
   }
 
   loadConfig() {

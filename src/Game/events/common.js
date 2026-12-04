@@ -2,6 +2,7 @@ import * as save from "../utils/save";
 
 import { clone } from "../utils/object.js";
 import { getBlockKey, markDestroyed } from "../utils/block.js";
+import { getFloorName } from "../utils/floorName.js";
 import { isBattleFailed, markBattleKilled, predictBattle, settleBattle } from "../utils/battle.js";
 
 const getMapId = (data) =>
@@ -35,9 +36,17 @@ const captureShot = ($render, $config) => {
 };
 
 // 读档共用：用模板补齐旧存档缺失字段，并把声音开关同步到音频控制器。
+// settings 是全局偏好、不随存档走，因此从独立键恢复而非用存档里的旧值覆盖。
 const applyStoredSave = ($state, $config, $sound, stored) => {
-  $state.save = Object.assign(clone($config.save), stored);
-  $state.save.settings = Object.assign({}, $config.save.settings, $state.save.settings);
+  const template = clone($config.save);
+  const data = stored || {};
+  $state.save = Object.assign({}, template, data);
+  // 浅合并会用存档里残缺的嵌套对象整体替换模板。例如旧档 hero 只有 {hp:500}
+  // 时，atk/def 丢失，战斗算出 NaN 永不结束。逐字段补齐这几个核心对象。
+  ["hero", "position", "items"].forEach((key) => {
+    $state.save[key] = Object.assign({}, template[key] || {}, data[key] || {});
+  });
+  $state.save.settings = save.loadSettings($config.save.settings);
   $state.save.stats = Object.assign({}, $config.save.stats, $state.save.stats);
   if (!$state.save.stats.startedAt) {
     $state.save.stats.startedAt = Date.now();
@@ -121,13 +130,17 @@ const startBattle = (emit, enemy, { $state }, next) => {
 export default {
   [startGame](data, { $state, $config, $sound }) {
     $state.save = clone($config.save);
+    // 开新游戏沿用全局设置偏好，不重置为默认
+    $state.save.settings = save.loadSettings($config.save.settings);
     $state.save.stats.startedAt = Date.now();
     applySoundSettings($sound, $state.save.settings);
     this.emit("gotoMap", $state.save.mapId);
   },
 
   [endGame]() {
-    window.close();
+    // 原实现 window.close() 在浏览器里无效（脚本无法关闭非脚本打开的窗口），
+    // 且全项目无调用。保留出口但改为回标题，DSL 若误用也能安全收场。
+    this.emit("gotoTitle");
   },
 
   [loadGame](data, { $state, $config, $sound }) {
@@ -141,7 +154,8 @@ export default {
     }
     applyStoredSave($state, $config, $sound, stored);
     this.emit("gotoMap", $state.save.mapId);
-    this.emit("message", "到" + $state.save.mapId + "成功");
+    const floorName = getFloorName($state.save.mapId, $state.map);
+    this.emit("message", `已回到${floorName}`);
   },
 
   [saveGame](data, { $state }) {
@@ -214,8 +228,15 @@ export default {
     // 放在这里统一处理，而不是依赖各场景 onDestroy 里各自 pause：
     // Sound 的 canplay 回调异步触发，组件销毁时的 pause 可能被随后回调覆盖。
     $sound && $sound.stopAll();
+    // 换层竞态：快速连续换层时，旧层请求晚到仍会把 $state.map 写成旧地图。
+    // Loader 的 request token 只保护资源桶写入，调用方仍需自行丢弃过期回调。
+    const token = ($state.gotoToken || 0) + 1;
+    $state.gotoToken = token;
     const position = data && typeof data === "object" && data.position;
     return $loader.loadMap(mapId).then((map) => {
+      if (token !== $state.gotoToken) {
+        return; // 已有更新的换层请求，丢弃这次晚到的旧层数据
+      }
       $state.map = map;
       // 同步存档层号：否则存档永远停留在初始 MT1，读档会回错层
       $state.save.mapId = mapId;
@@ -236,10 +257,18 @@ export default {
         $sound.play("bgm", map.bgm);
       }
       if (position) {
+        // 损坏存档里 position 可能是 null，Object.assign 会抛异常打断整条换层链。
+        if (!$state.save.position || typeof $state.save.position !== "object") {
+          $state.save.position = {};
+        }
         Object.assign($state.save.position, position);
       }
     })
     .catch(() => {
+      // 过期请求的失败不再打扰玩家（新层可能已成功加载）
+      if (token !== $state.gotoToken) {
+        return;
+      }
       // Loader 已经打印了具体错误；这里给玩家一个可见反馈，
       // 并消化 Promise 避免 unhandled rejection 把控制台刷红。
       this.emit("message", "地图加载失败，请稍后重试");
