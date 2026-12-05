@@ -1,8 +1,14 @@
 import { loadJSON, loadText, loadImage } from "../utils/http";
 
+// 缺图重试冷却：绘制时会对缺图每帧调用 loadImageByName，若失败后立刻放行
+// 重试就会变成每帧一次 404。冷却期内直接 reject（调用方已有 catch），
+// 超时后允许再试一次，服务器恢复后图片仍能自动补上。
+const IMAGE_RETRY_MS = 3000;
+
 export default class Loader {
   #resource = Object.create(null);
   #pendingImages = Object.create(null);
+  #failedImages = Object.create(null);
 
   constructor() {
     this.loaded = 0;
@@ -85,19 +91,28 @@ export default class Loader {
   // 单张图片按需加载并去重；绘制时缺图兜底也走这里，
   // 不能调用无参的 loadImage()（那会重新加载配置里的所有图片）。
   loadImageByName(name, gen, base = "Image", key = name) {
+    // pending / 资源 / 失败记录全部按 base+key 区分：Image/foo 与 Sprite/foo
+    // 是两张不同的图，共用裸 key 会互相顶替。
     const cacheKey = `${base}/${key}`;
-    if (this.#resource.image[key]) {
-      return Promise.resolve(this.#resource.image[key]);
+    const cached = this.#resource.image[cacheKey];
+    if (cached) {
+      return Promise.resolve(cached);
+    }
+    const failedAt = this.#failedImages[cacheKey];
+    if (failedAt && Date.now() - failedAt < IMAGE_RETRY_MS) {
+      return Promise.reject(new Error(`图片 ${base}/${name} 加载失败，冷却中`));
     }
     if (!this.#pendingImages[cacheKey]) {
       this.#pendingImages[cacheKey] = loadImage(`${base}/${name}`)
         .then((img) => {
-          this.#resource.image[key] = img;
+          this.#resource.image[cacheKey] = img;
           delete this.#pendingImages[cacheKey];
+          delete this.#failedImages[cacheKey];
           return img;
         })
         .catch((error) => {
           delete this.#pendingImages[cacheKey];
+          this.#failedImages[cacheKey] = Date.now();
           if (gen === undefined || this.isCurrent(gen)) {
             console.error(`[Loader] 图片 ${base}/${name} 加载失败`, error);
           }

@@ -43,6 +43,13 @@
       "value": 85,
       "events": [
         {
+          "type": "requireFlag",
+          "data": {
+            "check": "flags.sealOpen:-1",
+            "message": "花形门上还压着封印——先去第22层找仙子解开吧。"
+          }
+        },
+        {
           "type": "loadMap",
           "data": {
             "mapId": "MT24",

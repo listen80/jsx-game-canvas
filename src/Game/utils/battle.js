@@ -78,23 +78,61 @@ export function isBattleKilled($state, key) {
   return !!$state.save.killedMonsters?.[key];
 }
 
+// 怪物特殊属性：原版《魔塔24层》的「战前附加伤害」。special 列编码 (类型,参数)：
+// "22,N" → 战斗开始时固定扣 N 点生命（麻衣法师 100 / 红衣法师 300）
+// "11,N" → 战斗开始时扣当前生命的 N 分之一（白衣武士 1/4、灵法师 1/3）
+// 附加伤害无视防御，这就是攻略里「白衣武士和灵法师一定要血少时杀」的由来。
+export function getOpeningDamage(hero, enemy) {
+  const raw = String((enemy && enemy.special) ?? "");
+  if (!raw) {
+    return 0;
+  }
+  const [type, param] = raw.split(",").map((v) => Number(v));
+  const heroHp = Number(hero && hero.hp) || 0;
+  if (type === 22) {
+    return Math.max(0, param || 0);
+  }
+  if (type === 11 && param > 0) {
+    return Math.max(0, Math.floor(heroHp / param));
+  }
+  return 0;
+}
+
+// 特殊属性的人类可读描述（战斗面板/图鉴展示用）
+export function describeSpecial(enemy) {
+  const raw = String((enemy && enemy.special) ?? "");
+  if (!raw) {
+    return "";
+  }
+  const [type, param] = raw.split(",").map(Number);
+  if (type === 22) {
+    return `战前扣血${param}`;
+  }
+  if (type === 11 && param > 0) {
+    return `战前扣血1/${param}`;
+  }
+  return "";
+}
+
 // 预估一场战斗的胜负与耗血。战斗规则和 Battle.calc() 一致：勇士先手、
 // 双方交替出手，杀死怪物需要 N=ceil(hp/伤害) 刀，怪物只反击 N-1 次。
-// 打不过分两种情况：攻击破不了防（heroHit<=0），或预估掉血 >= 当前生命。
+// 有特殊属性的怪物战斗开始时先吃一次「战前附加伤害」（无视防御），
+// 总损失 = 附加伤害 + 反击伤害，两者任一吃不住都算打不过。
 export function predictBattle(hero, enemy) {
   const heroHp = Number(hero?.hp) || 0;
   const heroHit = Math.max(0, (Number(hero?.atk) || 0) - (Number(enemy?.def) || 0));
   const enemyHit = Math.max(0, (Number(enemy?.atk) || 0) - (Number(hero?.def) || 0));
 
+  const opening = getOpeningDamage(hero, enemy);
   if (heroHit <= 0) {
     // 破不了防：即使怪物也破不了防，也是僵局而非胜利，不允许进入战斗。
-    return { canWin: false, heroHit, enemyHit, hits: Infinity, counter: 0, damage: 0 };
+    return { canWin: false, heroHit, enemyHit, hits: Infinity, counter: 0, damage: opening };
   }
 
   const hits = Math.max(0, Math.ceil((Number(enemy?.hp) || 0) / heroHit));
   const counter = Math.max(0, hits - 1);
-  const damage = enemyHit * counter;
-  return { canWin: heroHp > damage, heroHit, enemyHit, hits, counter, damage };
+  const damage = opening + enemyHit * counter;
+  return { canWin: heroHp > damage, heroHit, enemyHit, hits, counter, damage, opening };
 }
 
 // 快速战斗结算：不弹战斗面板，直接按预估结果扣血、发经验金币、记击杀。

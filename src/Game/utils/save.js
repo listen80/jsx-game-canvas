@@ -53,6 +53,14 @@ export function loadSlot (index) {
   return validSlot(raw && raw[index])
 }
 
+// 自动存档：战斗开始/开门/换层等"有代价的不可逆操作"前自动快照，
+// 占用第 6 存档位（手动存档只剩 1-5 位），读档弹窗里可随时取回。
+export const AUTO_SLOT_INDEX = SLOT_COUNT - 1
+
+export function saveAuto (save) {
+  return saveSlot(AUTO_SLOT_INDEX, save)
+}
+
 export function clearSlot (index) {
   const raw = getStorage(SLOT_KEY) || {}
   delete raw[index]
@@ -91,10 +99,56 @@ export function latestSlot () {
   return best
 }
 
+// ===== 导出 / 导入（跨设备备份与分享）=====
+
+// 导出全部进度：最近存档镜像 + 6 个手动槽位，一个 JSON 打包。
+export function exportSave () {
+  return {
+    version: 1,
+    exportedAt: Date.now(),
+    game: loadGame() || null,
+    slots: getStorage(SLOT_KEY) || {},
+  }
+}
+
+// 导入：接受两种格式——
+//   1. exportSave 的完整包 { game, slots }
+//   2. 单份存档对象（有 hero/mapId 的 save），写入最近存档镜像
+// 返回 null 表示成功，否则返回错误文案。
+export function importSave (data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    return '内容不是有效的 JSON 对象'
+  }
+  if (data.hero && data.mapId) {
+    setStorage('game', data)
+    return null
+  }
+  if (data.game !== undefined || data.slots !== undefined) {
+    if (data.slots !== undefined) {
+      if (typeof data.slots !== 'object' || Array.isArray(data.slots)) {
+        return 'slots 字段格式不正确'
+      }
+      setStorage(SLOT_KEY, data.slots)
+    }
+    if (data.game !== undefined) {
+      if (data.game !== null && typeof data.game !== 'object') {
+        return 'game 字段格式不正确'
+      }
+      setStorage('game', data.game)
+    }
+    return null
+  }
+  return '无法识别的存档格式（需要完整导出包或单份存档）'
+}
+
 export const setSave = ($state, data, next) => {
   Object.entries(data).forEach(([context, keyValues]) => {
-    const saveData = context ? $state.save[context] : $state.save
-    return Object.entries(keyValues).forEach(([key, value]) => {
+    // 缺失的命名空间就地建对象：首次写 flags.*（封印、通关标记）时
+    // $state.save[context] 还是 undefined，原写法 saveData[key] 会直接抛错
+    const saveData = context
+      ? ($state.save[context] || ($state.save[context] = {}))
+      : $state.save
+    Object.entries(keyValues).forEach(([key, value]) => {
       saveData[key] = (saveData[key] || 0) + value
     })
   })
@@ -103,7 +157,9 @@ export const setSave = ($state, data, next) => {
 
 export const checkSave = ($state, data) => {
   return Object.entries(data).every(([context, keyValues]) => {
-    const saveData = context ? $state.save[context] : $state.save
+    // 只读检查：命名空间不存在按空对象处理（= 全 0，视为不满足），
+    // 不能因为玩家还没拿到过该类道具就抛异常中断整条事件链
+    const saveData = (context ? $state.save[context] : $state.save) || {}
     return Object.entries(keyValues).every(([key, value]) => {
       return (saveData[key] || 0) + value >= 0
     })

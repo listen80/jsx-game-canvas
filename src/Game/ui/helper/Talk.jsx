@@ -58,6 +58,8 @@ export default {
     if (!this.talks) {
       return true;
     }
+    // 翻页音效：每次点击推进台词都响一声
+    this.$sound && this.$sound.play("se", "dialogue.mp3");
     this.index++;
     if (this.index >= this.talks.length) {
       this.finishTalk();

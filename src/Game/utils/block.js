@@ -16,6 +16,34 @@ export function markDestroyed($state, key, next) {
 // 需要钥匙才能开的门（门本身是实心块：撞门时站在门前，不会踩上门格）
 export const KEY_DOORS = ["yellowDoor", "redDoor", "blueDoor"];
 
+// 暗墙：外观与空地相同的隐形墙。首次撞上揭示为黄墙（写入 save.revealedDarkWalls
+// 永久记录，读档/换层回来仍是墙），BFS 与实心判定都把它当障碍。
+export const DARK_WALL = "darkWall";
+
+// 单向箭头：进入该格必须沿箭头方向移动，离开方向不限（反向穿行被挡）。
+// 图集里没有箭头图素，渲染用文字符号（ARROW_GLYPHS）代替。
+export const ARROW_DIRS = {
+  arrowUp: [0, -1],
+  arrowDown: [0, 1],
+  arrowLeft: [-1, 0],
+  arrowRight: [1, 0],
+};
+
+export const ARROW_GLYPHS = {
+  arrowUp: "↑",
+  arrowDown: "↓",
+  arrowLeft: "←",
+  arrowRight: "→",
+};
+
+export const isDarkWallBlock = (block) =>
+  !!(block && block.data && block.data.type === "terrains" && block.data.name === DARK_WALL);
+
+export const arrowDirOf = (block) => {
+  const d = block && block.data;
+  return d && d.type === "terrains" && ARROW_DIRS[d.name] ? ARROW_DIRS[d.name] : null;
+};
+
 // 判断一个图块是不是「实心交互块」：
 // 主角撞上去不能踩上该格，只能停在相邻格触发它的交互。
 // - NPC（仙子/商人/老爷爷…）：撞上触发对话，人物不移动到 NPC 身上

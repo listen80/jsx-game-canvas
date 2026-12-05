@@ -4,6 +4,7 @@ import { clone } from "../utils/object.js";
 import { getBlockKey, markDestroyed } from "../utils/block.js";
 import { getFloorName } from "../utils/floorName.js";
 import { isBattleFailed, markBattleKilled, predictBattle, settleBattle } from "../utils/battle.js";
+import { anyModalOpen, closeAllModals, toggleModal } from "../utils/modals.js";
 
 const getMapId = (data) =>
   typeof data === "string" ? data : data && (data.mapId || data.map);
@@ -46,8 +47,18 @@ const applyStoredSave = ($state, $config, $sound, stored) => {
   ["hero", "position", "items"].forEach((key) => {
     $state.save[key] = Object.assign({}, template[key] || {}, data[key] || {});
   });
+  // 数组字段：坏档/旧档可能是 null 或非数组，直接用会让 Shop.ensureShop 的
+  // includes/push、ShopList 的 map、Floor 的 visited 检查每帧抛错、商店白屏。
+  ["shops", "floors"].forEach((key) => {
+    if (!Array.isArray($state.save[key])) {
+      $state.save[key] = clone(template[key] || []);
+    }
+  });
   $state.save.settings = save.loadSettings($config.save.settings);
   $state.save.stats = Object.assign({}, $config.save.stats, $state.save.stats);
+  if (!Array.isArray($state.save.stats.visited)) {
+    $state.save.stats.visited = [];
+  }
   if (!$state.save.stats.startedAt) {
     $state.save.stats.startedAt = Date.now();
   }
@@ -75,23 +86,43 @@ const setSaveByStr = "setSaveByStr";
 const checkSaveByStr = "checkSaveByStr";
 const removeBlock = "removeBlock";
 const removeMapBlock = "removeMapBlock";
+const requireFlag = "requireFlag";
+const restoreSnapshot = "restoreSnapshot";
+// 自动存档点：战斗开始/开门/换层等"有代价的不可逆操作"前快照到第 6 存档位。
+// 读档触发的 gotoMap 会重拍，用 skipAutoOnce 跳过这次重拍，保住快照本身
+// （例如战败换层时不让战败后的状态覆盖掉开打前的自动存档）。
+const snapshotAuto = ($state) => {
+  if ($state.skipAutoOnce) {
+    $state.skipAutoOnce = false;
+    return;
+  }
+  save.saveAuto($state.save);
+};
+
 const battle = "battle";
 const enemy = "enemy";
 const closeBattle = "closeBattle";
 
 const enemyName = (enemy) => (enemy && (enemy.cnName || enemy.name)) || "这只怪物";
 
+// 有专属叫声资源的怪物（public/Sound/enemy/，文件名 = mapping.dat 的怪物 id）。
+// 其余怪物没有录音，不存在对应文件就不播，避免无谓的 404 下载。
+const ENEMY_CRIES = ["blackMagician", "brownWizard", "redWizard", "whiteKing"];
+
 // 战斗入口共用流程：战败怪物拦截 → 打不过则提示并拒绝进入 → 快速战斗直接结算。
 // 返回 false 时 EventBlock 会让主角停在原地，事件链不再往下走。
-const startBattle = (emit, enemy, { $state }, next) => {
+const startBattle = (emit, enemy, { $state, $sound, $render }, next) => {
   const blockKey = $state.battleBlockKey;
   if (isBattleFailed($state, blockKey)) {
+    // 失败/受阻统一音效：与全局失败提示共用 sell.mp3
+    $sound && $sound.play("se", "sell.mp3");
     emit("message", `「${enemyName(enemy)}」曾让你战败，无法再次攻击`);
     return false;
   }
 
   const predict = predictBattle($state.save.hero, enemy);
   if (!predict.canWin) {
+    $sound && $sound.play("se", "sell.mp3");
     const reason = predict.heroHit <= 0
       ? "攻击不足以破防"
       : `预计损失 ${predict.damage} 点生命，你只有 ${$state.save.hero.hp} 点`;
@@ -99,13 +130,28 @@ const startBattle = (emit, enemy, { $state }, next) => {
     return false;
   }
 
+  // 能开打才播怪物叫声（enemy/<怪物名>.mp3）与挥击音；被拦截的"战斗"不响。
+  // 怪物的 name 是中文显示名（如"白衣武士"），英文 id 在 id 字段（如 whiteKing）。
+  const cryId = enemy && (enemy.id || enemy.name);
+  if ($sound && cryId && ENEMY_CRIES.indexOf(cryId) >= 0) {
+    $sound.play("enemy", `${cryId}.mp3`);
+  }
+
+  // 战斗开始前留自动存档：打输了/误触怪物，第 6 位可以取回开打前的状态
+  snapshotAuto($state);
+
   if ($state.save.settings && $state.save.settings.quickBattle) {
     // 快速战斗不弹面板，结算后直接续接后续事件（如 removeBlock 清掉怪物格）。
     const result = settleBattle($state, enemy, blockKey);
+    $sound && $sound.play("se", "attack.mp3");
     if (result.win) {
       // 记击杀：普通怪靠 removeBlock 把自身格摘掉，但守门怪的事件链只移除别的格
       // （开门），自身格仍在地图上。洞察图鉴据此判定「已死亡」。
       markBattleKilled($state, blockKey, enemyName(enemy));
+      const pos = $state.save.position;
+      if (pos && $render && $render.particles) {
+        $render.particles.emit(pos.x, pos.y, { count: 14, color: "#ff8a3d", speed: 2.1, life: 520 });
+      }
       // 守门怪（冥队长/红王/白王…）的 DSL 事件链只清理门与铁框，不移除自身；
       // 这里统一在胜利后摘掉怪物所在格。普通怪的链里本就有 removeBlock(自身)，
       // markDestroyed 幂等，重复执行无害。
@@ -129,6 +175,12 @@ const startBattle = (emit, enemy, { $state }, next) => {
 
 export default {
   [startGame](data, { $state, $config, $sound }) {
+    // 清理旧版「回退」功能的独立存储键（已改为第 6 存档位自动存档）
+    try {
+      localStorage.removeItem("gameUndo");
+    } catch (e) {
+      /* 隐私模式等 localStorage 不可用时忽略 */
+    }
     $state.save = clone($config.save);
     // 开新游戏沿用全局设置偏好，不重置为默认
     $state.save.settings = save.loadSettings($config.save.settings);
@@ -149,36 +201,45 @@ export default {
     const slot = save.latestSlot();
     const stored = save.loadGame() || (slot && slot.save);
     if (!stored) {
+      $sound && $sound.play("se", "sell.mp3");
       this.emit("message", "没有找到存档");
       return;
     }
     applyStoredSave($state, $config, $sound, stored);
     this.emit("gotoMap", $state.save.mapId);
+    // 读档音效放在 gotoMap 之后：gotoMap 一进来会 stopAll，先播会被清掉
+    $sound && $sound.play("se", "load.mp3");
     const floorName = getFloorName($state.save.mapId, $state.map);
     this.emit("message", `已回到${floorName}`);
   },
 
-  [saveGame](data, { $state }) {
+  [saveGame](data, { $state, $sound }) {
     save.saveGame($state.save);
+    // 存读档一族统一用 load.mp3（读档成功同款）
+    $sound && $sound.play("se", "load.mp3");
     this.emit("message", "存档成功");
   },
 
   // 存档/读档弹窗：开存档前先截当前画面，避免截到弹窗遮罩。
-  [toggleSaveSlots](data, { $state, $render, $config }) {
-    $state.showSaveSlots = !$state.showSaveSlots;
-    $state.showLoadSlots = false;
-    if ($state.showSaveSlots) {
+  [toggleSaveSlots](data, { $state, $event, $render, $config }) {
+    const opening = toggleModal($state, $event, "showSaveSlots");
+    if (opening) {
       $state.saveShot = captureShot($render, $config);
     }
   },
 
-  [toggleLoadSlots](data, { $state }) {
-    $state.showLoadSlots = !$state.showLoadSlots;
-    $state.showSaveSlots = false;
+  [toggleLoadSlots](data, { $state, $event }) {
+    toggleModal($state, $event, "showLoadSlots");
   },
 
-  [saveToSlot](index, { $state }) {
+  [saveToSlot](index, { $state, $sound }) {
     if (!Number.isInteger(index) || index < 0 || index >= save.SLOT_COUNT) {
+      return;
+    }
+    // 第 6 位是自动存档（战斗/开门/换层前自动快照），不允许手动覆盖
+    if (index === save.AUTO_SLOT_INDEX) {
+      $sound && $sound.play("se", "sell.mp3");
+      this.emit("message", "存档位 6 是自动存档，系统会在战斗/开门/换层前自动更新");
       return;
     }
     try {
@@ -186,8 +247,11 @@ export default {
       // 同步「继续」用的最近存档，标题页行为不变
       save.saveGame($state.save);
       $state.showSaveSlots = false;
+      // 存读档一族统一用 load.mp3
+      $sound && $sound.play("se", "load.mp3");
       this.emit("message", `已存入存档位 ${index + 1}`);
     } catch (error) {
+      $sound && $sound.play("se", "sell.mp3");
       this.emit("message", "存档失败，存储空间可能已满");
     }
   },
@@ -204,7 +268,31 @@ export default {
     applyStoredSave($state, $config, $sound, slot.save);
     $state.showLoadSlots = false;
     this.emit("gotoMap", $state.save.mapId);
+    // 读档音效放在 gotoMap 之后：gotoMap 一进来会 stopAll，先播会被清掉
+    $sound && $sound.play("se", "load.mp3");
     this.emit("message", `已读取存档位 ${index + 1}`);
+  },
+
+  // 录像回放的起点恢复：把录制时抓下的存档装回游戏。
+  // 与玩家读档的区别是它不该覆盖第 6 位自动存档，用 skipAutoOnce 跳过；
+  // gotoMap 落地后置 replayReady，回放器轮询这个标记再开始注入输入。
+  [restoreSnapshot](data, { $state, $config, $sound }) {
+    if (!data || !data.save || typeof data.save !== "object") {
+      return false;
+    }
+    applyStoredSave($state, $config, $sound, data.save);
+    $state.skipAutoOnce = true;
+    $state.replayReady = false;
+    const done = () => {
+      $state.replayReady = true;
+    };
+    const result = this.emit("gotoMap", $state.save.mapId || data.mapId);
+    if (result && typeof result.then === "function") {
+      result.then(done, done);
+    } else {
+      done();
+    }
+    return true;
   },
 
   [clearSaveSlot](index, { $state }) {
@@ -224,6 +312,9 @@ export default {
     if (!mapId) {
       return;
     }
+    // 换层前留自动存档：进错层/吃错本层道具，第 6 位可以取回换层前的状态。
+    // 读档触发的 gotoMap 已用 skipAutoOnce 跳过，不会覆盖快照。
+    snapshotAuto($state);
     // 换层先停掉上一层残留的 BGM/音效，避免新旧声音叠加。
     // 放在这里统一处理，而不是依赖各场景 onDestroy 里各自 pause：
     // Sound 的 canplay 回调异步触发，组件销毁时的 pause 可能被随后回调覆盖。
@@ -255,6 +346,10 @@ export default {
       // 不再由 Floor/ScrollText 各自播放，避免组件复用导致漏播或旧声复活。
       if (map && map.bgm && $sound) {
         $sound.play("bgm", map.bgm);
+      }
+      // 进层音效：与 BGM 同步播，stopAll 已在上面执行过，不会被清掉
+      if (map && $sound) {
+        $sound.play("se", "floor.mp3");
       }
       if (position) {
         // 损坏存档里 position 可能是 null，Object.assign 会抛异常打断整条换层链。
@@ -294,8 +389,15 @@ export default {
     $state.showBattle = false;
   },
 
-  [openShop](shopId, { $state, $loader }) {
+  [openShop](shopId, { $state, $event, $loader }) {
+    // 商店本身也是模态层：打开前先关掉面板，避免商店叠在面板上。
+    closeAllModals($state, $event);
     return $loader.loadShop(shopId).then(() => {
+      // loadShop 是异步的。若加载期间用户抢先打开了面板，就让面板占着——
+      // 否则商店会在面板之上"复活"，两个模态层互相吞点击。
+      if (anyModalOpen($state)) {
+        return;
+      }
       $state.shopId = shopId;
     });
   },
@@ -326,6 +428,24 @@ export default {
     return save.checkSaveByStr($state, data);
   },
 
+  // 有前置条件的门/入口：条件不满足时弹提示并返回 false，
+  // EventBlock 据此中止事件链，Floor 的 Door 分支据此拒绝让主角踩上去。
+  // data 可以是条件字符串（"flags.sealOpen:1"），也可以是
+  // { check, message } 对象以自定义提示文案。
+  // 用途：MT23s 的花形门必须先在第 22 层解开封印，否则直通终点就是假解锁。
+  [requireFlag](data, { $state, $sound }) {
+    const check = typeof data === "string" ? data : data && data.check;
+    if (!check) {
+      return true;
+    }
+    if (save.checkSaveByStr($state, check)) {
+      return true;
+    }
+    $sound && $sound.play("se", "sell.mp3");
+    this.emit("message", (data && data.message) || "这里还被封印着，暂时过不去。");
+    return false;
+  },
+
   // 按地图坐标移除地形/事件，存档后仍然生效。
   // 地图 DSL 里的 removeBlock data 是 [x,y] 数组（如 MT2 战士守门），
   // 而 EventBlock 内建事件传的是 "mapId,x,y" 字符串，两种都要兼容。
@@ -338,14 +458,18 @@ export default {
 
   // 地图 DSL 的 enemy 事件：data 是敌人 id 字符串（如 "yellowKnight"），
   // 需从图集取完整敌人数据再走 battle，并接上后续事件链（如守门战士清掉两扇门）。
-  [enemy](data, { $state, $loader }, next) {
-    const enemies = $loader.getResource("sprites").enemys;
-    const enemyData = typeof data === "string" ? enemies[data] : data;
+  [enemy](data, { $state, $loader, $sound }, next) {
+    const sprites = $loader.getResource("sprites");
+    const enemies = sprites.enemys;
+    // 终局 Boss 放在 boss.dat，不在 enemys.dat；按 id 查不到时回退到 boss 桶。
+    const enemyData = typeof data === "string"
+      ? enemies[data] || (sprites.boss && sprites.boss[data])
+      : data;
     if (!enemyData) {
       next && next();
       return;
     }
-    return startBattle(this.emit.bind(this), clone(enemyData), { $state }, next);
+    return startBattle(this.emit.bind(this), clone(enemyData), { $state, $sound }, next);
   },
 
   // DSL：移除另一张地图上的图块，如 MT4 小偷剧情开 MT2 的门 / 修 MT18 的路
@@ -362,8 +486,8 @@ export default {
   },
 
   // 战斗：enemy 是地图上的敌人数据，next 是战斗结束后的回调
-  [battle](enemy, { $state }, next) {
-    return startBattle(this.emit.bind(this), enemy, { $state }, next);
+  [battle](enemy, { $state, $sound }, next) {
+    return startBattle(this.emit.bind(this), enemy, { $state, $sound }, next);
   },
 
   [closeBattle](data, { $state }) {

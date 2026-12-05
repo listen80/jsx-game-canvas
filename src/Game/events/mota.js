@@ -1,3 +1,5 @@
+import { toggleModal } from "../utils/modals";
+
 export const toggleShowEnemyInfo = "toggleShowEnemyInfo";
 export const toggleShowCompass = "toggleShowCompass";
 export const toggleShowShopList = "toggleShowShopList";
@@ -7,26 +9,25 @@ export const toggleShowFloorInfo = "toggleShowFloorInfo";
 export const toggleShowInventory = "toggleShowInventory";
 
 export default {
-  [toggleShowEnemyInfo](data, { $state }) {
-    $state.showEnemyInfo = !$state.showEnemyInfo;
+  [toggleShowEnemyInfo](data, { $state, $event }) {
+    toggleModal($state, $event, "showEnemyInfo");
   },
-  [toggleShowCompass](data, { $state }) {
-    $state.showCompass = !$state.showCompass;
+  [toggleShowCompass](data, { $state, $event }) {
+    toggleModal($state, $event, "showCompass");
   },
-  [toggleShowConfig](data, { $state }) {
-    $state.showConfig = !$state.showConfig;
+  [toggleShowConfig](data, { $state, $event }) {
+    toggleModal($state, $event, "showConfig");
   },
-  [toggleShowShopList](data, { $state }) {
-    $state.showShopList = !$state.showShopList;
+  [toggleShowShopList](data, { $state, $event }) {
+    toggleModal($state, $event, "showShopList");
   },
-  [toggleShowAbout](data, { $state }) {
-    $state.showAbout = !$state.showAbout;
+  [toggleShowAbout](data, { $state, $event }) {
+    toggleModal($state, $event, "showAbout");
   },
-  [toggleShowFloorInfo](data, { $state }) {
-    $state.showFloorInfo = !$state.showFloorInfo;
+  [toggleShowFloorInfo](data, { $state, $event }) {
+    toggleModal($state, $event, "showFloorInfo");
   },
-  [toggleShowInventory](data, { $state }) {
-    $state.showInventory = !$state.showInventory;
+  [toggleShowInventory](data, { $state, $event }) {
+    toggleModal($state, $event, "showInventory");
   },
-
 };

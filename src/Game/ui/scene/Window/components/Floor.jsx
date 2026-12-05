@@ -2,7 +2,7 @@ import EventBlock from "@/ui/event/EventBlock";
 import Hero from "@/ui/event/Hero";
 
 import { findPath } from "@/utils/physics";
-import { getBlockKey, isSolidBlock } from "@/utils/block";
+import { getBlockKey, isSolidBlock, isDarkWallBlock, arrowDirOf } from "@/utils/block";
 
 // 每格行走补间默认时长（毫秒），可在设置面板里调整。逻辑坐标 save.position
 // 始终是整数格，heroView 是渲染用的浮点坐标，补间期间两者分离，避免碰撞/存档读到半个格子。
@@ -21,9 +21,19 @@ export default {
         width: 13,
         height: 13,
       },
+      // 引擎据此在这个容器内部绘制粒子与光照暗角：坐标与图块同系，
+      // 且被后渲染的对话/弹窗/消息层正常遮挡（弹窗不再被压暗）。
+      particleLayer: true,
+      lightLayer: true,
     };
     const { mapId } = this.$state;
     this.mapJSON = this.$loader.getResource("maps")[mapId];
+
+    // 换层清掉上一层残留粒子：它们存的是上一张图的格坐标，
+    // 直接带过来会在新图同一格凭空闪一下。
+    if (this.$render && this.$render.particles) {
+      this.$render.particles.clear();
+    }
 
     this.mapsDestroyTerrains =
       this.$state.save.mapsDestroyTerrains ||
@@ -57,6 +67,8 @@ export default {
       return;
     }
     this.lastTipTime = now;
+    // 失败/受阻统一音效：与商店"条件不足"共用 sell.mp3
+    this.$sound && this.$sound.play("se", "sell.mp3");
     this.$event.emit("message", msg);
   },
 
@@ -395,6 +407,30 @@ export default {
     }
 
     const { type, name } = block.data || {};
+    // 单向箭头：进入该格必须沿箭头方向移动，离开方向不限（反向穿行被挡）。
+    // 必须在墙判定之前（箭头名字不含 Wall，但要在实心/装饰分支前拦截）。
+    const arrowDir = arrowDirOf(block);
+    if (arrowDir && !wasDestroyed) {
+      if (dx !== arrowDir[0] || dy !== arrowDir[1]) {
+        this.tip("单向通行，只能沿箭头方向前进");
+        return false;
+      }
+      this.pendingInteract = null;
+      return this.startStep(pos, tx, ty);
+    }
+    // 暗墙：平时隐形。首次撞上揭示为黄墙（永久记录进存档），之后
+    // block.data 已换成黄墙，自然落进下面的普通墙分支。
+    if (isDarkWallBlock(block) && !wasDestroyed) {
+      if (!save.revealedDarkWalls) {
+        save.revealedDarkWalls = {};
+      }
+      if (!save.revealedDarkWalls[key]) {
+        save.revealedDarkWalls[key] = true;
+        block.revealAsWall();
+        this.tip("发现暗墙！");
+      }
+      return false;
+    }
     // 墙：不可进入，弹 tips
     if (type === "terrains" && /Wall$/.test(name || "")) {
       this.tip("前面是墙，无法通过");
@@ -418,6 +454,14 @@ export default {
       }
       this.pendingInteract = null;
       return this.startStep(pos, tx, ty);
+    }
+    // 装饰块（星星/熔岩/商店柜台）：纯背景，不可踩上去。
+    // 原实现落到最后的「走上去」分支一律放行，主角能走进熔岩区中央，
+    // 被四周实心块围死后点哪都提示「无法到达那里」。
+    // 走到这里还没被处理的，只有怪物/道具/带事件链的图块（楼梯等）可踩上触发。
+    if (!block.event && !["enemys", "boss", "items"].includes(type)) {
+      this.tip("那里无法通行");
+      return false;
     }
     // 道具/敌人/楼梯：先走上去，落格后再触发事件。
     // 沿点击路径走到最终目标时沿用 interactBlock 记录的起点，便于事件拒绝后退回。

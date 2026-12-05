@@ -4,6 +4,8 @@
   "scripts": {
     "build": "rollup -c --environment NODE_ENV:production",
     "start": "rollup -c --environment NODE_ENV:development -w --sourcemap",
+    "serve": "node scripts/serve.js",
+    "check": "node scripts/check-data.js",
     "lint": "eslint --ext .js,.jsx -f node_modules/eslint-friendly-formatter ."
   },
   "devDependencies": {

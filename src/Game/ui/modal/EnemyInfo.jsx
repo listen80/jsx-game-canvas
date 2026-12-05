@@ -20,6 +20,8 @@ const CELL_STYLE = { font: SECTION_FONT, textAlign: "center", fillStyle: PANEL.t
 const PAGE_SIZE = 10;
 const WIDTH = 11;
 const HEIGHT = 11;
+// enemys 图集每只怪是 2 帧待机动画（sx 0/1），与 EventBlock 的 maxTick 一致。
+const ENEMY_FRAMES = 2;
 
 // 列宽合计 10.2，配合 x=0.25 让表格左右各留约 0.4 格。
 const columns = [
@@ -189,6 +191,10 @@ export default {
 
   onCreate() {
     this.rebuild();
+    // 图标帧动画：和地图上的 EventBlock 用同一套参数（2 帧、约 130ms 切一帧），
+    // 图鉴里的怪物才会动。createLoop 由引擎每帧 render 驱动，面板关闭后
+    // 实例被销毁，循环自然停止，不占后台开销。
+    this.spriteFrames = this.createLoop(0, ENEMY_FRAMES - 1, 1, 8);
   },
 
   turnPage(delta) {
@@ -250,12 +256,14 @@ export default {
       sy: row.sy != null ? row.sy : start + i,
     }));
     const max = Math.max(0, Math.ceil(this.dataSource.length / PAGE_SIZE) - 1);
+    // 每帧推进一次共享帧号：表内所有图标同步呼吸，和地图上的怪物一致。
+    const sx = this.spriteFrames ? this.spriteFrames() : 0;
     const pagedColumns = columns.map((col) => {
       if (col.title === null) {
         return {
           ...col,
           render: ({ rowData }) => (
-            <view image="enemys" sposition={{ sx: 0, sy: rowData.sy }} size={{ width: 1, height: 1 }} />
+            <view image="enemys" sposition={{ sx, sy: rowData.sy }} size={{ width: 1, height: 1 }} />
           ),
         };
       }

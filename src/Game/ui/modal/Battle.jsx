@@ -1,5 +1,5 @@
 import { clone } from "@/utils/object";
-import { markBattleFailed, markBattleKilled } from "@/utils/battle";
+import { markBattleFailed, markBattleKilled, getOpeningDamage, describeSpecial } from "@/utils/battle";
 import {
   PANEL,
   PANEL_BORDER,
@@ -20,6 +20,21 @@ export default {
     this.turn = false
     this.tick = 0
     this.battleMsg = null
+
+    // 特殊属性（原版24F）：战斗开始时先吃一次「战前附加伤害」（无视防御）。
+    // 与 predictBattle 的预估一致——入口 startBattle 已经用含附加伤害的
+    // 预估拦过打不过的怪，这里理论上不会再把勇士扣死，仍保留保底判定。
+    this.enemySpecial = describeSpecial(this.enemy)
+    const hero = this.$state.save.hero
+    this.openingDamage = this.enemySpecial ? getOpeningDamage(hero, this.enemy) : 0
+    if (this.openingDamage > 0) {
+      hero.hp -= this.openingDamage
+      if (hero.hp <= 0) {
+        hero.hp = 0
+        this.lose = true
+        this.battleMsg = `战斗失败（${this.enemySpecial}扣血${this.openingDamage}）`
+      }
+    }
 
     // 11×11 方形面板，在 23×13 的屏幕上水平、垂直都居中
     const { width, height } = this.$config.screen;
@@ -45,6 +60,7 @@ export default {
       { text: '生命', key: 'hp' },
       { text: '攻击', key: 'atk' },
       { text: '防御', key: 'def' },
+      { text: '特性', key: 'specialText' },
     ]
   },
 
@@ -63,6 +79,9 @@ export default {
         const hero = this.$state.save.hero
         hero.hp = Math.max(100, Math.floor((Number(hero.hp) || 0) / 2))
         this.$event.emit('message', '战斗失败，你被送回了序章')
+        // 战败换层的 gotoMap 会在换层前重拍自动存档——那样开打前的快照就被
+        // 覆盖成战败后的惨状。跳过这次重拍，第 6 位自动存档保持在开打前。
+        this.$state.skipAutoOnce = true
         this.$event.emit('gotoMap', { mapId: 'MT0', position: { x: 6, y: 10 } })
       } else if (this.stalemate) {
         // 僵局：双方都破不了防，伤害恒为 0。允许撤退，敌人保留、事件链不推进
@@ -106,6 +125,8 @@ export default {
     if (enemy.hp > 0) {
       this.tick++
       if (this.tick === tick) {
+        // 本回合有攻击动作，播挥击音（无论是否破防，出手即响）
+        this.$sound && this.$sound.play("se", "attack.mp3");
         if (this.turn) {
           const atk = enemy.atk - hero.def
           if (atk > 0) {
@@ -143,7 +164,11 @@ export default {
 
   renderProperty (data, align) {
     return this.proprety.map((item, index) => {
-      const value = item.key === 'name' ? (data.cnName || data.name || '勇士') : data[item.key]
+      let value = item.key === 'name' ? (data.cnName || data.name || '勇士') : data[item.key]
+      if (item.key === 'specialText') {
+        // 特性只属于怪物一侧；勇士行留空保持左右对称
+        value = data === this.enemy ? this.enemySpecial : ''
+      }
       return (
         <view position={{ y: index * 0.58 }} size={{ width: 4.3, height: 0.58 }} key={item.key}>
           <view

@@ -1,4 +1,12 @@
 import * as save from "../../utils/save";
+import {
+  isRecording,
+  isReplaying,
+  hasRecording,
+  startRecording,
+  stopRecording,
+  playRecording,
+} from "../../utils/recording";
 
 import {
   PANEL,
@@ -98,6 +106,21 @@ export default {
     this.$event.emit("message", "行走速度：" + next.label);
   },
 
+  onRecord(e) {
+    e.cancelBubble = true;
+    const action = e.props?.recordAction;
+    if (action === "toggle") {
+      if (isRecording()) {
+        stopRecording(this.$event);
+      } else {
+        // 带上 $state：录制时要把起点存档一起存下来，回放才能自动复原
+        startRecording(this.$event, this.$state);
+      }
+    } else if (action === "play") {
+      playRecording(this.$event);
+    }
+  },
+
   onClose(e) {
     if (e) {
       e.cancelBubble = true;
@@ -178,9 +201,49 @@ export default {
     );
   },
 
+  renderRecordRow(y) {
+    const recording = isRecording();
+    const replaying = isReplaying();
+    const canPlay = hasRecording() && !recording && !replaying;
+    return (
+      <view
+        position={{ x: 0.5, y }}
+        size={{ width: 11, height: 0.72 }}
+        bgColor={Math.round(y * 10) % 2 ? PANEL.stripe : undefined}
+      >
+        <view
+          text={replaying ? "回放中" : recording ? "录制中" : "输入序列录像"}
+          position={{ x: 0.25, y: 0 }}
+          size={{ width: 4.5, height: 0.72 }}
+          style={{ font: SECTION_FONT, textAlign: "left", fillStyle: recording ? PANEL.gold : PANEL.text }}
+        />
+        <view
+          text={recording ? "停存" : "录制"}
+          recordAction="toggle"
+          position={{ x: 5.0, y: 0.06 }}
+          size={{ width: 2.9, height: 0.6 }}
+          bgColor={recording ? PANEL.goldBg : PANEL.offBg}
+          border={recording ? ACTIVE_BORDER : BUTTON_BORDER}
+          style={{ font: SMALL_FONT, fillStyle: recording ? PANEL.gold : PANEL.text }}
+          onClick={this.onRecord}
+        />
+        <view
+          text="回放"
+          recordAction="play"
+          position={{ x: 8.2, y: 0.06 }}
+          size={{ width: 2.4, height: 0.6 }}
+          bgColor={canPlay ? PANEL.onBg : PANEL.offBg}
+          border={BUTTON_BORDER}
+          style={{ font: SMALL_FONT, fillStyle: canPlay ? PANEL.on : PANEL.muted }}
+          onClick={this.onRecord}
+        />
+      </view>
+    );
+  },
+
   render() {
     const width = 12;
-    const height = 9.7;
+    const height = 11.6;
     const settings = this.getSettings();
 
     return (
@@ -217,16 +280,19 @@ export default {
         {this.renderToggleRow(6.18, "作弊模式（右键瞬移）", "cheatMode", settings.cheatMode !== false)}
         {this.renderToggleRow(6.9, "快速战斗（跳过战斗面板）", "quickBattle", !!settings.quickBattle)}
 
+        {this.renderSection(7.62, "录 像")}
+        {this.renderRecordRow(8.27)}
+
         <view
-          text="提示：作弊可右键瞬移；快速战斗直接结算，不弹战斗窗"
-          position={{ x: 0.5, y: 7.72 }}
+          text="提示：录像会连起点存档一起保存，回放自动从录制时的状态重演"
+          position={{ x: 0.5, y: 9.1 }}
           size={{ width: 11, height: 0.5 }}
           style={{ font: SMALL_FONT, textAlign: "left", fillStyle: PANEL.muted }}
         />
-        <view position={{ x: 0.5, y: 8.35 }} size={{ width: 11, height: 0.04 }} bgColor={PANEL.line} />
+        <view position={{ x: 0.5, y: 9.75 }} size={{ width: 11, height: 0.04 }} bgColor={PANEL.line} />
         <view
           text="返 回"
-          position={{ x: 4, y: 8.65 }}
+          position={{ x: 4, y: 10.05 }}
           size={{ width: 4, height: 0.8 }}
           bgColor={PANEL.header}
           border={BUTTON_BORDER}
