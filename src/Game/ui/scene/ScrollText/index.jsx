@@ -76,7 +76,12 @@ export default {
     const next = () => this.runEvents(i + 1, events);
     const { type, data } = e;
     if (type === "battle" || type === "enemy" || type === "talk") {
-      // 异步事件：续接交给 handler 完成后回调
+      // 异步事件：续接交给 handler 完成后回调。
+      // 过场对白不挂在地图块上，先清掉上一次地图对话留下的触发者，
+      // 否则影片里的对白会顶着上一层某个 NPC 的头像。
+      if (type === "talk") {
+        this.$state.talkSource = null;
+      }
       this.$event.emit(type, data, next);
       return;
     }

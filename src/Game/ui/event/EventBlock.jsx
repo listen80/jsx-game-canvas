@@ -194,7 +194,19 @@ export default {
       this.$event.emit("removeBlock", data || this.key, next);
       return true;
     } else if (type === "talk") {
-      // 对话是异步的：全部翻页读完后再继续事件链
+      // 对话是异步的：全部翻页读完后再继续事件链。
+      // 同时把触发对话的图块交给对话盒：头像应当是「谁在跟你说话」，
+      // 而不是从台词里的「名字：」前缀反推 —— 台词常常只写「……」，
+      // 或者干脆没有前缀，靠前缀猜会认错人、也认不出新 NPC。
+      this.$state.talkSource = this.data
+        ? {
+          type: this.data.type,
+          image: this.data.image,
+          sy: this.data.sy || 0,
+          frameScale: this.data.frameScale || 1,
+          name: this.data.cnName || this.data.name,
+        }
+        : null;
       this.$event.emit("talk", data, next);
       return true;
     } else if (type === "playSound") {
