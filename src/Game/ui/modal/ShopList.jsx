@@ -86,7 +86,7 @@ export default {
 
         <Column
           position={{ x: 1.5, y: 1.85 }}
-          render={this.$state.save.shops.map((shopId, index) => (
+          render={(this.$state.save.shops || []).map((shopId, index) => (
             <view
               text={this.shopName(shopId)}
               shopId={shopId}

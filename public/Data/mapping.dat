@@ -46,6 +46,11 @@ id,type,name
 86,terrains,steelDoor
 87,terrains,upFloor
 88,terrains,downFloor
+89,terrains,darkWall
+90,terrains,arrowUp
+91,terrains,arrowDown
+92,terrains,arrowLeft
+93,terrains,arrowRight
 
 121,npcs,oldMan
 122,npcs,businessMan

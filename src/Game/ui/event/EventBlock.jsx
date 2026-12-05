@@ -1,6 +1,8 @@
-import { getBlockKey, KEY_DOORS } from "@/utils/block";
+import { getBlockKey, isSolidBlock, KEY_DOORS, DARK_WALL, ARROW_DIRS, ARROW_GLYPHS } from "@/utils/block";
 import { isBattleFailed } from "@/utils/battle";
 import { convertPropertyStr } from "@/utils/format";
+import { saveAuto } from "@/utils/save";
+import { TITLE_FONT } from "../modal/theme";
 
 // 属性中文名：拾取红宝石/血瓶等 update 类道具时拼「攻击+3」这类反馈。
 // 与 Data/propertyNames.json 保持一致，但内联常量避免运行时加载依赖。
@@ -45,9 +47,26 @@ function describeProperty(property) {
 const DOOR_FRAME_COUNT = 4;
 const DOOR_FRAME_MS = 90;
 
+// 图集抽帧尺寸（单位：格）。绝大多数图集是 32px/格，boss.png 例外：
+// 192x192 里排着 2 帧 × 2 只（魔龙/血影），每帧 96px（3x3 格）。
+// 按 32px 抽 boss 帧只能切到左上角一小块，MT24 的魔龙就显示成一个红斑。
+const FRAME_SCALE = { boss: 3 };
+
 function transform(value, $loader) {
   const mapInfo = $loader.getResource("mapping")[value];
   const { type, name } = mapInfo;
+  // 暗墙/单向箭头没有图集数据（sprites.terrains 里查不到，直接解构会崩）：
+  // 暗墙渲染为空（隐形障碍，撞上后揭示为黄墙），箭头用文字符号绘制。
+  if (type === "terrains" && (name === DARK_WALL || ARROW_DIRS[name])) {
+    return {
+      type,
+      name,
+      image: null,
+      sy: 0,
+      cnName: name === DARK_WALL ? "暗墙" : "单向门",
+      maxTick: 1,
+    };
+  }
   const spritesInfo = $loader.getResource("sprites")[type][name];
 
   const typeToMaxTick = {
@@ -62,11 +81,16 @@ function transform(value, $loader) {
     boss: 2,
   };
   const maxTick = typeToMaxTick[type] || 1;
+  // 帧尺寸（格）：boss 是 3x3，其余 1x1。sy 也要按帧尺寸换算，
+  // 否则第二只 boss（血影）会抽到魔龙的第一帧。
+  const frameScale = FRAME_SCALE[type] || 1;
 
   const data = {
     ...spritesInfo,
     image: type,
-    sy: spritesInfo.sy,
+    sy: (spritesInfo.sy || 0) * frameScale,
+    frameScale,
+    spixelRatio: { swidth: frameScale, sheight: frameScale },
     type,
     name,
     cnName: spritesInfo.name,
@@ -94,6 +118,11 @@ export default {
     this.spriteFrames = this.data && this.data.maxTick > 1
       ? this.createLoop(0, this.data.maxTick - 1, 1, 8)
       : null;
+    // 暗墙已揭示过的（读档/换层回来）：直接按黄墙渲染，保持可见
+    if (this.data && this.data.name === DARK_WALL
+      && this.$state.save.revealedDarkWalls?.[this.key]) {
+      this.revealAsWall();
+    }
     // 开门动画状态：{ start, row }。animates 图集里每种门都有 4 帧
     //（门逐渐收窄变透明），第一帧与 terrains 的静态门完全一致。
     this.doorAnim = null;
@@ -109,7 +138,12 @@ export default {
       this.doorTimer = null;
       this.$event.emit("removeBlock", this.key);
     }
-    this.$event.emit("unregisterBlock", this.key);
+    // 同层 gotoMap 会先重建新块、再销毁旧块；两者 key 相同。
+    // 旧块若无条件 unregister，会把刚注册的新块一起删掉，导致地图可点块全丢。
+    const current = this.$state.blockRegistry && this.$state.blockRegistry[this.key];
+    if (current === this) {
+      this.$event.emit("unregisterBlock", this.key);
+    }
   },
 
   // 执行事件链。list/i 为局部游标，不改写 this.event：
@@ -172,6 +206,13 @@ export default {
     return true;
   },
 
+  // 暗墙揭示：换成黄墙的图块数据（mapping 值 1），本层立即重画为可见墙。
+  // 持久化由 Floor 写 save.revealedDarkWalls，EventBlock.onCreate 读取还原。
+  revealAsWall() {
+    this.data = transform(1, this.$loader);
+    this.spriteFrames = null;
+  },
+
   // 开门动画：animates 图集里每种门都有 4 帧（列 0→3，门逐渐收窄变透明）。
   // 第一帧与 terrains 里的静态门像素完全一致，切过去没有跳变。
   openDoor() {
@@ -199,12 +240,16 @@ export default {
       return false;
     }
     if (this.$state.save.items[key]) {
+      // 开门消耗钥匙不可逆，扣钥匙前先写自动存档（误开错的门可从第 6 位取回）
+      saveAuto(this.$state.save);
       this.$state.save.items[key]--;
       this.$sound.play("se", "door.mp3");
       this.openDoor();
       return true;
     }
     const i18n = ["黄色钥匙", "红色钥匙", "蓝色钥匙"];
+    // 开门失败（缺钥匙）：与全局失败提示统一用 sell.mp3
+    this.$sound && this.$sound.play("se", "sell.mp3");
     this.$event.emit("message", `你没有${i18n[KEY_DOORS.indexOf(name)]}`);
     return false;
   },
@@ -241,6 +286,8 @@ export default {
         return false;
       }
       const { type, property } = item;
+      // 拾取音效由 getItem handler 统一发（special → constants.mp3，
+      // 其余 → item.mp3），这里不再单独播，避免一次拾取响两遍。
       if (type === "normal" || type === "special") {
         this.event = [
           {
@@ -260,6 +307,8 @@ export default {
       } else if (type === "update") {
         // 显示获得反馈：原实现只静默改数值，玩家不知道捡到了什么。
         const detail = describeProperty(property);
+        // update 类道具（剑/盾/宝石/药水）拾取即生效，但物品栏按 save.items
+        // 高亮，这里同步落账一笔持有数，否则装备栏永远 0/N 全暗。
         this.event = [
           {
             type: "message",
@@ -270,12 +319,15 @@ export default {
             data: property,
           },
           {
+            type: "getItem",
+            data: name,
+          },
+          {
             type: "removeBlock",
             data: this.key,
           },
         ];
         this.runEvent();
-        this.$sound.play("se", "item.mp3");
       }
       return true;
     } else if (type === "terrains") {
@@ -307,12 +359,38 @@ export default {
       return null
     }
     const { x, y } = this.props;
-    const size = { height: 1, width: 1 };
+    // boss 图集一帧 3x3 格，其余 1x1。位置按「底部居中」锚定：
+    // 魔龙站在 (6,4)，画面向上向左各撑出去，正好填满铁门内 3x3 的空地。
+    const scale = (this.data && this.data.frameScale) || 1;
+    const size = { height: scale, width: scale };
+    const anchor = { x: -(scale - 1) / 2, y: -(scale - 1) };
+    // 暗墙/单向箭头没有图集数据：暗墙渲染为空（隐形障碍，撞上才揭示），
+    // 箭头用方向符号绘制。容器保留 onClick，点击寻路照常可达。
+    if (this.data && this.data.image === null) {
+      const glyph = ARROW_GLYPHS[this.data.name];
+      return (
+        <view
+          position={{ x, y }}
+          style={{ width: 1, height: 1, x, y }}
+          onClick={this.onClick}
+        >
+          {glyph ? (
+            <view
+              text={glyph}
+              size={size}
+              style={{ font: TITLE_FONT, textAlign: 'center', fillStyle: '#c8a45a' }}
+            />
+          ) : (
+            <view size={size}></view>
+          )}
+        </view>
+      );
+    }
     const failedMonster = this.data?.image === "enemys" && isBattleFailed(this.$state, this.key);
     // 开门动画中：改画 animates 图集的门帧（列 0→3，门逐渐收窄变透明）。
     // 动画结束后 doorAnim 置空，门由 removeBlock 从地图上摘掉。
     let image = this.data.image;
-    let sx = this.spriteFrames ? this.spriteFrames() : 0;
+    let sx = (this.spriteFrames ? this.spriteFrames() : 0) * scale;
     let sy = this.data.sy;
     if (this.doorAnim) {
       const frame = Math.min(
@@ -330,11 +408,15 @@ export default {
         onClick={this.onClick}
       >
         {/* 直接按 sposition.sx 抽帧：Animate 组件写的是 style.sx，而引擎只读
-            sposition.sx，所以它即使启用也不会动；这里用实例内 loop 驱动帧号。 */}
+            sposition.sx，所以它即使启用也不会动；这里用实例内 loop 驱动帧号。
+            spixelRatio 决定从图集里切多大一块：boss 一帧 3x3 格，必须一起放大，
+            否则尺寸对了、内容还是 32px 的左上角切片。 */}
         <view
+          position={anchor}
           size={size}
           image={image}
           sposition={{ sx, sy }}
+          spixelRatio={this.data.spixelRatio}
           // 战败过的怪物灰显，提示玩家它已不可再攻击
           style={{ globalAlpha: failedMonster ? 0.45 : 1 }}
         ></view>

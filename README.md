@@ -71,7 +71,7 @@ src/
     transform.js          图集 ID → 绘制参数（与 EventBlock 内实现重复）
     events/               全局事件处理器（common / mota / item / sound）
     components/           JSX 基础组件：Animate / Select / Scroll / Text /
-                          Grid / Table / LinearGradient / Modal
+                          Grid / Table / Modal
     ui/
       scene/              Loading / Title / ScrollText / Movie / Window
       modal/              Battle / EnemyInfo / Shop / ShopList / Compass /

@@ -1,0 +1,99 @@
+// 键盘控制：方向键/WASD 逐格移动，Enter/空格 朝面前交互，Esc 关闭弹窗。
+// 处理器由 Game 根 view 的 onKeyDown 调用，走引擎事件派发链；不再单独挂
+// window 监听，避免引擎与游戏各一套全局键盘监听。
+
+// 方向键与 WASD（e.code），值 = [dx, dy]
+const KEY_DIRS = {
+  ArrowUp: [0, -1],
+  KeyW: [0, -1],
+  ArrowDown: [0, 1],
+  KeyS: [0, 1],
+  ArrowLeft: [-1, 0],
+  KeyA: [-1, 0],
+  ArrowRight: [1, 0],
+  KeyD: [1, 0],
+};
+
+// 朝向编码（与 Hero 图集 sy 一致）：0=下 1=左 2=右 3=上
+const FACING_DIRS = [
+  [0, 1],
+  [-1, 0],
+  [1, 0],
+  [0, -1],
+];
+
+const INTERACT_KEYS = { Enter: true, NumpadEnter: true, Space: true, KeyJ: true };
+const CANCEL_KEYS = { Escape: true, KeyX: true };
+
+// Esc/X 依次关闭的弹窗状态（后开先关，shopId 用专门事件清理）
+export const MODAL_FLAGS = [
+  "showInventory",
+  "showFloorInfo",
+  "showAbout",
+  "showLoadSlots",
+  "showSaveSlots",
+  "showConfig",
+  "showEnemyInfo",
+  "showCompass",
+  "showShopList",
+];
+
+export function handleKeyDown(e, { $state, $event }) {
+  // 导入存档等 DOM 输入框聚焦时不抢按键
+  const tag = e.target && e.target.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA") {
+    return;
+  }
+  // 输入法组合中（拼音候选未上屏）的按键不算游戏输入
+  if (e.isComposing) {
+    return;
+  }
+  // 带 Ctrl/Cmd/Alt 的是浏览器快捷键，不是游戏操作：不过滤会让 Ctrl+S
+  // 触发「向下走一格」，preventDefault 还会顺手吃掉浏览器的保存/刷新。
+  // Shift 不拦——Shift+方向键语义与方向键一致。
+  if (e.ctrlKey || e.metaKey || e.altKey) {
+    return;
+  }
+  const code = e.code;
+  const dir = KEY_DIRS[code];
+  const floor = $state.floorRef;
+
+  if (dir) {
+    // 移动：Floor 内部已互斥（弹窗/补间中直接忽略）
+    e.preventDefault();
+    if (floor) {
+      floor.tryMove(dir[0], dir[1]);
+    }
+    return;
+  }
+
+  if (CANCEL_KEYS[code]) {
+    // Esc/X：关最上层的弹窗；对话/战斗不响应（战斗必须结算）
+    if ($state.talking || $state.showBattle) {
+      return;
+    }
+    if ($state.shopId) {
+      e.preventDefault();
+      $event.emit("closeShop");
+      return;
+    }
+    const open = MODAL_FLAGS.find((flag) => $state[flag]);
+    if (open) {
+      e.preventDefault();
+      $state[open] = false;
+    }
+    return;
+  }
+
+  if (INTERACT_KEYS[code]) {
+    e.preventDefault();
+    if (!floor || floor.modalOpen()) {
+      return;
+    }
+    // 朝面前一格走一步：面前是 NPC/门/怪时 tryMove 会触发对应交互，
+    // 空地则正常走一格（经典魔塔的"确认键"语义）
+    const pos = $state.save && $state.save.position;
+    const facing = FACING_DIRS[pos.sy] || [0, 1];
+    floor.tryMove(facing[0], facing[1]);
+  }
+}

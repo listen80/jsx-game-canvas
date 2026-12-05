@@ -6,18 +6,23 @@ import Floor from './components/Floor';
 export default {
   name: "window",
   onCreate() {
-    this.wrapProps = {
+    const size = {
+      width: this.$config.screen.width,
+      height: this.$config.screen.height,
+    };
+    this.wrapProps = { size };
+    // 静态背景单独一层并离屏缓存：整屏 pattern 不再每帧重绘。
+    this.bgProps = {
       bgImage: "Background/ground.png",
-      size: {
-        width: this.$config.screen.width,
-        height: this.$config.screen.height,
-      },
+      size,
+      cacheKey: "window-background",
     };
   },
 
   render() {
     return (
       <view {...this.wrapProps}>
+        <view {...this.bgProps} />
         <BlueWall />
         <StatusBar />
         <OperationBar />

@@ -56,6 +56,10 @@ export default {
       }
       return;
     }
+    // 运行中 shops 可能被外部/旧档改坏成 null，容错后再用，避免每帧抛错白屏。
+    if (!Array.isArray(this.$state.save.shops)) {
+      this.$state.save.shops = [];
+    }
     if (!this.$state.save.shops.includes(shopId)) {
       this.$state.save.shops.push(shopId);
     }

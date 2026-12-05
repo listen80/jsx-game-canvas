@@ -160,7 +160,9 @@ export default class Draw {
         offsetX * pixelRatio,
         offsetY * pixelRatio,
         Math.max(0, (screenWidth - offsetX) * pixelRatio),
-        32
+        // 渐变高度按一个逻辑格算，不再硬编码 32px；换 pixelRatio 也不会
+        // 出现渐变只覆盖半格或溢出。
+        pixelRatio
       );
     }
   }

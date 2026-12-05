@@ -7,8 +7,9 @@ import {
   BUTTON_FONT,
   SMALL_FONT,
 } from "./theme";
-import { listSlots } from "../../utils/save";
+import { listSlots, exportSave, importSave, AUTO_SLOT_INDEX } from "../../utils/save";
 import { getFloorName } from "../../utils/floorName";
+import openImportDialog from "../../utils/importDialog";
 
 // 存档 / 读档共用一个弹窗：2 列 × 3 行共 6 个槽位。
 // 每个槽位显示缩略截图、楼层、等级/生命/攻防、金币钥匙与保存时间。
@@ -40,6 +41,43 @@ export default {
   onClear(e) {
     e.cancelBubble = true;
     this.$event.emit("clearSaveSlot", e.props.index);
+  },
+
+  // 导出：镜像 + 6 槽位打包成 JSON。优先下载文件；剪贴板不可用时降级为
+  // 弹出导入对话框把文本放进去方便手动复制。
+  onExport(e) {
+    e.cancelBubble = true;
+    const json = JSON.stringify(exportSave());
+    const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "");
+    try {
+      const blob = new Blob([json], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `mota-save-${stamp}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+      this.$event.emit("message", "存档已导出为 JSON 文件");
+    } catch (error) {
+      this.$event.emit("message", "导出失败（浏览器限制了下载）");
+    }
+  },
+
+  // 导入：打开 DOM 粘贴框，确认后校验并写入镜像与槽位
+  onImport(e) {
+    e.cancelBubble = true;
+    openImportDialog({
+      onConfirm: (data) => {
+        const error = importSave(data);
+        if (error) {
+          this.$sound && this.$sound.play("se", "sell.mp3");
+          this.$event.emit("message", `导入失败：${error}`);
+          return;
+        }
+        this.$sound && this.$sound.play("se", "load.mp3");
+        this.$event.emit("message", "导入成功（读档界面可查看槽位）");
+      },
+    });
   },
 
   // data: URL 解码成 Image 后注册进 Loader 的图片表，渲染时按 image key 取用。
@@ -100,7 +138,9 @@ export default {
     const hero = (data && data.hero) || {};
     const items = (data && data.items) || {};
     const shotKey = slot && this.ensureShot(index, slot.shot);
-    const title = `存档 ${index + 1}`;
+    // 第 6 位是自动存档（战斗/开门/换层前系统自动快照），不可手动覆盖
+    const isAuto = index === AUTO_SLOT_INDEX;
+    const title = isAuto ? "自动存档" : `存档 ${index + 1}`;
 
     return (
       <view
@@ -132,7 +172,7 @@ export default {
           </view>
         ) : (
           <view
-            text="空存档"
+            text={isAuto ? "暂无自动存档" : "空存档"}
             position={{ x: 0.2, y: 1.3 }}
             size={{ width: 3.2, height: 0.5 }}
             bgColor={PANEL.emptyBg}
@@ -169,7 +209,10 @@ export default {
     const height = 12.2;
     const mode = this.isSaveMode() ? "save" : "load";
     const slots = listSlots();
-    const hint = mode === "save" ? "点击存档位保存当前进度（会覆盖原存档）" : "点击存档位读取进度";
+    const hint =
+      mode === "save"
+        ? "点击存档位保存当前进度（会覆盖原存档）；第 6 位为自动存档，系统自动更新"
+        : "点击存档位读取进度";
 
     return (
       <view
@@ -205,6 +248,15 @@ export default {
 
         <view position={{ x: 0.5, y: 11.25 }} size={{ width: 17, height: 0.04 }} bgColor={PANEL.line} />
         <view
+          text="导 出"
+          position={{ x: 1.2, y: 11.45 }}
+          size={{ width: 3.4, height: 0.7 }}
+          bgColor={PANEL.header}
+          border={BUTTON_BORDER}
+          style={{ font: BUTTON_FONT, fillStyle: PANEL.text }}
+          onClick={this.onExport}
+        />
+        <view
           text="返 回"
           position={{ x: 6.5, y: 11.45 }}
           size={{ width: 5, height: 0.7 }}
@@ -212,6 +264,15 @@ export default {
           border={BUTTON_BORDER}
           style={{ font: BUTTON_FONT, fillStyle: PANEL.text }}
           onClick={this.onClose}
+        />
+        <view
+          text="导 入"
+          position={{ x: 13.4, y: 11.45 }}
+          size={{ width: 3.4, height: 0.7 }}
+          bgColor={PANEL.header}
+          border={BUTTON_BORDER}
+          style={{ font: BUTTON_FONT, fillStyle: PANEL.text }}
+          onClick={this.onImport}
         />
       </view>
     );

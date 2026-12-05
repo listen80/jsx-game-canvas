@@ -20,12 +20,9 @@ const keyEvents = ["KeyDown", "KeyUp"];
 
 const listEvents = [...mouseEvents, ...touchEvents];
 
-// TODO: 键盘控制待实现（本轮只保留事件通路，不做玩法）。
-// 引擎已把 KeyDown/KeyUp 映射成 onKeyDown/onKeyUp 并绑定到 window，
-// 但键盘事件没有坐标，calcEvent 会把它直接派发到根节点（e.code 存在即跳过
-// 像素命中）。接入方式：在 Game/index.jsx 或 Window 场景的根 view 上声明
-// onKeyDown，按 e.code 分派方向键/WASD → Floor.tryMove(dx, dy)，
-// Enter/空格 → 触发当前聚焦控件的 onClick。
+// 键盘事件没有坐标：e.code 存在时跳过像素命中，统一派发到树里第一个 view
+// （根 view），再按 offsetParent 正常冒泡。玩法由 Game 层的 keyboard.js 处理，
+// 这里只保证引擎事件通路可用且目标确定，不重复实现按键语义。
 
 // 触摸点按判定：位移不超过该像素数、且按住不超过该毫秒数，才算一次「点击」。
 // 与桌面端鼠标单击保持同一手感，避免滑动页面时被误判成点击。
@@ -46,6 +43,29 @@ const map = Object.create(null);
 [...listEvents, ...keyEvents].forEach((name) => {
   map[name.toLocaleLowerCase()] = `on${name}`;
 });
+
+// 键盘事件的 $node 必须是根 view，而不是 DFS 恰好先遇到的某个叶子。
+function findFirstViewNode(node) {
+  if (!node) {
+    return null;
+  }
+  if (isElement(node)) {
+    return node;
+  }
+  if (isComponent(node)) {
+    return findFirstViewNode(node.$node);
+  }
+  if (isArray(node)) {
+    for (let i = 0; i < node.length; i++) {
+      const found = findFirstViewNode(node[i]);
+      if (found) {
+        return found;
+      }
+    }
+  }
+  return null;
+}
+
 export default class EventStream {
   constructor(engine) {
     this.$render = engine.$render;
@@ -58,6 +78,13 @@ export default class EventStream {
     // 合成 click 抑制用队列：浏览器补发的 click 可能晚到或多指同时到达，
     // 单槽会被下一次 touchend 覆盖，导致漏抑制、同一操作执行两遍。
     this.syntheticClicks = [];
+    // 绑定记录：gameStop 要能完整解绑，gameStart 重入不重复绑。
+    this.$bound = false;
+    this.bindings = [];
+    // 录像：按帧记录输入，回放时按相对帧号重新注入；回放期间屏蔽实时输入。
+    this.recording = null;
+    this.replay = null;
+    this.replaying = false;
     this.bindEvents();
   }
 
@@ -92,6 +119,10 @@ export default class EventStream {
     };
   }
   callback = (e) => {
+    // 回放期间屏蔽真人输入，避免两套操作叠加导致录像不可复现。
+    if (this.replaying) {
+      return;
+    }
     const type = e.type;
 
     // touchstart/touchmove 只用 client 像素记录起点/判滑动，不换算坐标，
@@ -129,18 +160,24 @@ export default class EventStream {
       const touches = e.changedTouches || [];
       // 一次 touchend 可能同时抬起多根手指：逐个独立判定并合成点击。
       // 原实现只取 touches[0]，双指同时点按会丢掉第二根手指的点击。
-      touches.forEach((touch) => {
+      // 注意：真机的 changedTouches 是原生 TouchList，只有 length 和索引、
+      // 没有 forEach（此前用 touches.forEach 在真机上抛 TypeError、点按全失效）。
+      // 改用 for 循环，与 touchstart/touchcancel 一致。
+      for (let i = 0; i < touches.length; i++) {
+        const touch = touches[i];
         const start = this.touchStarts.get(touch.identifier);
         this.touchStarts.delete(touch.identifier);
+        // 一次 touchend 里任意一根手指无效（无起点/滑动/长按）都只跳过它自己，
+        // 不能 return 掉整个循环——否则同批抬起的其他手指全丢点。
         if (!start) {
-          return;
+          continue;
         }
         const moved =
           Math.abs(touch.clientX - start.x) > TAP_MOVE_TOLERANCE ||
           Math.abs(touch.clientY - start.y) > TAP_MOVE_TOLERANCE;
         const held = Date.now() - start.at > TAP_MAX_DURATION;
         if (moved || held) {
-          return; // 滑动/长按不触发点击
+          continue; // 滑动/长按不触发点击，但仍要处理同批其他手指
         }
         const { canvasX, canvasY, gameX, gameY } = this.toCanvasPoint(
           touch.clientX,
@@ -158,7 +195,7 @@ export default class EventStream {
         // 合成一次 click：复用同一套坐标与命中判定。
         // 原生 TouchEvent 的属性挂在原型上，展开运算符拿不到，
         // 因此显式构造一个只含引擎所需字段的普通对象。
-        this.collectEvent({
+        const synthetic = {
           type: "click",
           name: map.click,
           canvasX,
@@ -167,8 +204,10 @@ export default class EventStream {
           gameY,
           code: undefined,
           cancelBubble: false,
-        });
-      });
+        };
+        this.recordInput(synthetic);
+        this.collectEvent(synthetic);
+      }
       return;
     }
 
@@ -194,6 +233,7 @@ export default class EventStream {
     // 直接派发，命中判定按 e.code 走根节点分支。
     if (type === "keydown" || type === "keyup") {
       e.name = map[type];
+      this.recordInput(e);
       this.collectEvent(e);
       return;
     }
@@ -208,10 +248,103 @@ export default class EventStream {
     if (type === "contextmenu") {
       e.preventDefault();
     }
+    this.recordInput(e);
     this.collectEvent(e);
   };
   collectEvent(e) {
     this.currentFramesList.push(e);
+  }
+
+  // ---- 录像 / 回放 -------------------------------------------------------
+  // 输入按帧号记录（不是墙钟时间），回放时按相对帧注入，配合确定性战斗
+  // 就能复现整段操作。只存引擎事件所需的字段，不存原生事件对象。
+  recordInput(e) {
+    if (!this.recording || this.replaying) {
+      return;
+    }
+    this.recording.events.push({
+      f: this.$engine.$frame || 0,
+      t: e.type,
+      x: e.canvasX,
+      y: e.canvasY,
+      gx: e.gameX,
+      gy: e.gameY,
+      c: e.code,
+    });
+  }
+
+  startRecording() {
+    this.replay = null;
+    this.replaying = false;
+    this.recording = { events: [] };
+    return true;
+  }
+
+  stopRecording() {
+    const events = this.recording ? this.recording.events : [];
+    this.recording = null;
+    return events;
+  }
+
+  isRecording() {
+    return !!this.recording;
+  }
+
+  isReplaying() {
+    return !!this.replay;
+  }
+
+  startReplay(events, onDone) {
+    if (!events || !events.length) {
+      return false;
+    }
+    this.recording = null;
+    this.replay = {
+      events: events.slice(),
+      index: 0,
+      base: this.$engine.$frame || 0,
+      first: events[0].f || 0,
+      onDone,
+    };
+    this.replaying = true;
+    return true;
+  }
+
+  // 每帧由 Engine 调用：到点的录像事件重新进入正常的事件收集/命中流程。
+  tick() {
+    const rep = this.replay;
+    if (!rep) {
+      return;
+    }
+    const relative = (this.$engine.$frame || 0) - rep.base;
+    while (
+      rep.index < rep.events.length &&
+      rep.events[rep.index].f - rep.first <= relative
+    ) {
+      const r = rep.events[rep.index++];
+      const isKey = r.t === "keydown" || r.t === "keyup";
+      const e = {
+        type: r.t,
+        name: map[r.t] || "onClick",
+        code: isKey ? r.c : undefined,
+        cancelBubble: false,
+        // 回放对象是普通对象，处理器里会调 preventDefault（方向键/空格），
+        // 缺这个方法会抛错被 runEvent 吞掉，表现为「事件到了但没动作」。
+        preventDefault() {},
+      };
+      if (!isKey) {
+        e.canvasX = r.x;
+        e.canvasY = r.y;
+        e.gameX = r.gx;
+        e.gameY = r.gy;
+      }
+      this.collectEvent(e);
+    }
+    if (rep.index >= rep.events.length) {
+      this.replay = null;
+      this.replaying = false;
+      rep.onDone && rep.onDone();
+    }
   }
   runEvent(element, name, e) {
     if (!element) {
@@ -243,15 +376,34 @@ export default class EventStream {
   }
   bind(events, dom) {
     events.forEach((name) => {
-      dom.addEventListener(name.toLowerCase(), this.callback, {
-        passive: false,
-      });
+      const type = name.toLowerCase();
+      dom.addEventListener(type, this.callback, { passive: false });
+      this.bindings.push({ dom, type });
     });
   }
   bindEvents() {
-    const canvas = this.canvas;
-    this.bind(listEvents, canvas);
+    if (this.$bound) {
+      return;
+    }
+    this.bind(listEvents, this.canvas);
     this.bind(keyEvents, window);
+    this.$bound = true;
+  }
+  destroy() {
+    if (!this.$bound) {
+      return;
+    }
+    this.bindings.forEach(({ dom, type }) => {
+      dom.removeEventListener(type, this.callback, { passive: false });
+    });
+    this.bindings = [];
+    this.$bound = false;
+    this.currentFramesList = [];
+    this.touchStarts.clear();
+    this.syntheticClicks = [];
+    this.recording = null;
+    this.replay = null;
+    this.replaying = false;
   }
   calcChildren(node, offsetX, offsetY, offsetParent) {
     const { children } = node;
@@ -326,6 +478,17 @@ export default class EventStream {
     }
   }
   calc(node) {
+    // 键盘事件在遍历前锁定根 view：否则 calcEvent 会把首个被访问的节点
+    // 当成根，冒泡起点随树结构漂移。
+    const hasKeyEvent = this.currentFramesList.some((e) => !!e.code);
+    if (hasKeyEvent) {
+      const rootView = findFirstViewNode(node);
+      this.currentFramesList.forEach((e) => {
+        if (e.code && !e.$node && rootView) {
+          e.$node = rootView;
+        }
+      });
+    }
     this.calcAnything(node, 0, 0, null);
     this.runEvents();
   }

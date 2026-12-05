@@ -7,6 +7,10 @@ import EventEmitter from "./core/EventEmitter";
 
 import { createNode, patchNode } from "./core/Node";
 
+// 连续出错超过这个数就停帧：一帧的偶发异常可以跳过，但状态损坏时
+// 继续 60fps 空转只会刷日志、掩盖故障。
+const MAX_CONSECUTIVE_FRAME_ERRORS = 30;
+
 export default class Engine {
   constructor($app) {
     this.$app = $app;
@@ -60,6 +64,9 @@ export default class Engine {
       $sound: this.$sound,
       $render: this.$render,
     });
+    // 自引用：事件处理器常需要转发另一个事件（例如「开面板顺带关商店」）。
+    // 构造 EventEmitter 时 this.$event 还不存在，只能建好后再补进 mixin。
+    this.$event.mixin.$event = this.$event;
 
     this.$root = null;
     this.gameStart();
@@ -71,6 +78,8 @@ export default class Engine {
       cancelAnimationFrame(this.$requestAnimationId);
       this.$requestAnimationId = null;
     }
+    // 停帧时一并解绑输入，避免 restart 后同一次点击被两套监听重复处理。
+    this.$eventStream?.destroy?.();
   }
 
   gameStart() {
@@ -79,6 +88,7 @@ export default class Engine {
     if (this.$running) {
       return;
     }
+    this.$eventStream?.bindEvents?.();
     this.$running = true;
     const next = () => {
       if (!this.$running) {
@@ -93,6 +103,9 @@ export default class Engine {
         // 又让 gameStart() 的重入保护拒绝重启，只能刷新页面。
         try {
           this.gameKeyFrame();
+          // 正常帧清零；同一错误只在首次出现时打印，恢复后再次出错还能再报。
+          this.$frameErrors = 0;
+          this.$lastFrameError = null;
         } catch (error) {
           this.reportFrameError?.(error);
         } finally {
@@ -103,17 +116,58 @@ export default class Engine {
     next();
   }
 
-  // 帧异常节流上报：同一个错误反复出现时只打印一次，既不刷屏也不会
-  // 让整条 rAF 循环静默死掉；开发环境可在控制台看到首个完整堆栈。
+  // 帧异常节流上报：同一个错误反复出现时只打印一次；但连续出错达到阈值
+  // 就停帧并给出可见提示，避免坏状态下 60fps 空转、玩家只看到卡死的画面。
   reportFrameError(error) {
+    this.$frameErrors = (this.$frameErrors || 0) + 1;
     const message = (error && error.message) || String(error);
     if (message !== this.$lastFrameError) {
       this.$lastFrameError = message;
       console.error("[Engine] 帧更新异常，循环已跳过该帧", error);
     }
+    if (this.$frameErrors >= MAX_CONSECUTIVE_FRAME_ERRORS) {
+      this.gameStop();
+      console.error(`[Engine] 连续 ${MAX_CONSECUTIVE_FRAME_ERRORS} 帧异常，已停止游戏循环`, error);
+      this.showFatalError(message);
+    }
+  }
+
+  showFatalError(message) {
+    let box = document.getElementById("engine-fatal");
+    if (!box) {
+      box = document.createElement("div");
+      box.id = "engine-fatal";
+      Object.assign(box.style, {
+        position: "fixed",
+        left: "50%",
+        top: "50%",
+        transform: "translate(-50%, -50%)",
+        zIndex: "99999",
+        maxWidth: "80vw",
+        padding: "16px 20px",
+        background: "#1b1b1b",
+        color: "#fff",
+        border: "1px solid #f66",
+        borderRadius: "8px",
+        font: "14px/1.6 sans-serif",
+        textAlign: "center",
+      });
+      const text = document.createElement("div");
+      box.appendChild(text);
+      const button = document.createElement("button");
+      button.textContent = "刷新重试";
+      button.style.marginTop = "12px";
+      button.addEventListener("click", () => location.reload());
+      box.appendChild(button);
+      document.body.appendChild(box);
+    }
+    box.firstChild.textContent = `引擎已停止：连续 ${MAX_CONSECUTIVE_FRAME_ERRORS} 帧异常。${message || ""}`;
   }
 
   gameKeyFrame() {
+    // 录像按帧号记录/回放，帧计数必须单调递增且不随停帧重置。
+    this.$frame = (this.$frame || 0) + 1;
+    this.$eventStream?.tick?.();
     this.$eventStream.calc(this.$root);
     const newRoot = createNode.call(this, this.$app, null);
     this.$root = patchNode(this.$root, newRoot);

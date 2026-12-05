@@ -45,7 +45,7 @@
       "events": [
         {
           "type": "if",
-          "condition": "flags.fairy",
+          "condition": "flags.fairy:0",
           "yes": [
             {
               "type": "setSaveByStr",
@@ -119,7 +119,7 @@
               "no": [
                 {
                   "type": "if",
-                  "condition": "items.sss:-1",
+                  "condition": "items.wand0:-1",
                   "yes": [
                     {
                       "type": "talk",
@@ -146,7 +146,7 @@
                     },
                     {
                       "type": "setSaveByStr",
-                      "data": "items.sss:-1"
+                      "data": "items.wand0:-1"
                     }
                   ],
                   "no": [

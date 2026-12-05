@@ -26,6 +26,7 @@ import commonEvent from "@/events/common"; // 全局事件
 import soundEvent from "@/events/sound"; // 全局声音事件
 import motaEvent from "@/events/mota"; // 全局魔塔
 import itemEvent from "@/events/item"; // 道具拾取（getItem/getItems）
+import { handleKeyDown } from "@/utils/keyboard"; // 键盘操作（方向键/WASD/Esc），走引擎 onKeyDown 派发
 
 export default {
   onCreate() {
@@ -39,6 +40,11 @@ export default {
     this.$event.on("unregisterBlock", (key) => {
       delete this.$state.blockRegistry[key];
     });
+  },
+
+  // 引擎把 keydown 派发到根 view，这里统一分派游戏语义；不再单独挂 window。
+  onKeyDown(e) {
+    handleKeyDown(e, this);
   },
 
   renderWindow() {
@@ -128,22 +134,43 @@ export default {
   },
 
   render() {
-    const { $loader } = this;
+    const { $loader, $config } = this;
+    // 根 view 承接引擎派发的 onKeyDown；同时作为整屏命中区的兜底，
+    // 子节点仍会后访问覆盖命中，不影响原有点击。
+    const rootProps = {
+      size: { width: $config.screen.width, height: $config.screen.height },
+      onKeyDown: (e) => this.onKeyDown(e),
+    };
     if ($loader.getLoading()) {
-      return <Loading />;
-    } else {
-      return (
-        <>
-          {this.renderWindow()}
-          {/* 对话盒在屏幕底部 y=8~12，必须排在 Modal 之前渲染：
-              EventStream 取最后命中的节点，若 Talk 在后，它会盖住弹窗
-              底部的「返回」按钮（绝对 y≈10~12），导致弹窗关不掉。 */}
-          <Talk />
-          {this.renderModal()}
-          <Msg />
-          <FPS />
-        </>
-      );
+      this.$render.light = null;
+      return <view {...rootProps}><Loading /></view>;
     }
+    const { $state } = this;
+    const map = $state.mapId && $loader.getResource("maps")[$state.mapId];
+    const pos = $state.save && $state.save.position;
+    const view = $state.heroView || pos;
+    // 光照跟随主角：x/y 是地图格坐标（和 Hero 同一套），偏移由绘制点
+    // （Floor 地图容器）自己叠加，这里不再传。没有地图（标题/过场/加载）
+    // 或没有地图容器时置 null，暗角只属于地图层。
+    this.$render.light = map && view
+      ? {
+          x: view.x,
+          y: view.y,
+          radius: 4,
+          darkness: 0.42,
+        }
+      : null;
+    return (
+      <view {...rootProps}>
+        {this.renderWindow()}
+        {/* 对话盒在屏幕底部 y=8~12，必须排在 Modal 之前渲染：
+            EventStream 取最后命中的节点，若 Talk 在后，它会盖住弹窗
+            底部的「返回」按钮（绝对 y≈10~12），导致弹窗关不掉。 */}
+        <Talk />
+        {this.renderModal()}
+        <Msg />
+        <FPS />
+      </view>
+    );
   },
 };

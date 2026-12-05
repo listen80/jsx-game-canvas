@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="zh-cn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>魔塔地图编辑器</title>
+<style>
+  body { margin:0; font:14px/1.5 Consolas,monospace; background:#141414; color:#ddd; display:flex; height:100vh; }
+  #left { width:270px; padding:12px; overflow:auto; background:#1c1c1c; border-right:1px solid #333; }
+  #mid { flex:1; padding:12px; overflow:auto; text-align:center; }
+  #right { width:360px; padding:12px; overflow:auto; background:#1c1c1c; border-left:1px solid #333; }
+  h2 { font-size:15px; margin:0 0 8px; color:#ffd54a; }
+  select,textarea,button,input { font:inherit; }
+  select,textarea { width:100%; background:#262626; color:#eee; border:1px solid #444; padding:4px; }
+  textarea { height:280px; resize:vertical; }
+  button { background:#3a3a3a; color:#eee; border:1px solid #555; padding:5px 8px; margin:3px 2px; cursor:pointer; }
+  button:hover { background:#4a4a4a; }
+  #palette { display:grid; grid-template-columns:1fr 1fr; gap:3px; max-height:320px; overflow:auto; }
+  #palette button { margin:0; text-align:left; }
+  #palette button.on { background:#7a5b13; border-color:#ffd54a; }
+  canvas { background:#000; image-rendering:pixelated; max-width:100%; cursor:crosshair; }
+  .hint { color:#888; font-size:12px; }
+  .row { margin-bottom:10px; }
+</style>
+</head>
+<body>
+<div id="left">
+  <h2>地图 / 图块</h2>
+  <div class="row"><select id="floor"></select></div>
+  <div class="row"><button id="reload">重新载入</button><button id="download">导出 JSON</button></div>
+  <div class="row"><input type="file" id="importFile" accept=".json"></div>
+  <h2>地形调色板</h2>
+  <div id="palette"></div>
+  <p class="hint">点格子写入当前图块。0=空地；89=暗墙；90-93=单向箭头（上/下/左/右）。</p>
+</div>
+<div id="mid">
+  <h2 id="title">地图</h2>
+  <canvas id="grid" width="552" height="312"></canvas>
+  <p class="hint" id="status">选择楼层开始编辑</p>
+</div>
+<div id="right">
+  <h2>事件列表 / 编辑</h2>
+  <div class="row"><select id="events"></select></div>
+  <div class="row"><button id="applyEvent">应用修改</button><button id="deleteEvent">删除事件</button><button id="addEvent">在选中格新增</button></div>
+  <textarea id="eventJson" spellcheck="false"></textarea>
+  <p class="hint">事件对象按 JSON 编辑；condition 记得带 :值 后缀。</p>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const canvas = $('grid');
+const ctx = canvas.getContext('2d');
+const CELL = 24;
+let map = null, floors = [], palette = [], selected = 1, cursor = {x:0,y:0}, eventIndex = -1;
+
+function parseDat(text) {
+  const rows = text.split(/\r?\n/).filter((l) => l.trim() && !l.startsWith('//') && !l.startsWith('#'));
+  const keys = rows.shift().split(',');
+  return rows.map((row) => {
+    const parts = row.split(',');
+    const o = {};
+    keys.forEach((k, i) => { if (parts[i]) o[k] = isNaN(parts[i]) ? parts[i] : Number(parts[i]); });
+    return o;
+  });
+}
+
+function renderPalette() {
+  $('palette').innerHTML = '';
+  [{id:0,name:'空地'}].concat(palette).forEach((p) => {
+    const b = document.createElement('button');
+    b.textContent = `${p.id} ${p.name}`;
+    b.className = p.id === selected ? 'on' : '';
+    b.onclick = () => { selected = p.id; renderPalette(); };
+    $('palette').appendChild(b);
+  });
+}
+
+function draw() {
+  if (!map) return;
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const rows = map.mapTerrains || [];
+  for (let y = 0; y < rows.length; y++) {
+    for (let x = 0; x < rows[y].length; x++) {
+      const v = rows[y][x] || 0;
+      ctx.fillStyle = v ? '#334' : '#111';
+      ctx.fillRect(x*CELL, y*CELL, CELL-1, CELL-1);
+      if (v) {
+        ctx.fillStyle = '#ffd54a';
+        ctx.font = '11px monospace';
+        ctx.fillText(String(v), x*CELL+3, y*CELL+14);
+      }
+    }
+  }
+  ctx.strokeStyle = '#ff5252';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(cursor.x*CELL, cursor.y*CELL, CELL-1, CELL-1);
+}
+
+function refreshEvents() {
+  const sel = $('events');
+  sel.innerHTML = '';
+  (map.mapEvents || []).forEach((e, i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = `${i}: (${e.x},${e.y}) ${e.type || ''}`;
+    sel.appendChild(opt);
+  });
+  if (eventIndex >= 0 && eventIndex < sel.options.length) sel.value = eventIndex;
+  eventIndex = sel.value === '' ? -1 : Number(sel.value);
+  $('eventJson').value = eventIndex >= 0 ? JSON.stringify(map.mapEvents[eventIndex], null, 2) : '';
+}
+
+async function loadMap(id) {
+  const res = await fetch(`Maps/${id}.json`);
+  map = await res.json();
+  $('title').textContent = `${id} ${map.name || ''}`;
+  $('status').textContent = `地图 ${map.mapTerrains[0].length} x ${map.mapTerrains.length}，${(map.mapEvents||[]).length} 个事件`;
+  eventIndex = -1;
+  draw(); refreshEvents();
+}
+
+async function init() {
+  const config = await fetch('config.json').then((r) => r.json());
+  floors = config.save.floors;
+  floors.forEach((id) => {
+    const opt = document.createElement('option');
+    opt.value = id; opt.textContent = id;
+    $('floor').appendChild(opt);
+  });
+  palette = parseDat(await fetch('Data/mapping.dat').then((r) => r.text())).filter((r) => r.type === 'terrains');
+  renderPalette();
+  await loadMap(floors[0]);
+}
+
+$('floor').onchange = (e) => loadMap(e.target.value);
+$('reload').onclick = () => loadMap($('floor').value);
+$('download').onclick = () => {
+  if (!map) return;
+  const blob = new Blob([JSON.stringify(map, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${$('floor').value}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+$('importFile').onchange = (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try { map = JSON.parse(reader.result); eventIndex=-1; draw(); refreshEvents(); $('status').textContent = '已从本地文件载入，可检查后导出'; }
+    catch (err) { alert('JSON 解析失败：' + err.message); }
+  };
+  reader.readAsText(file);
+};
+canvas.onclick = (e) => {
+  if (!map) return;
+  const r = canvas.getBoundingClientRect();
+  const x = Math.floor((e.clientX - r.left) / r.width * canvas.width / CELL);
+  const y = Math.floor((e.clientY - r.top) / r.height * canvas.height / CELL);
+  if (y < 0 || x < 0 || y >= map.mapTerrains.length || x >= map.mapTerrains[y].length) return;
+  cursor = {x,y};
+  map.mapTerrains[y][x] = selected;
+  draw();
+  $('status').textContent = `已写入 (${x},${y}) = ${selected}`;
+};
+$('events').onchange = (e) => { eventIndex = Number(e.target.value); $('eventJson').value = JSON.stringify(map.mapEvents[eventIndex], null, 2); };
+$('applyEvent').onclick = () => {
+  if (eventIndex < 0) return;
+  try { map.mapEvents[eventIndex] = JSON.parse($('eventJson').value); refreshEvents(); $('status').textContent = '事件已更新'; }
+  catch (err) { alert('JSON 解析失败：' + err.message); }
+};
+$('deleteEvent').onclick = () => {
+  if (eventIndex < 0) return;
+  map.mapEvents.splice(eventIndex, 1); eventIndex=-1; refreshEvents(); $('status').textContent = '事件已删除';
+};
+$('addEvent').onclick = () => {
+  map.mapEvents = map.mapEvents || [];
+  map.mapEvents.push({x:cursor.x, y:cursor.y, type:'', condition:'', event:''});
+  eventIndex = map.mapEvents.length - 1;
+  refreshEvents(); $('status').textContent = `已在 (${cursor.x},${cursor.y}) 新增事件`;
+};
+init().catch((e) => { $('status').textContent = '初始化失败：' + e.message; });
+</script>
+</body>
+</html>
