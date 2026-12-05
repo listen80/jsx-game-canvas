@@ -3,6 +3,7 @@ import Hero from "@/ui/event/Hero";
 
 import { findPath } from "@/utils/physics";
 import { getBlockKey, isSolidBlock, isDarkWallBlock, arrowDirOf } from "@/utils/block";
+import { eventVisible } from "@/utils/mapBlocks";
 
 // 每格行走补间默认时长（毫秒），可在设置面板里调整。逻辑坐标 save.position
 // 始终是整数格，heroView 是渲染用的浮点坐标，补间期间两者分离，避免碰撞/存档读到半个格子。
@@ -104,6 +105,9 @@ export default {
   getMapEventsDataX() {
     const { mapId } = this.$state;
     return this.mapJSON.mapEvents
+      // 同格候选图块（24 层的魔龙/血影）按 when / unless 二选一，
+      // 当前不该出现的那套直接不建节点，否则两块图叠在一起、注册表还会互相覆盖
+      .filter((item) => eventVisible(item, this.$state))
       .filter((item) => !this.mapsDestroyTerrains[this.getKey(mapId, item.x, item.y)])
       .slice();
   },

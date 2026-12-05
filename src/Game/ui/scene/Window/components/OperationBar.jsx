@@ -96,7 +96,7 @@ export default {
               onClick={this.onClick}
             >
               <icon image="icons" size={size} sposition={sposition} />
-              <text
+              <view
                 position={{ x: 1.5 }}
                 size={{ height: 1, width: 2.5 }}
                 style={{
@@ -108,7 +108,7 @@ export default {
                 bgColor={PANEL.hudBg}
               >
                 {text}
-              </text>
+              </view>
             </view>
           );
         })}

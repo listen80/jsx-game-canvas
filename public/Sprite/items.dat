@@ -20,7 +20,7 @@ bigFly,大飞羽,update,hero.hp:4000;lv:3;atk:30;def:30
 boxKey,钥匙盒,update,items.yellowKey:1;blueKey:1;redKey:1
 moneyPocket,钱袋,update,money:300
 pickaxe,锄头,special,
-holyWater,圣水,special,
+holyWater,圣水,special,hero.hp:*2
 wand0,冰之灵杖,special,
 wand1,炎之灵杖,special,
 wand2,心之灵杖,special,

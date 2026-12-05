@@ -4,6 +4,7 @@ import Particles from "./Particles";
 import { getNodeOffset } from "../utils/layout";
 import {
   isArray,
+  isBoolean,
   isDisalbedElement,
   isComponent,
   isElement,
@@ -96,7 +97,9 @@ export default class Render extends Draw {
         this.drawImage(node, offsetX, offsetY);
       }
 
-      if (text != null) {
+      // 布尔 text 同样不画：`text={cond && "…"}` 在 cond 为假时是 false，
+      // 直接写进画布就是字面量「false」。
+      if (text != null && !isBoolean(text)) {
         this.drawText(node, offsetX, offsetY, offsetParent);
       }
 
@@ -162,6 +165,12 @@ export default class Render extends Draw {
     // component
     // view node
     if (isUndefined(createdNode)) {
+      return;
+    }
+    // React 语义：布尔值不产生任何输出。条件渲染 `{cond && <view/>}` 在
+    // cond 为 false 时子节点就是 false，若继续走 drawTextPrimitiv 会把
+    // 字面量「false」画进画面（对话框最后一句、战斗提示都出现过）。
+    if (isBoolean(createdNode)) {
       return;
     }
     if (isElement(createdNode)) {
