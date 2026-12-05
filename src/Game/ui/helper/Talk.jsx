@@ -10,6 +10,8 @@ import {
 // npcs.png 一行一个 NPC、每行两帧横排（32px/帧），所以 sposition.sy 就是
 // npcs.dat 里的行序；hero.png 是 4x4（4 朝向 x 4 帧），sy=0 为正面。
 // boss.png 例外：3x3 格一帧，魔龙 sy=0、血影 sy=3，靠 scale 告诉引擎帧尺寸。
+// 这份表只用于「前缀点名、但没有图块来源」的场合（过场对白、纯文字事件）；
+// 地图上跟 NPC 说话时，头像直接取触发那一格的图集数据，比这里准。
 const SPEAKERS = {
   勇士: { image: "Characters/hero.png", sx: 0, sy: 0, scale: 1 },
   仙子: { image: "npcs", sx: 0, sy: 3, scale: 1 },
@@ -21,6 +23,32 @@ const SPEAKERS = {
   魔龙: { image: "boss", sx: 0, sy: 0, scale: 3 },
   血影: { image: "boss", sx: 0, sy: 3, scale: 3 },
 };
+
+// 只有人物/首领/怪物图块能当「说话的人」；石碑、宝箱、地面等触发的对话
+// 不该长出一个头像。
+const AVATAR_TYPES = ["npcs", "boss", "enemys"];
+
+// npcs.dat 只有 id 列、没有 name 列（enemys.dat / boss.dat 都有中文名列），
+// 而台本里的前缀写的是中文。这张表把图块 id 补成中文名，用来判断
+// 「这一句是不是本格的人在说」——NPC 换了装扮、加了新面孔，只需在这里补一行。
+const NPC_NAMES = {
+  oldMan: "老人",
+  businessMan: "商人",
+  thief: "小偷",
+  fairy: "仙子",
+  pinkShop: "商人",
+  blueShop: "商人",
+  princess: "公主",
+  magician: "魔法师",
+};
+
+// 触发者的中文名：enemys/boss 已有中文名（cnName），npcs 靠上面的表补。
+function sourceNameOf(source) {
+  if (!source || !source.name) {
+    return null;
+  }
+  return NPC_NAMES[source.name] || source.name;
+}
 
 // 头像边长与左侧留白（单位：格）。留白是固定的：台词列不随上下交替左右跳，
 // 否则每换一句文字整体横移一次，读起来晃眼。
@@ -66,33 +94,56 @@ function wrapText(text, maxPx) {
   return lines;
 }
 
-// 从「仙子：……」里取说话人。只认白名单：台词里还有「记住：」「（原版设定：」
-// 这类冒号，按正则盲取会造出不存在的说话人。认不出来就沿用上一句的说话人。
-function parseSpeaker(text, prev) {
-  const first = String(text).split("\n")[0];
-  const matched = /^([^：:\s]{1,6})[：:]/.exec(first);
-  if (matched && SPEAKERS[matched[1]]) {
-    return matched[1];
+// 取触发对话那一格的图集当头像。npcs/boss/enemys 的 data 里 sy 已经按帧尺寸
+// 换算过（boss 是 3），frameScale 与之一致，所以这里原样传给 sposition/spixelRatio。
+function avatarFromSource(source) {
+  if (!source || !source.image || !AVATAR_TYPES.includes(source.type)) {
+    return null;
   }
-  return prev;
+  return {
+    image: source.image,
+    sx: 0,
+    sy: source.sy || 0,
+    scale: source.frameScale || 1,
+  };
 }
 
-// 整段对话一次性排好版：折行结果、每句的说话人与头像位置、对话框高度。
+// 从「仙子：……」里取说话人。只认白名单 + 本次对话的触发者：
+// 台词里还有「记住：」「（原版设定：」这类冒号，按正则盲取会造出不存在的说话人。
+// 认不出来就沿用上一句；连上一句都没有（首句只有「……」），那就是触发者在说。
+function parseSpeaker(text, prev, sourceName) {
+  const first = String(text).split("\n")[0];
+  const matched = /^([^：:\s]{1,6})[：:]/.exec(first);
+  if (matched) {
+    const name = matched[1];
+    if (SPEAKERS[name] || name === sourceName) {
+      return name;
+    }
+  }
+  if (prev !== null) {
+    return prev;
+  }
+  return sourceName || null;
+}
+
+// 整段对话一次性排好版：折行结果、每句的说话人与头像、对话框高度。
 // 对话框高度取整段的最大行数，避免逐句高度不一导致框体上下跳。
-function buildLayout(list, screen) {
+function buildLayout(list, screen, source) {
   const boxWidth = screen.width - 2;
   const pixelRatio = screen.pixelRatio || 32;
+  const sourceName = sourceNameOf(source);
+  const sourceAvatar = avatarFromSource(source);
   let prevSpeaker = null;
-  let side = "up";
   const items = list.map((raw) => {
     const text = String(raw == null ? "" : raw);
-    const speaker = parseSpeaker(text, prevSpeaker);
-    // 换人即换边：同一个人连说几句保持原位，只有说话人变了才上下交替。
-    if (prevSpeaker !== null && speaker !== prevSpeaker) {
-      side = side === "up" ? "down" : "up";
-    }
+    const speaker = parseSpeaker(text, prevSpeaker, sourceName);
     prevSpeaker = speaker;
-    return { text, speaker, avatar: SPEAKERS[speaker] || null, side };
+    // 说话人是这一格的 NPC 本身时用图块数据（换装/新 NPC 都不用改这张表），
+    // 其余（勇士、以及前缀点名的他人）走白名单。
+    const avatar = speaker && sourceName === speaker
+      ? sourceAvatar
+      : SPEAKERS[speaker] || null;
+    return { text, speaker, avatar };
   });
 
   const hasAvatar = items.some((item) => item.avatar);
@@ -127,6 +178,8 @@ export default {
     this.index = 0;
     this.next = null;
     this.layout = null;
+    // 本次对话的触发者（NPC/首领图块）；null 表示纯文字/过场对白
+    this.source = null;
     this.onTalk = this.onTalk.bind(this);
     this.onClick = this.onClick.bind(this);
     this.onSkip = this.onSkip.bind(this);
@@ -149,12 +202,17 @@ export default {
     this.index = 0;
     this.next = null;
     this.layout = null;
+    this.source = null;
     this.$state.talking = false;
     next && next();
   },
 
   onTalk(data, mixin, next) {
     const list = Array.isArray(data) ? data : [data];
+    // 触发者由 EventBlock 放在 $state 上（事件总线的形参被 data/next 占满）。
+    // 读完即清，避免下一次无来源的对白（过场）捡到上一个 NPC。
+    this.source = this.$state.talkSource || null;
+    this.$state.talkSource = null;
     this.talks = list;
     this.index = 0;
     this.layout = null;
@@ -171,6 +229,7 @@ export default {
     this.index = 0;
     this.next = null;
     this.layout = null;
+    this.source = null;
     this.$state.talking = false;
     next && next();
   },
@@ -207,13 +266,12 @@ export default {
     this.$event.off("gotoTitle", this.clearTalk);
   },
 
-  // 头像两个位置都在对话框内部：side=up 贴框内左上，side=down 贴框内左下。
-  // 早期把「上」画在框外上方，会压住左侧状态栏的攻击/防御数值，观感别扭；
-  // 统一收进框内后，头像只在左栏内上下移动，人物与台词列互不干扰。
+  // 头像固定在框内左栏的垂直居中处。早先是按说话人上下交替（左上/左下），
+  // 对话来回时头像上下跳，读着别扭；位置固定、只换人不换位更安静。
   // 坐标是相对父节点（对话框）的，不是屏幕坐标。
   renderAvatar(item, boxHeight) {
     const src = item.avatar;
-    const y = item.side === "up" ? 0.12 : boxHeight - AVATAR_SIZE - 0.12;
+    const y = (boxHeight - AVATAR_SIZE) / 2;
     return (
       <view
         position={{ x: 0.15, y }}
@@ -239,7 +297,7 @@ export default {
     const screen = this.$config.screen;
     // 排版按整段对话缓存：每帧重新 measureText 会白白拖慢渲染。
     if (!this.layout) {
-      this.layout = buildLayout(this.talks, screen);
+      this.layout = buildLayout(this.talks, screen, this.source);
     }
     const { boxWidth, boxHeight, textX, hasAvatar } = this.layout;
     const item = this.layout.items[Math.min(this.index, this.layout.items.length - 1)];
