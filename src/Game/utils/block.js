@@ -16,6 +16,11 @@ export function markDestroyed($state, key, next) {
 // 需要钥匙才能开的门（门本身是实心块：撞门时站在门前，不会踩上门格）
 export const KEY_DOORS = ["yellowDoor", "redDoor", "blueDoor"];
 
+// 纯障碍门：钢门在原版里是堵死的隔断，撞上去只该停在门前，不能踩上去。
+// 早先只把黄/红/蓝门算实心，钢门落到 Floor 的「/Door$/ 撞门后可进入」分支，
+// 撞一下就走上去了 —— MT22 用它围出的整圈墙形同虚设。
+export const SOLID_TERRAINS = ["steelDoor"];
+
 // 暗墙：外观与空地相同的隐形墙。首次撞上揭示为黄墙（写入 save.revealedDarkWalls
 // 永久记录，读档/换层回来仍是墙），BFS 与实心判定都把它当障碍。
 export const DARK_WALL = "darkWall";
@@ -56,7 +61,7 @@ export function isSolidBlock(block) {
   if (type === "npcs") {
     return true;
   }
-  if (type === "terrains" && KEY_DOORS.includes(name)) {
+  if (type === "terrains" && (KEY_DOORS.includes(name) || SOLID_TERRAINS.includes(name))) {
     return true;
   }
   return false;

@@ -36,6 +36,7 @@ id,type,name
 63,items,moneyPocket
 48,items,pickaxe
 56,items,holyWater
+71,items,wand0
 72,items,wand1
 73,items,wand2
 

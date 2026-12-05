@@ -58,7 +58,7 @@
             },
             {
               "type": "setSaveByStr",
-              "data": "items.wand0:1"
+              "data": "items.wand2:1"
             },
             {
               "type": "removeSelf"

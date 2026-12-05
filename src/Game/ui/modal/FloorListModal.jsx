@@ -13,7 +13,7 @@ import {
 
 // 地图 JSON 按需加载，弹窗刚打开时可能还没拿到全部 name。
 // 这里给出与 JSON 一致的中文兜底，避免先闪一屏 MT0/MT1 这样的英文 id。
-// 楼层名统一走 floorName 工具（23 层支线用「炎 / 心」）。
+// 楼层名统一走 floorName 工具（23 层支线用「炎 / 冰」）。
 function fallbackName(id) {
   return fallbackFloorName(id);
 }

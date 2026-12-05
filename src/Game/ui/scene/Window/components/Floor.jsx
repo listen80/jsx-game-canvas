@@ -440,17 +440,20 @@ export default {
       this.tip("前面是墙，无法通过");
       return false;
     }
-    // 实心交互块（NPC / 需要钥匙的门）：撞上去人物不移动，停在当前格（相邻格），
+    // 实心交互块（NPC / 门）：撞上去人物不移动，停在当前格（相邻格），
     // 只触发该块自己的交互：
     // - NPC：触发对话，人物不会走到 NPC 身上
     // - 黄/红/蓝门：先判钥匙，有钥匙开门（播开门动画），没钥匙弹提示
+    // - 钢门：不带钥匙逻辑，就是一面墙，撞上去只弹「打不开」；
+    //   带事件链的钢门（如 MT10 那扇撞开即消失）在这一步就把事件跑掉
     // 事件当场触发，不延后到落格 —— 人物根本没有落到那一格。
     if (isSolidBlock(block)) {
       this.pendingInteract = null;
       block.onZhuangji();
       return false;
     }
-    // 其余门（钢门/特殊门等，无钥匙逻辑）：门前先触发事件，事件通过才走上去
+    // 特殊门（specialDoor 等非实心门）：门前先触发事件，事件通过才走上去。
+    // 钢门不在这里 —— 它已被 isSolidBlock 拦在上面，撞上去永远停在门前。
     if (type === "terrains" && /Door$/.test(name || "")) {
       const opened = block.onZhuangji();
       if (opened === false) {
