@@ -53,7 +53,9 @@ function walkEvents(list, visit) {
   list.forEach((e) => {
     if (!e || typeof e !== 'object') return;
     visit(e);
-    ['events', 'yes', 'false', 'then', 'else'].forEach((key) => {
+    // if 的否定分支两种写法都存在：MT22 用 false、其余用 no（EventBlock 里
+    // no || e.false）。漏掉 no 会让整条否定分支跳过所有校验。
+    ['events', 'yes', 'no', 'false', 'then', 'else'].forEach((key) => {
       if (Array.isArray(e[key])) walkEvents(e[key], visit);
     });
     if (e.event && Array.isArray(e.event)) walkEvents(e.event, visit);
@@ -67,6 +69,18 @@ const ARROW_BY_ID = { 90: [0, -1], 91: [0, 1], 92: [-1, 0], 93: [1, 0] };
 // flags.* 的约定：写入 -1 表示「已触发」，读取用 :0 判首次；数量型（items/
 // money/exp/hero.*）的语义是「够扣」，:-N 才是「至少 N 个」，:0 与正数恒真。
 const QUANTITY_CONTEXTS = ['items', 'money', 'exp', 'hero'];
+// flags 读写登记表：写入符号与读取后缀要配对，否则条件恒真/恒假（见 main 第 5 步）
+const flagWrites = Object.create(null);
+const flagReads = Object.create(null);
+const noteFlag = (table, name, value) => {
+  (table[name] || (table[name] = new Set())).add(value);
+};
+const scanFlagText = (text, table) => {
+  String(text || '').split('&').forEach((part) => {
+    const m = /^\s*flags\.([\w$]+)\s*:\s*(-?\d+)\s*$/.exec(part);
+    if (m) noteFlag(table, m[1], Number(m[2]));
+  });
+};
 
 function isWalkable(value, mappingById) {
   if (!value) return true;
@@ -106,9 +120,19 @@ function reachSet(map, mappingById, start, arrowsOn) {
   return seen;
 }
 
-const loadMapExits = (map) =>
-  (map.mapEvents || []).filter((ev) =>
-    (ev.events || []).some((e) => e && e.type === 'loadMap'));
+// 出口可能是顶层 loadMap，也可能包在 if 分支里。只扫顶层会漏掉这些出口，
+// 导致死路查不出来（历史上 MT23s 花形门就曾按封印状态分流到 MT24/MT24s）。
+const loadMapExits = (map) => {
+  const out = [];
+  (map.mapEvents || []).forEach((ev) => {
+    let has = false;
+    walkEvents(ev.events || [], (e) => {
+      if (e && e.type === 'loadMap') has = true;
+    });
+    if (has) out.push(ev);
+  });
+  return out;
+};
 
 function checkShape(map, where) {
   const rows = map.mapTerrains || [];
@@ -185,6 +209,9 @@ function checkCondition(cond, where) {
       return;
     }
     const isFlag = target.indexOf('flags.') === 0;
+    // timeLimit 是引擎内建的时间条件（单位秒，语义「开局至今 ≤ N 秒」），
+    // 值恒为正数，不适用下面的「数量型应写负值」规则。
+    if (target === 'timeLimit') return;
     if (isFlag && num > 0) {
       add('warn', where, `condition「${part}」恒真：flags 标记应写入 :−1，判定用 :0 或 :−1`);
     }
@@ -237,6 +264,19 @@ function main() {
     (spriteTables.enemys || []).concat(spriteTables.boss || []).map((row) => row.id)
   );
   const itemIds = new Set((spriteTables.items || []).map((row) => row.id));
+  const bossIdByName = Object.fromEntries(
+    mapping.filter((m) => m.type === 'boss').map((m) => [m.name, m.id])
+  );
+
+  // boss 图集行序是 sy 的唯一来源（EventBlock 按行下标 × FRAME_SCALE 抽帧）：
+  // mapping.dat 里的 boss 顺序必须与 boss.dat 数据行一致，否则「显示的是魔龙、
+  // 实际打的是血影」，且数值取自错误的行。
+  mapping.filter((m) => m.type === 'boss').forEach((m, i) => {
+    const row = (spriteTables.boss || [])[i];
+    if (row && row.id !== m.name) {
+      add('warn', 'Data/mapping.dat', `boss ${m.name}(${m.id}) 排在 boss.dat 第 ${i + 1} 行应为 ${row.id}，图集 sy 会错位`);
+    }
+  });
 
   // 3. 商店与音效资源
   (config.save.shops || []).forEach((id) => {
@@ -278,6 +318,36 @@ function main() {
         }
       }
     }));
+    // 同格候选图块的展示条件（when / unless）：与 if / requireFlag 同一套 DSL，
+    // 写错符号会让魔龙和血影永远只出现一个，属于静默失效，必须校验。
+    (map.mapEvents || []).forEach((ev) => {
+      if (ev.when) {
+        checkCondition(ev.when, `${where} (${ev.x},${ev.y}) when`);
+        scanFlagText(ev.when, flagReads);
+      }
+      if (ev.unless) {
+        checkCondition(ev.unless, `${where} (${ev.x},${ev.y}) unless`);
+        scanFlagText(ev.unless, flagReads);
+      }
+    });
+    // 同格多套候选图块必须各自带 when / unless：否则两套会同时渲染，
+    // blockRegistry 又是按 (mapId,x,y) 单 key 注册，后建的会把先建的盖掉，
+    // 玩家看到的是随机一块、打到的是另一只怪。
+    (() => {
+      const groups = Object.create(null);
+      (map.mapEvents || []).forEach((ev) => {
+        const key = `${ev.x},${ev.y}`;
+        (groups[key] = groups[key] || []).push(ev);
+      });
+      Object.keys(groups).forEach((key) => {
+        const group = groups[key];
+        if (group.length < 2) return;
+        const naked = group.filter((ev) => !ev.when && !ev.unless).length;
+        if (naked) {
+          add('error', `${where} (${key})`, `同格 ${group.length} 个图块，其中 ${naked} 个没有 when/unless，会同时渲染`);
+        }
+      });
+    })();
     (map.mapEvents || []).forEach((ev) => {
       walkEvents(ev.events || [], (e) => {
         if (e.type && !handlers.has(e.type) && !['if', 'playSound'].includes(e.type)) {
@@ -285,6 +355,10 @@ function main() {
         }
         if (e.condition) {
           checkCondition(e.condition, `${where} (${ev.x},${ev.y})`);
+          scanFlagText(e.condition, flagReads);
+        }
+        if (e.type === 'setSaveByStr' && typeof e.data === 'string') {
+          scanFlagText(e.data, flagWrites);
         }
         // data 可能是数组（talk 台词），数组的 .map 是 Array.prototype.map，
         // 必须排除，否则会把函数当楼层 id 报错。
@@ -298,6 +372,11 @@ function main() {
         // 直接 next()），玩家看到的是「打了没反应」。
         if (e.type === 'enemy' && typeof e.data === 'string' && !enemyIds.has(e.data)) {
           add('error', `${where} (${ev.x},${ev.y})`, `enemy 引用的怪物 ${e.data} 不在 enemys/boss.dat`);
+        }
+        // boss 格：事件 value 决定画哪一帧（mapping.dat 的 boss id），必须与
+        // enemy 是同一种怪。魔龙 257 / 血影 258 混用会「看到 A 打到 B」。
+        if (e.type === 'enemy' && bossIdByName[e.data] !== undefined && ev.value !== bossIdByName[e.data]) {
+          add('error', `${where} (${ev.x},${ev.y})`, `boss ${e.data} 应使用图块 ${bossIdByName[e.data]}，当前事件 value ${ev.value}`);
         }
         if (e.type === 'getItem' && typeof e.data === 'string' && !itemIds.has(e.data)) {
           add('error', `${where} (${ev.x},${ev.y})`, `getItem 引用的道具 ${e.data} 不在 items.dat`);
@@ -315,6 +394,31 @@ function main() {
     mp3s.forEach((name) => {
       if (!soundFiles.has(path.basename(name))) add('error', where, `音效 ${name} 不存在`);
     });
+  });
+
+  // 5. flags 读写配对：flags 是「够扣」语义，写入值的符号必须与读取后缀匹配，
+  //    否则条件恒真/恒假而不报错（relicLost 写成 +1 时 :0 判定就永远为真）。
+  //    约定：写 -1 → 读 :0 判「未触发」；写 +1 → 读 :-1 判「已触发」。
+  Object.keys(flagWrites).forEach((name) => {
+    const writes = flagWrites[name];
+    const reads = flagReads[name];
+    if (!reads || !reads.size) return;
+    const signs = new Set([...writes].map((v) => (v < 0 ? 'neg' : v > 0 ? 'pos' : 'zero')));
+    if (signs.has('zero')) {
+      add('warn', 'Data/flags', `flags.${name} 写入 0，相当于没写；标记用 -1（+ 读 :0）或 1（+ 读 :-1）`);
+      return;
+    }
+    if (signs.size > 1) {
+      add('warn', 'Data/flags', `flags.${name} 同时被写成负数与正数，读写语义会互相冲突`);
+      return;
+    }
+    const neg = signs.has('neg');
+    // 读取后缀存的是数字（-1 或 0），比较必须同类型，否则全量误报
+    const expect = neg ? 0 : -1;
+    const bad = [...reads].filter((v) => v !== expect).map((v) => String(v));
+    if (bad.length) {
+      add('warn', 'Data/flags', `flags.${name} 写入 ${neg ? '-1' : '1'}，读取应用 :${expect}，实际出现 :${bad.join('、:')}`);
+    }
   });
 
   const errors = issues.filter((i) => i.level === 'error');

@@ -1,6 +1,6 @@
 import { getBlockKey, isSolidBlock, KEY_DOORS, DARK_WALL, ARROW_DIRS, ARROW_GLYPHS } from "@/utils/block";
 import { isBattleFailed } from "@/utils/battle";
-import { convertPropertyStr } from "@/utils/format";
+import { convertPropertyStr, isMultiply } from "@/utils/format";
 import { saveAuto } from "@/utils/save";
 import { TITLE_FONT } from "../modal/theme";
 
@@ -36,6 +36,13 @@ function describeProperty(property) {
         return;
       }
       const name = PROPERTY_NAMES[key] || key;
+      // 倍数项（hero.hp:*2）：原版圣水/十字架按比例成长，显示成「生命×2」，
+      // 不能走 +N 的文案，否则会出现「生命+1.3333」这种让人误解的数字。
+      if (isMultiply(value)) {
+        const ratio = Math.round(value.mul * 100) / 100;
+        parts.push(`${name}×${ratio}`);
+        return;
+      }
       parts.push(`${name}${value > 0 ? "+" : ""}${value}`);
     });
   });
@@ -289,10 +296,13 @@ export default {
       // 拾取音效由 getItem handler 统一发（special → constants.mp3，
       // 其余 → item.mp3），这里不再单独播，避免一次拾取响两遍。
       if (type === "normal" || type === "special") {
+        // special 里带 property 的（圣水：当前生命翻倍）也要把效果写进提示，
+        // 否则玩家只看到「获得圣水」，不知道生命已经变了。
+        const detail = type === "special" ? describeProperty(property) : "";
         this.event = [
           {
             type: "message",
-            data: `获得${item.name}`,
+            data: `获得${item.name}${detail ? `（${detail}）` : ""}`,
           },
           {
             type: "getItem",

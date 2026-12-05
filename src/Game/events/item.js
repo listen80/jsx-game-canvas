@@ -1,3 +1,5 @@
+import { setSaveByStr } from "../utils/save";
+
 const getItems = "getItems";
 const getItem = "getItem";
 
@@ -39,6 +41,20 @@ const namesOf = (data) => {
   return data ? [data] : [];
 };
 
+// special 类道具也可能带 property（原版圣水：当前生命翻倍）。
+// update 类在 EventBlock 里已按 property 生效，这里只补 special，
+// 否则同一次拾取会结算两遍。
+const applySpecialProperty = ($state, $loader, names) => {
+  const table = ($loader && $loader.getResource && $loader.getResource("sprites")) || {};
+  const items = table.items || {};
+  names.forEach((name) => {
+    const item = items[name];
+    if (item && item.type === "special" && item.property) {
+      setSaveByStr($state, item.property);
+    }
+  });
+};
+
 export default {
   // 支持两种数据格式：
   //   { yellowKey: 1, blueKey: 2 }  （地图 DSL，MT0 仙子用这种）
@@ -52,6 +68,7 @@ export default {
       Object.entries(dataList).forEach(([name, count]) => {
         items[name] = (items[name] || 0) + toCount(count);
       });
+      applySpecialProperty($state, $loader, names);
       playPickupSound($loader, $sound, names);
     } else {
       const list = (dataList && dataList.array) || dataList || [];
@@ -72,6 +89,7 @@ export default {
       items[data] = (items[data] || 0) + 1;
     }
     playPickupSound($loader, $sound, namesOf(data));
+    applySpecialProperty($state, $loader, namesOf(data));
     next && next();
   },
 };

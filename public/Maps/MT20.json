@@ -43,6 +43,13 @@
       "value": 87,
       "events": [
         {
+          "type": "requireFlag",
+          "data": {
+            "check": "flags.crossGiven:-1",
+            "message": "第二十一层的阶梯还没有出现……先把第7层的十字架交给序章的仙子吧。"
+          }
+        },
+        {
           "type": "loadMap",
           "data": {
             "mapId": "MT21",

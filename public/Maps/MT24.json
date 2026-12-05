@@ -24,10 +24,29 @@
       "x": 6,
       "y": 4,
       "value": 257,
+      "unless": "flags.sealOpen:-1",
       "events": [
         {
           "type": "enemy",
           "data": "magicDragon"
+        },
+        {
+          "type": "loadMap",
+          "data": {
+            "mapId": "MT_END"
+          }
+        }
+      ]
+    },
+    {
+      "x": 6,
+      "y": 4,
+      "value": 258,
+      "when": "flags.sealOpen:-1",
+      "events": [
+        {
+          "type": "enemy",
+          "data": "octopus"
         },
         {
           "type": "loadMap",

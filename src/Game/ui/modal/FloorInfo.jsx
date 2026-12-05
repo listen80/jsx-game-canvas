@@ -15,7 +15,7 @@ const HEIGHT = 10.5;
 
 // 统计地图里出现过的某一类图元种类数（按 mapping.dat 的 name 去重）。
 // 纯数据函数，不能用 this，也不要在里面写 JSX。
-function countTypes(map, mapping, type) {
+function countTypes(map, mapping, type, $state) {
   const names = Object.create(null);
   const collect = (value) => {
     const info = mapping && mapping[value];
@@ -23,7 +23,8 @@ function countTypes(map, mapping, type) {
       names[info.name] = true;
     }
   };
-  forEachMapBlock(map, collect);
+  // 同格候选图块按 when / unless 二选一，只统计当前存在的那套
+  forEachMapBlock(map, collect, $state);
   return Object.keys(names).length;
 }
 
@@ -112,8 +113,8 @@ export default {
     const shops = this.$loader.getResource("shops") || {};
     const pos = (save && save.position) || { x: 0, y: 0 };
 
-    const monsters = countTypes(map, mapping, "enemys");
-    const items = countTypes(map, mapping, "items");
+    const monsters = countTypes(map, mapping, "enemys", this.$state);
+    const items = countTypes(map, mapping, "items", this.$state);
     const floorNo = Number((String(map.name || "").match(/\d+/) || [])[0] || 0);
     const localShops = (save.shops || [])
       .map((id) => shops[id] && shops[id].title)

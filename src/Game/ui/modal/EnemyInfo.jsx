@@ -173,7 +173,8 @@ export default {
       if (!alive(x, y)) return;
       names[info.name] = (names[info.name] || 0) + 1;
     };
-    forEachMapBlock(map, collect);
+    // 同格候选图块（24 层按封印状态二选一的怪）只统计当前存在的那一套
+    forEachMapBlock(map, collect, this.$state);
     this.dataSource = Object.keys(names)
       .map((name) => {
         const enemy = spriteEnemys[name];

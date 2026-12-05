@@ -47,10 +47,11 @@
           "data": "vampire"
         },
         {
-          "type": "loadMap",
-          "data": {
-            "mapId": "MT_END"
-          }
+          "type": "removeBlock"
+        },
+        {
+          "type": "message",
+          "data": "冥灵魔王倒下了，通往第22层的路已经打开。"
         }
       ]
     },
