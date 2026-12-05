@@ -87,8 +87,10 @@ function isWalkable(value, mappingById) {
   const info = mappingById[value];
   if (!info) return false;
   if (info.type === 'terrains') {
-    // 暗墙揭示后是黄墙，永远不可通；单向箭头单独在 reachSet 里判方向
-    return !(/Wall$/.test(info.name) || info.name === 'darkWall');
+    // 暗墙揭示后是黄墙，永远不可通；单向箭头单独在 reachSet 里判方向。
+    // 钢门同引擎的 isSolidBlock：站不到那一格上，只有挂事件链的能撞开（这里按挡死算，
+    // 宁可报出「只剩一条路」也别放过堵路）。
+    return !(/Wall$/.test(info.name) || info.name === 'darkWall' || info.name === 'steelDoor');
   }
   if (info.type === 'animates') return false;
   return true;

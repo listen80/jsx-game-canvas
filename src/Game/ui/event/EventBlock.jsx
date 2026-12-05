@@ -1,4 +1,4 @@
-import { getBlockKey, isSolidBlock, KEY_DOORS, DARK_WALL, ARROW_DIRS, ARROW_GLYPHS } from "@/utils/block";
+import { getBlockKey, isSolidBlock, KEY_DOORS, SOLID_TERRAINS, DARK_WALL, ARROW_DIRS, ARROW_GLYPHS } from "@/utils/block";
 import { isBattleFailed } from "@/utils/battle";
 import { convertPropertyStr, isMultiply } from "@/utils/format";
 import { saveAuto } from "@/utils/save";
@@ -357,6 +357,12 @@ export default {
       // 播完后才消失，期间门仍然实心）；没钥匙弹提示，人物停在门前。
       if (KEY_DOORS.includes(name)) {
         return this.tryOpenDoor();
+      }
+      // 钢门：不带钥匙逻辑，就是一面墙。带事件链的（如 MT10 那扇撞开即消失）
+      // 在上面 `if (this.event)` 已处理过，走到这里说明它挡死了。
+      if (SOLID_TERRAINS.includes(name)) {
+        this.$event.emit("message", "这扇钢门打不开");
+        return false;
       }
     }
     return true;
