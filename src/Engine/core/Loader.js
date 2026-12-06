@@ -153,8 +153,63 @@ export default class Loader {
   }
 
   loadImage(gen) {
+    // 矢量图片覆盖：vectorImages 列出不带扩展名的资源键（如 "Characters/hero"）。
+    // 命中后直接 loadImage 加载 Image/<name>.svg（不走 loadImageByName 缓存，
+    // 避免与回退 PNG 共用同一 cacheKey：SVG 失败会把 PNG 的重试一并冷却），
+    // 栅格化后写回原 <name>.png 资源键——消费方（Hero/Talk/Battle 的
+    // image="Characters/hero.png"）与 Draw 抽帧逻辑都无需改动。
+    const vectorImages = this.config.resource.vectorImages || [];
+    const rasterScale = this.config.resource.vectorRasterScale || 2;
     this.config.resource.images.forEach((name) => {
       this.total++;
+      const isVector = vectorImages.includes(name.replace(/\.png$/i, ""));
+      if (isVector) {
+        loadImage(`Image/${name.replace(/\.png$/i, ".svg")}`)
+          .then((img) => {
+            if (rasterScale > 1) {
+              try {
+                const canvas = document.createElement("canvas");
+                const sw = img.naturalWidth || img.width;
+                const sh = img.naturalHeight || img.height;
+                canvas.width = Math.max(1, Math.round(sw * rasterScale));
+                canvas.height = Math.max(1, Math.round(sh * rasterScale));
+                canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+                // 标记倍率供 Draw.drawImage 换算抽帧源坐标；目标尺寸不变。
+                canvas.$rasterScale = rasterScale;
+                this.#resource.image[`Image/${name}`] = canvas;
+              } catch (error) {
+                // 栅格化失败继续用原始 SVG（慢但能显示），不让整批加载卡死。
+                console.warn(`[Loader] 矢量图片 ${name} 预栅格化失败，使用原始 SVG`, error);
+                this.#resource.image[`Image/${name}`] = img;
+              }
+            } else {
+              this.#resource.image[`Image/${name}`] = img;
+            }
+            if (!this.isCurrent(gen)) {
+              return;
+            }
+            this.loaded++;
+            this.checkStatus();
+          })
+          .catch((error) => {
+            console.warn(`[Loader] 矢量图片 ${name} 加载失败，回退 PNG`, error);
+            this.loadImageByName(name, gen, "Image", name)
+              .then(() => {
+                if (!this.isCurrent(gen)) {
+                  return;
+                }
+                this.loaded++;
+                this.checkStatus();
+              })
+              .catch(() => {
+                if (this.isCurrent(gen)) {
+                  this.loaded++;
+                  this.checkStatus();
+                }
+              });
+          });
+        return;
+      }
       this.loadImageByName(name, gen)
         .then(() => {
           if (!this.isCurrent(gen)) {
