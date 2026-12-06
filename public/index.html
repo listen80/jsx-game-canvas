@@ -21,19 +21,27 @@
 
     <title>Game</title>
     <style>
+      html,
       body {
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        flex-wrap: wrap;
         margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+      }
+
+      /* 画布铺满视口。后备缓冲的实际物理分辨率由 Render.resizeCanvas 按
+         窗口尺寸 × devicePixelRatio 设置，游戏内部坐标经 setTransform 映射，
+         这里只负责让 canvas 元素的 CSS 尺寸贴合视口。 */
+      #game {
+        width: 100vw;
         height: 100vh;
-        background: black;
       }
 
       canvas {
-        max-width: 100vw;
-        max-height: 100vh;
+        display: block;
+        width: 100%;
+        height: 100%;
         vertical-align: top;
         /* 画布自行处理全部指针输入：禁止浏览器的双击缩放、长按菜单、
            文本选择和触摸滚动。移动端的点按与桌面端鼠标点击走同一条
@@ -45,15 +53,17 @@
         -webkit-tap-highlight-color: transparent;
       }
 
+      /* 竖屏：容器旋转 90° 后交换宽高并居中，让 23:13 的横向画面铺满竖屏。
+         与 Render.resizeCanvas 的 portrait 分支（交换 cssW/cssH）保持一致。 */
       @media screen and (max-width: 575px) {
         #game {
-          transform: rotateZ(90deg);
+          position: absolute;
+          width: 100vh;
+          height: 100vw;
+          left: 50%;
+          top: 50%;
+          transform: translate(-50%, -50%) rotateZ(90deg);
           transform-origin: center;
-        }
-
-        canvas {
-          max-width: 100vh;
-          max-height: 100vw;
         }
       }
     </style>
