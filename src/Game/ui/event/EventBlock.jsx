@@ -386,22 +386,28 @@ export default {
 
   render() {
     if (!this.value || this.$state.save.mapsDestroyTerrains?.[this.key]) {
+      // 清掉缓存：块被拆除后若再回来（读档/同层重建），不要吐出旧 vnode
+      this.$renderCache = null;
+      this.$renderCacheKey = null;
       return null
     }
     const { x, y } = this.props;
     // boss 图集一帧 3x3 格，其余 1x1。位置按「底部居中」锚定：
     // 魔龙站在 (6,4)，画面向上向左各撑出去，正好填满铁门内 3x3 的空地。
     const scale = (this.data && this.data.frameScale) || 1;
-    const size = { height: scale, width: scale };
-    const anchor = { x: -(scale - 1) / 2, y: -(scale - 1) };
     // 暗墙/单向箭头没有图集数据：暗墙渲染为空（隐形障碍，撞上才揭示），
     // 箭头用方向符号绘制。容器保留 onClick，点击寻路照常可达。
     if (this.data && this.data.image === null) {
       const glyph = ARROW_GLYPHS[this.data.name];
-      return (
+      const arrowKey = `arrow:${glyph || ""}:${x}:${y}`;
+      if (this.$renderCacheKey === arrowKey && this.$renderCache) {
+        return this.$renderCache;
+      }
+      this.$renderCacheKey = arrowKey;
+      const size = { height: scale, width: scale };
+      this.$renderCache = (
         <view
           position={{ x, y }}
-          style={{ width: 1, height: 1, x, y }}
           onClick={this.onClick}
         >
           {glyph ? (
@@ -415,6 +421,7 @@ export default {
           )}
         </view>
       );
+      return this.$renderCache;
     }
     const failedMonster = this.data?.image === "enemys" && isBattleFailed(this.$state, this.key);
     // 开门动画中：改画 animates 图集的门帧（列 0→3，门逐渐收窄变透明）。
@@ -431,10 +438,18 @@ export default {
       sx = frame;
       sy = this.doorAnim.sy != null ? this.doorAnim.sy : this.data.sy;
     }
-    return (
+    // 静态格（墙/门/道具/无动画怪）每帧 JSX 结构完全一样。缓存 vnode 直接复用，
+    // 避免 150+ 格 × 每帧新建 props 对象造成的 GC 尖峰——拾取/战斗时更明显。
+    const cacheKey = `${image}|${sx}|${sy}|${failedMonster ? 1 : 0}|${scale}`;
+    if (this.$renderCacheKey === cacheKey && this.$renderCache) {
+      return this.$renderCache;
+    }
+    this.$renderCacheKey = cacheKey;
+    const size = { height: scale, width: scale };
+    const anchor = { x: -(scale - 1) / 2, y: -(scale - 1) };
+    this.$renderCache = (
       <view
         position={{ x, y }}
-        style={{ width: 1, height: 1, x, y }}
         onClick={this.onClick}
       >
         {/* 直接按 sposition.sx 抽帧：Animate 组件写的是 style.sx，而引擎只读
@@ -454,5 +469,6 @@ export default {
         {this.enemy}
       </view>
     );
+    return this.$renderCache;
   },
 };

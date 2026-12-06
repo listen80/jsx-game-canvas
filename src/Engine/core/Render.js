@@ -32,23 +32,71 @@ export default class Render extends Draw {
   }
 
   initCanvas() {
-    const { pixelRatio, el, width = 13, height = 13 } = this.config;
+    const { el } = this.config;
 
     const canvas = document.createElement("canvas");
     this.canvas = canvas;
     this.context = canvas.getContext("2d");
 
-    this.canvas.width = width * pixelRatio;
-    this.canvas.height = height * pixelRatio;
-
     const dom = document.querySelector(el || "#game") || document.body;
     dom && dom.appendChild(this.canvas);
 
+    // 全屏画布：后备缓冲按窗口的物理像素分配，游戏内部仍用「格 × pixelRatio」
+    // 的设计坐标绘制，每帧靠 setTransform 等比缩放并居中。这样 SVG 图集以
+    // 物理分辨率重绘（真正清晰），而所有绘制/命中逻辑无需改动。
+    this.resizeCanvas();
+    window.addEventListener("resize", () => this.resizeCanvas());
+  }
+
+  // 设计尺寸 = 格数 × pixelRatio（逻辑坐标系，固定不变）
+  getDesignSize() {
+    const { pixelRatio = 32, width = 13, height = 13 } = this.config;
+    return { width: width * pixelRatio, height: height * pixelRatio };
+  }
+
+  resizeCanvas() {
+    const { pixelRatio = 32 } = this.config;
+    const design = this.getDesignSize();
+    const dpr = window.devicePixelRatio || 1;
+    // 竖屏（CSS 把 #game 旋转 90°）时容器宽高互换，与 index.html 的 media query 一致。
+    const portrait = window.innerWidth < 575;
+    const cssW = portrait ? window.innerHeight : window.innerWidth;
+    const cssH = portrait ? window.innerWidth : window.innerHeight;
+    const bw = Math.max(1, Math.round(cssW * dpr));
+    const bh = Math.max(1, Math.round(cssH * dpr));
+
+    this.canvas.width = bw;
+    this.canvas.height = bh;
+    const scale = Math.min(bw / design.width, bh / design.height);
+    this.viewport = {
+      scale,
+      offsetX: (bw - design.width * scale) / 2,
+      offsetY: (bh - design.height * scale) / 2,
+    };
+    // 改 canvas.width/height 会重置 2d 上下文状态，必须重设基础样式。
+    // 先清影子缓存再写基础样式：缓存与上下文状态保持一致。
+    this.$styleCache && this.$styleCache.clear();
     this.mergeStyle(baseStyle);
+    // 离屏节点缓存按 pixelRatio 生成，尺寸变化后丢弃重建。
+    this.$nodeCache.clear();
   }
 
   mergeStyle(style) {
-    Object.assign(this.context, style);
+    // 只写「值真的变了」的键：fillStyle/font 每次赋值都会触发解析，
+    // 每帧对同一 style 对象重复 assign 是纯浪费（实测 mergeStyle 是热点）。
+    // 用影子缓存比较，不读 context getter（getter 返回规范化值，误判为变化）。
+    let cache = this.$styleCache;
+    if (!cache) {
+      cache = this.$styleCache = new Map();
+    }
+    const context = this.context;
+    for (const key in style) {
+      const value = style[key];
+      if (cache.get(key) !== value) {
+        cache.set(key, value);
+        context[key] = value;
+      }
+    }
   }
 
   drawNode(node, offsetX, offsetY, offsetParent) {
@@ -58,6 +106,15 @@ export default class Render extends Draw {
       return;
     }
     const { context } = this;
+    // 只有会改写上下文状态的节点才需要 save/restore 配对：
+    // mergeStyle 会改 globalAlpha/font/fillStyle，lineGradient 会改 fillStyle；
+    // 贴图/纯文字不改状态，省掉每格一次的 save/restore（169 格 × 每帧，
+    // 实测 context.save 自身就是上百毫秒的热点）。
+    const stateful = !!(node.props && (node.props.style || node.props.lineGradient));
+    if (!stateful) {
+      this.paintNode(node, offsetX, offsetY, offsetParent);
+      return;
+    }
     context.save();
     // 任一子节点绘制抛错都必须 restore：Engine 帧循环会吞掉异常继续下一帧，
     // 若 state 栈只压不弹，之后的 globalAlpha/font/fillStyle 会逐帧串色并无限增长。
@@ -143,13 +200,18 @@ export default class Render extends Draw {
       const ctx = canvas.getContext("2d");
       Object.assign(ctx, baseStyle);
       const liveContext = this.context;
+      const liveStyleCache = this.$styleCache;
       this.context = ctx;
+      // 离屏上下文状态独立，mergeStyle 影子缓存不能与主画布共用，
+      // 否则离屏绘制会污染主画布的「已设置值」记录，导致主画布跳过必要赋值。
+      this.$styleCache = new Map();
       try {
         ctx.save();
         this.paintNode(node, 0, 0, null);
         ctx.restore();
       } finally {
         this.context = liveContext;
+        this.$styleCache = liveStyleCache;
       }
       entry = canvas;
       this.$nodeCache.set(key, entry);
@@ -216,8 +278,17 @@ export default class Render extends Draw {
     const darkness = this.light.darkness == null ? 0.5 : this.light.darkness;
     gradient.addColorStop(0, "rgba(0,0,0,0)");
     gradient.addColorStop(1, `rgba(0,0,0,${darkness})`);
-    this.context.fillStyle = gradient;
-    this.context.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    // 自带 save/restore：fillStyle 是状态改写，容器节点可能不再包 save/restore
+    // （无 style 的节点走快路径），必须自己恢复，否则渐变会泄漏给后续兄弟层文字。
+    this.context.save();
+    try {
+      this.context.fillStyle = gradient;
+      // 用设计尺寸而非 canvas.width（物理像素），否则在 setTransform 下会被二次放大。
+      const design = this.getDesignSize();
+      this.context.fillRect(0, 0, design.width, design.height);
+    } finally {
+      this.context.restore();
+    }
   }
 
   render(createdNode) {
@@ -225,7 +296,13 @@ export default class Render extends Draw {
     const delta = now - this.$lastFrameTime;
     this.$lastFrameTime = now;
     this.particles.update(delta);
+    // 清屏必须在单位变换下做，覆盖整个后备缓冲（含留黑边区域）。
+    this.context.setTransform(1, 0, 0, 1, 0, 0);
     this.clearRect();
+    // 之后所有绘制都按「设计坐标 × scale + offset」映射：游戏内部仍是
+    // 23×13 格、pixelRatio=32 的坐标系，不用关心窗口实际多大。
+    const { scale, offsetX, offsetY } = this.viewport;
+    this.context.setTransform(scale, 0, 0, scale, offsetX, offsetY);
     this.renderAnything(createdNode, 0, 0, null);
   }
 }

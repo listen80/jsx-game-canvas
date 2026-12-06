@@ -121,6 +121,13 @@ function renderNode(next) {
 }
 
 export function patchNode(preNode, nextNode) {
+  // 缓存命中短路：组件 render 返回与上一帧完全相同的 vnode 对象时
+  // （EventBlock 的 $renderCache），子树没有任何变化，逐层 identity diff
+  // 是纯浪费——这是每帧 patch 开销的最大来源。数组不短路：数组内的组件
+  // 需要每帧跑 render（抽帧/状态检查），且当前没有组件缓存数组。
+  if (preNode === nextNode && !isArray(nextNode)) {
+    return nextNode;
+  }
   // undefined null
   // string number
   // array
