@@ -24,14 +24,7 @@
       "blueKey": 0,
       "redKey": 0
     },
-    "shops": [
-      "moneyShop1",
-      "moneyShop2",
-      "expShop1",
-      "expShop2",
-      "keyShop1",
-      "keyShop2"
-    ],
+    "shops": [],
     "floors": [
       "MT0",
       "MT1",

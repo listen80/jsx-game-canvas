@@ -1,0 +1,78 @@
+// 操作栏上三项「能力」的解锁条件。
+//
+// 原版魔塔里洞察和罗盘都是要靠道具的，这一版也照此办：
+//   洞察 ← 圣光徽（items.book，1 层 (2,11)）
+//   罗盘 ← 风之罗盘（items.compass，9 层 (1,1)）
+// 商店没有道具，只认「进去过」：玩家第一次打开某间店（等于跟老板搭上话）
+// 才把店名记进 save.shops，列表默认空。
+//
+// 三者共同点：没解锁时按钮仍然显示，点下去只弹一条提示，不打开面板。
+
+export const LOCK_MESSAGES = {
+  insight: "目前无法使用洞察：还没拿到圣光徽",
+  compass: "目前无法使用罗盘：还没拿到风之罗盘",
+  shop: "目前无法使用商店：还没和任何商人打过交道",
+};
+
+// 持有道具判定。items 里存的是数量，缺省按 0 算；
+// 数量为 0 的键（用光了的药水）也视为没有。
+export function hasItem($state, key) {
+  const items = ($state.save && $state.save.items) || {};
+  return (Number(items[key]) || 0) > 0;
+}
+
+export function hasShops($state) {
+  const shops = ($state.save && $state.save.shops) || [];
+  return Array.isArray(shops) && shops.length > 0;
+}
+
+// 旧档的 visited 里可能还记着已删除的 MT24s（24 层早期拆成两张图，
+// 后来合成一张）。罗盘要是列出它，点下去会加载失败，这里按 save.js 的
+// 同一张表归一。
+const LEGACY_FLOORS = { MT24s: "MT24" };
+
+// 楼层排序：先按层号，23 层三条支线按 南(主线) → 东(冰) → 西(炎)。
+// 非 MT 前缀的 id（旧档残留）排到最后，避免把观感交给偶然的访问顺序。
+const floorOrder = (id) => {
+  const matched = /^MT(\d+)([esw]?)$/.exec(id || "");
+  if (!matched) {
+    return [9999, 9, id || ""];
+  }
+  const suffix = { s: 0, e: 1, w: 2 }[matched[2]];
+  return [Number(matched[1]), suffix === undefined ? 3 : suffix, ""];
+};
+
+const compareFloors = (a, b) => {
+  const left = floorOrder(a);
+  const right = floorOrder(b);
+  for (let i = 0; i < left.length; i++) {
+    if (left[i] === right[i]) {
+      continue;
+    }
+    return left[i] < right[i] ? -1 : 1;
+  }
+  return 0;
+};
+
+// 罗盘可去的楼层 = 玩家实际到过的楼层。
+// stats.visited 是按访问顺序追加的，跳来跳去会很乱，这里去重后按层号重排；
+// 当前层兜底并入（旧档 visited 缺失时也不至于连自己在哪都列不出来）。
+export function visitedFloors($state) {
+  const stats = ($state.save && $state.save.stats) || {};
+  const list = Array.isArray(stats.visited) ? stats.visited.slice() : [];
+  const current = $state.mapId || ($state.save && $state.save.mapId);
+  if (current && !list.includes(current)) {
+    list.push(current);
+  }
+  const seen = new Set();
+  return list
+    .map((id) => LEGACY_FLOORS[id] || id)
+    .filter((id) => {
+      if (typeof id !== "string" || !id || seen.has(id)) {
+        return false;
+      }
+      seen.add(id);
+      return true;
+    })
+    .sort(compareFloors);
+}

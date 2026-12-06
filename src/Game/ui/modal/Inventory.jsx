@@ -18,20 +18,19 @@ const ROW_H = 0.72;
 const ICON = 0.62;
 const SECTION_H = 0.55;
 const SECTION_GAP = 0.22;
+// 分组带列头时，列头占的高度（「剑」「盾」两字）
+const COL_LABEL_H = 0.4;
 
 // 只展示真正留在身上的东西：装备（剑 + 盾牌）、特殊道具。
 // 钥匙/宝石/药水/飞羽/钱袋等拾取即生效的消耗品不占物品栏。
-const EQUIP_IDS = [
-  "sword1",
-  "sword3",
-  "sword5",
-  "shield1",
-  "shield3",
-  "shield5",
+// 装备按「一列剑、一列盾」固定成两列，不按持有顺序混排。
+const EQUIP_COLUMNS = [
+  { title: "剑", ids: ["sword1", "sword3", "sword5"] },
+  { title: "盾", ids: ["shield1", "shield3", "shield5"] },
 ];
 
 const CATEGORIES = [
-  { title: "装备", ids: EQUIP_IDS },
+  { title: "装备", columns: EQUIP_COLUMNS },
   {
     title: "特殊道具",
     // items.dat 里 type=special 的才是随身道具，含 wand0~wand2 三把灵杖。
@@ -49,11 +48,28 @@ export default {
     this.$event.emit(toggleShowInventory);
   },
 
-  // 每组两列排布，返回占的行数与起始 y（渲染每帧重算，获得道具后自动长高）
+  // 每组按列排布，返回占的行数与起始 y（渲染每帧重算，获得道具后自动长高）
   layoutGroups(meta) {
     let y = 1.52;
     const groups = [];
     CATEGORIES.forEach((category) => {
+      // 有 columns 的组：每列固定内容（剑 / 盾），列头单独占一行
+      if (category.columns) {
+        const columns = category.columns
+          .map((column) => ({
+            title: column.title,
+            items: column.ids.map((id) => meta[id]).filter(Boolean),
+          }))
+          .filter((column) => column.items.length);
+        if (!columns.length) {
+          return;
+        }
+        const rows = Math.max(...columns.map((column) => column.items.length));
+        const items = columns.reduce((all, column) => all.concat(column.items), []);
+        groups.push({ title: category.title, items, y, rows, columns });
+        y += SECTION_H + 0.08 + COL_LABEL_H + rows * ROW_H + SECTION_GAP;
+        return;
+      }
       const items = category.pick
         ? category.pick(meta)
         : category.ids.map((id) => meta[id]).filter(Boolean);
@@ -133,6 +149,27 @@ export default {
         />
       </view>,
     ];
+    if (group.columns) {
+      // 列内竖排：左列全是剑，右列全是盾
+      const startY = group.y + SECTION_H + 0.08;
+      group.columns.forEach((column, colIndex) => {
+        const x = 0.5 + colIndex * (CARD_W + COL_GAP);
+        children.push(
+          <view
+            text={column.title}
+            position={{ x: x + 0.18, y: startY }}
+            size={{ width: 3, height: COL_LABEL_H }}
+            style={{ font: SMALL_FONT, textAlign: "left", fillStyle: PANEL.muted }}
+          />,
+        );
+        column.items.forEach((item, row) => {
+          children.push(
+            this.renderItem(x, startY + COL_LABEL_H + row * ROW_H, item, owned[item.id] || 0),
+          );
+        });
+      });
+      return children;
+    }
     group.items.forEach((item, index) => {
       const col = index % COLS;
       const row = Math.floor(index / COLS);
