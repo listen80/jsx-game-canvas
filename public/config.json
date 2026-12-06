@@ -120,6 +120,15 @@
       "terrains",
       "boss"
     ],
+    "vectorSprites": [
+      "enemys",
+      "items",
+      "animates",
+      "icons",
+      "npcs",
+      "terrains",
+      "boss"
+    ],
     "mapping": ["mapping.dat"]
   }
 }

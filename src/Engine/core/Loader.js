@@ -161,19 +161,62 @@ export default class Loader {
   }
 
   loadSprite(gen) {
+    // 矢量图集：config.resource.vectorSprites 列出的图集优先加载 .svg。
+    // 关键：SVG 必须在加载时一次性栅格化到离屏 canvas，不能每帧直接 drawImage SVG。
+    // 浏览器每次对 SVG 做 9 参数抽帧都会重新栅格化整张矢量图（animates 1887 条
+    // path、icons 1736 条），实测把地图帧耗时从 1.4ms 拖到 17ms（约 20fps）。
+    // 预栅格化到 2x 后每帧只是位图抽帧，帧率回到 PNG 水平，且矢量放大 2x 后
+    // 画到缩放的物理画布上仍是高清。rasterScale 可在 config 调整，<=1 关闭。
+    const vectorSprites = this.config.resource.vectorSprites || [];
+    const rasterScale = this.config.resource.vectorRasterScale || 2;
     this.config.resource.sprites.forEach((name) => {
       this.total++;
-      // 图集 PNG 在 Sprite/ 目录，资源键仍用 type（如 enemys）供 EventBlock 取图
-      this.loadImageByName(`${name}.png`, gen, "Sprite", name)
-        .then(() => {
+      const useVector = vectorSprites.includes(name);
+      const tryVector = useVector
+        ? () => this.loadImageByName(`${name}.svg`, gen, "Sprite", name)
+        : () => Promise.reject(new Error("not a vector sprite"));
+      // 图集在 Sprite/ 目录，资源键仍用 type（如 enemys）供 EventBlock 取图
+      tryVector()
+        .catch((error) => {
+          if (!useVector) {
+            return this.loadImageByName(`${name}.png`, gen, "Sprite", name);
+          }
+          console.warn(`[Loader] 矢量图集 ${name}.svg 加载失败，回退 PNG`, error);
+          return this.loadImageByName(`${name}.png`, gen, "Sprite", name);
+        })
+        .then((img) => {
           if (!this.isCurrent(gen)) {
             return;
+          }
+          // PNG 回退路径不栅格化，保持原样；只有真正加载成功的 SVG 才处理。
+          if (
+            useVector &&
+            rasterScale > 1 &&
+            img &&
+            typeof img.src === "string" &&
+            /\.svg(\?|$)/i.test(img.src)
+          ) {
+            try {
+              const canvas = document.createElement("canvas");
+              const sw = img.naturalWidth || img.width;
+              const sh = img.naturalHeight || img.height;
+              canvas.width = Math.max(1, Math.round(sw * rasterScale));
+              canvas.height = Math.max(1, Math.round(sh * rasterScale));
+              const ctx = canvas.getContext("2d");
+              ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+              // 标记倍率供 Draw.drawImage 换算抽帧源坐标；目标尺寸不变。
+              canvas.$rasterScale = rasterScale;
+              this.#resource.image[`Sprite/${name}`] = canvas;
+            } catch (error) {
+              // 栅格化失败则继续用原始 SVG（慢但能显示），不让整批加载卡死。
+              console.warn(`[Loader] 图集 ${name} 预栅格化失败，使用原始 SVG`, error);
+            }
           }
           this.loaded++;
           this.checkStatus();
         })
         .catch(() => {
-          // 同 loadImage：图集 PNG 失败也要推进进度，避免永久卡在 Loading
+          // 同 loadImage：图集图片失败也要推进进度，避免永久卡在 Loading
           if (this.isCurrent(gen)) {
             this.loaded++;
             this.checkStatus();
