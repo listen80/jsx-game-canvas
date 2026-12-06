@@ -507,6 +507,11 @@ export default {
 
   render() {
     this.tick();
+    // 候选图块（when / unless）按存档实时重算：21 层楼梯要等击败魔王且
+    // 持有心之灵杖才出现，24 层魔龙/血影随 flags.sealOpen 切换。onCreate 只
+    // 拍一次快照的话，同层内状态一变（打赢、交灵杖）图块就得等重新进层才更新。
+    // 一张图事件块只有几十个，逐帧过滤的开销可以忽略，key 不变时 diff 会复用实例。
+    this.mapEventsData = this.getMapEventsDataX();
     return (
       <view {...this.mapContainerProps} onClick={this.onClickx} onContextMenu={this.onContextMenu}>
         {this.mapTerrainsData.map((row, y) => {

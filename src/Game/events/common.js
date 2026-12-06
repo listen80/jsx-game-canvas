@@ -9,6 +9,17 @@ import { anyModalOpen, closeAllModals, toggleModal } from "../utils/modals.js";
 const getMapId = (data) =>
   typeof data === "string" ? data : data && (data.mapId || data.map);
 
+// 旧版配置里 shops 预置了全部六间店（等于没有解锁门槛）。读旧档时用它判断
+// 「这份 shops 只是当年的默认值」而不是玩家真的逛过这些店。
+const LEGACY_DEFAULT_SHOPS = [
+  "moneyShop1",
+  "moneyShop2",
+  "expShop1",
+  "expShop2",
+  "keyShop1",
+  "keyShop2",
+];
+
 // 存档里的声音开关在开局/读档后同步到 Audio 控制器
 const applySoundSettings = ($sound, settings) => {
   if (!$sound || !settings) {
@@ -54,6 +65,12 @@ const applyStoredSave = ($state, $config, $sound, stored) => {
       $state.save[key] = clone(template[key] || []);
     }
   });
+  // 商店改成「进过的店才进列表」：旧档里的 shops 是配置模板的全量清单，
+  // 原样沿用等于开局就能进任何一间店，解锁条件形同虚设。恰好等于旧默认
+  // 全量时视为默认值清空，之后由 Shop.ensureShop 在真正打开某间店时补记。
+  if (LEGACY_DEFAULT_SHOPS.every((id) => $state.save.shops.includes(id))) {
+    $state.save.shops = [];
+  }
   $state.save.settings = save.loadSettings($config.save.settings);
   $state.save.stats = Object.assign({}, $config.save.stats, $state.save.stats);
   if (!Array.isArray($state.save.stats.visited)) {

@@ -1,4 +1,5 @@
 import { toggleModal } from "../utils/modals";
+import { hasItem, hasShops, LOCK_MESSAGES } from "../utils/unlock";
 
 export const toggleShowEnemyInfo = "toggleShowEnemyInfo";
 export const toggleShowCompass = "toggleShowCompass";
@@ -8,18 +9,31 @@ export const toggleShowAbout = "toggleShowAbout";
 export const toggleShowFloorInfo = "toggleShowFloorInfo";
 export const toggleShowInventory = "toggleShowInventory";
 
+// 带解锁条件的面板：没解锁时只弹提示、不打开。
+// 已经开着的照常关闭——否则玩家会被自己打开的弹窗困住（按钮变成提示音）。
+const toggleUnlocked = ($state, $event, flag, unlocked, message) => {
+  if (!$state[flag] && !unlocked) {
+    $event && $event.emit("message", message);
+    return false;
+  }
+  return toggleModal($state, $event, flag);
+};
+
 export default {
+  // 洞察要圣光徽
   [toggleShowEnemyInfo](data, { $state, $event }) {
-    toggleModal($state, $event, "showEnemyInfo");
+    toggleUnlocked($state, $event, "showEnemyInfo", hasItem($state, "book"), LOCK_MESSAGES.insight);
   },
+  // 罗盘要风之罗盘
   [toggleShowCompass](data, { $state, $event }) {
-    toggleModal($state, $event, "showCompass");
+    toggleUnlocked($state, $event, "showCompass", hasItem($state, "compass"), LOCK_MESSAGES.compass);
   },
   [toggleShowConfig](data, { $state, $event }) {
     toggleModal($state, $event, "showConfig");
   },
+  // 商店要进过（对话过）任意一家店
   [toggleShowShopList](data, { $state, $event }) {
-    toggleModal($state, $event, "showShopList");
+    toggleUnlocked($state, $event, "showShopList", hasShops($state), LOCK_MESSAGES.shop);
   },
   [toggleShowAbout](data, { $state, $event }) {
     toggleModal($state, $event, "showAbout");
