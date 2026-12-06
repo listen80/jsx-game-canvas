@@ -129,6 +129,7 @@
       "terrains",
       "boss"
     ],
+    "vectorRasterScale": 3,
     "mapping": ["mapping.dat"]
   }
 }
