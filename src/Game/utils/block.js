@@ -17,9 +17,10 @@ export function markDestroyed($state, key, next) {
 export const KEY_DOORS = ["yellowDoor", "redDoor", "blueDoor"];
 
 // 纯障碍门：钢门在原版里是堵死的隔断，撞上去只该停在门前，不能踩上去。
-// 早先只把黄/红/蓝门算实心，钢门落到 Floor 的「/Door$/ 撞门后可进入」分支，
-// 撞一下就走上去了 —— MT22 用它围出的整圈墙形同虚设。
-export const SOLID_TERRAINS = ["steelDoor"];
+// 特殊门（花形门）同样不该踩穿：MT2 那扇要等小偷来开，MT23s 那扇要三杖齐备。
+// 早先只把黄/红/蓝门算实心，它们落到 Floor 的「/Door$/ 撞门后可进入」分支，
+// 撞一下就走上去了 —— MT22 的钢门墙、MT2 的小偷门因此形同虚设。
+export const SOLID_TERRAINS = ["steelDoor", "specialDoor"];
 
 // 暗墙：外观与空地相同的隐形墙。首次撞上揭示为黄墙（写入 save.revealedDarkWalls
 // 永久记录，读档/换层回来仍是墙），BFS 与实心判定都把它当障碍。

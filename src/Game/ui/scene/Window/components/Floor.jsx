@@ -452,8 +452,9 @@ export default {
       block.onZhuangji();
       return false;
     }
-    // 特殊门（specialDoor 等非实心门）：门前先触发事件，事件通过才走上去。
-    // 钢门不在这里 —— 它已被 isSolidBlock 拦在上面，撞上去永远停在门前。
+    // 其余门形图块（目前 mapping 里只剩已挂事件的图块会走到这里）：
+    // 门前先触发事件，事件通过才走上去。钢门/花形门已在 isSolidBlock 拦住，
+    // 撞上去永远停在门前；带事件的由 onZhuangji 当场处理。
     if (type === "terrains" && /Door$/.test(name || "")) {
       const opened = block.onZhuangji();
       if (opened === false) {

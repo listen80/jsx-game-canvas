@@ -82,23 +82,64 @@ const scanFlagText = (text, table) => {
   });
 };
 
-function isWalkable(value, mappingById) {
+// 与引擎 isSolidBlock 对齐：钢门/花形门平时不可通，但地图里有开路事件的
+// 可以按「事后可通」建模，否则会误报一批设计上可解锁的内容格。
+const SOLID_TERRAINS = new Set(['steelDoor', 'specialDoor']);
+
+function isWalkable(value, mappingById, x, y, removable) {
   if (!value) return true;
   const info = mappingById[value];
   if (!info) return false;
   if (info.type === 'terrains') {
     // 暗墙揭示后是黄墙，永远不可通；单向箭头单独在 reachSet 里判方向。
-    // 钢门同引擎的 isSolidBlock：站不到那一格上，只有挂事件链的能撞开（这里按挡死算，
-    // 宁可报出「只剩一条路」也别放过堵路）。
-    return !(/Wall$/.test(info.name) || info.name === 'darkWall' || info.name === 'steelDoor');
+    if (/Wall$/.test(info.name) || info.name === 'darkWall') return false;
+    if (SOLID_TERRAINS.has(info.name) && !removable.has(`${x},${y}`)) return false;
+    return true;
   }
-  if (info.type === 'animates') return false;
+  // 星星/熔岩这类动画装饰平时不可踩；被 removeMapBlock 清掉后就是通路
+  // （MT4 小偷修 MT18 路面的 (6,9)/(6,10) 就是这种）。
+  if (info.type === 'animates') return removable.has(`${x},${y}`);
   return true;
 }
 
-function reachSet(map, mappingById, start, arrowsOn) {
+// 收集所有「有事件能拆掉」的格子（当前层 + 跨层 removeMapBlock）。
+// EventBlock 的 removeSelf/removeBlock 允许带 [x,y]，也按目标格处理。
+function collectRemovable(map, mapId, removable) {
+  const add = (id, x, y) => {
+    if (!id || !Number.isInteger(x) || !Number.isInteger(y)) return;
+    (removable[id] || (removable[id] = new Set())).add(`${x},${y}`);
+  };
+  const scan = (list, owner) => {
+    if (!Array.isArray(list)) return;
+    list.forEach((e) => {
+      if (!e || typeof e !== 'object') return;
+      if (e.type === 'removeBlock' && Array.isArray(e.data)) add(owner, e.data[0], e.data[1]);
+      if (e.type === 'removeSelf' && Array.isArray(e.data)) add(owner, e.data[0], e.data[1]);
+      if (e.type === 'removeMapBlock' && e.data && e.data.mapId && e.data.position) {
+        add(e.data.mapId, e.data.position.x, e.data.position.y);
+      }
+      ['events', 'yes', 'no', 'false', 'then', 'else', 'event'].forEach((key) => {
+        if (Array.isArray(e[key])) scan(e[key], owner);
+      });
+    });
+  };
+  (map.mapEvents || []).forEach((ev) => {
+    scan(ev.events, mapId);
+    // 无坐标的 removeSelf 拆的是自身格（MT10 钢门、MT18 公主门等）。
+    const selfRemoval = (function hasSelf(list) {
+      return Array.isArray(list) && list.some((e) =>
+        e && (e.type === 'removeSelf' && !Array.isArray(e.data) ||
+          ['events', 'yes', 'no', 'false', 'then', 'else', 'event'].some((k) => hasSelf(e[k]))));
+    })(ev.events);
+    if (selfRemoval) add(mapId, ev.x, ev.y);
+  });
+}
+
+function reachSet(map, mappingById, start, arrowsOn, removable) {
   const W = map.width;
   const H = map.height;
+  const empty = new Set();
+  const removed = removable || empty;
   const seen = new Set([`${start.x},${start.y}`]);
   const queue = [[start.x, start.y]];
   while (queue.length) {
@@ -110,7 +151,7 @@ function reachSet(map, mappingById, start, arrowsOn) {
       const key = `${nx},${ny}`;
       if (seen.has(key)) return;
       const value = map.mapTerrains[ny][nx];
-      if (!isWalkable(value, mappingById)) return;
+      if (!isWalkable(value, mappingById, nx, ny, removed)) return;
       if (arrowsOn && ARROW_BY_ID[value]) {
         const dir = ARROW_BY_ID[value];
         if (dir[0] !== dx || dir[1] !== dy) return;
@@ -154,21 +195,39 @@ function checkShape(map, where) {
 }
 
 // 出入口互通：从第一个出口出发，本层其它出口必须可达，否则是死路/单向箭头封死。
-function checkExitReach(map, where, mappingById) {
+// 实心交互块（NPC/钢门/花形门）上的出口：撞上去就会触发 loadMap，
+// 人物不会站到那一格，所以「相邻格可达」也算出口可达。
+function interactable(reach, ev) {
+  return [[0, 0], [0, -1], [0, 1], [-1, 0], [1, 0]]
+    .some(([dx, dy]) => reach.has(`${ev.x + dx},${ev.y + dy}`));
+}
+
+function checkExitReach(map, where, reach) {
   const exits = loadMapExits(map);
   if (exits.length < 2) return;
   const start = exits[0];
-  const reach = reachSet(map, mappingById, { x: start.x, y: start.y }, true);
   exits.slice(1).forEach((ev) => {
-    if (!reach.has(`${ev.x},${ev.y}`)) {
+    if (!interactable(reach, ev)) {
       add('warn', `${where} (${ev.x},${ev.y})`, `出口从出口 (${start.x},${start.y}) 不可达（箭头/暗墙/漏放门可能导致卡关）`);
     }
   });
 }
 
+// 内容格（NPC / 道具）可达性：MT18 公主被无事件钢门锁死、16 层老人拿不到
+// 这类问题，出口可达性查不出来。用「可解锁」的 BFS 复核，设计上刻意锁住的
+// 内容（小偷/守卫怪开路）因为已在 collectRemovable 登记，不会误报。
+function checkContentReach(map, where, mappingById, removable, reach) {
+  (map.mapEvents || []).forEach((ev) => {
+    const info = mappingById[ev.value];
+    if (!info || !['npcs', 'items'].includes(info.type)) return;
+    if (interactable(reach, ev)) return;
+    add('error', `${where} (${ev.x},${ev.y})`, `${info.name} 从入口不可达：没有任何事件能打开通往该格的障碍`);
+  });
+}
+
 // 单向箭头有效性：如果开关箭头得出的可达集完全一致，这些箭头就是纯装饰，
 // 玩家看到箭头会以为有机关，实际不产生任何约束。
-function checkArrows(map, where, mappingById) {
+function checkArrows(map, where, mappingById, removable) {
   const arrows = [];
   (map.mapTerrains || []).forEach((row, y) => row.forEach((v, x) => {
     if (ARROW_BY_ID[v]) arrows.push({ x, y, v });
@@ -176,8 +235,8 @@ function checkArrows(map, where, mappingById) {
   if (!arrows.length) return;
   const exits = loadMapExits(map);
   const start = exits.length ? { x: exits[0].x, y: exits[0].y } : { x: 1, y: 1 };
-  const without = reachSet(map, mappingById, start, false);
-  const withArrows = reachSet(map, mappingById, start, true);
+  const without = reachSet(map, mappingById, start, false, removable);
+  const withArrows = reachSet(map, mappingById, start, true, removable);
   if (without.size === withArrows.size) {
     add('warn', where, `${arrows.length} 个单向箭头对可达性无影响（纯装饰，建议移除或重摆）`);
     return;
@@ -294,6 +353,13 @@ function main() {
   if (exists(soundDir)) walkSound(soundDir);
 
   // 4. 逐地图校验
+  // 先全量收集可拆格：MT4 小偷会开 MT2 的花形门、修 MT18 的路面，
+  // 必须跨层登记，否则 BFS 会把这些设计上可解锁的内容误判为死路。
+  const removableByMap = Object.create(null);
+  floors.forEach((id) => {
+    const file = path.join(ROOT, 'Maps', `${id}.json`);
+    if (exists(file)) collectRemovable(readJSON(file), id, removableByMap);
+  });
   floors.forEach((id) => {
     const file = path.join(ROOT, 'Maps', `${id}.json`);
     if (!exists(file)) return;
@@ -302,9 +368,14 @@ function main() {
     const where = `Maps/${id}.json`;
     // 结构：行列数与 width/height 一致，事件坐标不越界
     checkShape(map, where);
-    // 出入口互通 + 单向箭头是否真的产生约束
-    checkExitReach(map, where, mappingById);
-    checkArrows(map, where, mappingById);
+    // 出入口互通 + 单向箭头是否真的产生约束 + NPC/道具内容格可达性
+    const removable = removableByMap[id] || new Set();
+    const exits = loadMapExits(map);
+    const start = exits.length ? exits[0] : { x: 1, y: 1 };
+    const reach = reachSet(map, mappingById, { x: start.x, y: start.y }, true, removable);
+    checkExitReach(map, where, reach);
+    checkArrows(map, where, mappingById, removable);
+    checkContentReach(map, where, mappingById, removable, reach);
     (map.mapTerrains || []).forEach((row, y) => row.forEach((v, x) => {
       if (!v) return;
       const info = mappingById[v];
