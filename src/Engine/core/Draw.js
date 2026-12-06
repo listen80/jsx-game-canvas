@@ -17,12 +17,16 @@ export default class Draw {
     const imgElement = this.getImage(image);
 
     if (imgElement) {
+      // 预栅格化的矢量图集被放大到 2x 存于离屏 canvas，源坐标/源尺寸需按同倍率
+      // 换算，目标矩形仍用设计坐标（由外层 setTransform 统一缩放到物理像素）。
+      // 普通 PNG 图集没有该标记，倍率恒为 1，行为完全不变。
+      const rasterScale = imgElement.$rasterScale || 1;
       context.drawImage(
         imgElement,
-        sx * pixelRatio,
-        sy * pixelRatio,
-        swidth * pixelRatio,
-        sheight * pixelRatio,
+        sx * pixelRatio * rasterScale,
+        sy * pixelRatio * rasterScale,
+        swidth * pixelRatio * rasterScale,
+        sheight * pixelRatio * rasterScale,
         offsetX * pixelRatio,
         offsetY * pixelRatio,
         width * pixelRatio,
