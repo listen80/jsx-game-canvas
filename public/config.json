@@ -130,7 +130,7 @@
       "boss"
     ],
     "vectorRasterScale": 3,
-    "vectorImages": ["Characters/hero"],
+    "vectorImages": ["Characters/hero", "Background/ground", "Background/blueWall", "Battlebacks/mota"],
     "mapping": ["mapping.dat"]
   }
 }
