@@ -162,9 +162,9 @@ export default class Loader {
     const rasterScale = this.config.resource.vectorRasterScale || 2;
     this.config.resource.images.forEach((name) => {
       this.total++;
-      const isVector = vectorImages.includes(name.replace(/\.png$/i, ""));
+      const isVector = vectorImages.includes(name.replace(/\.(png|jpe?g)$/i, ""));
       if (isVector) {
-        loadImage(`Image/${name.replace(/\.png$/i, ".svg")}`)
+        loadImage(`Image/${name.replace(/\.(png|jpe?g)$/i, ".svg")}`)
           .then((img) => {
             if (rasterScale > 1) {
               try {
