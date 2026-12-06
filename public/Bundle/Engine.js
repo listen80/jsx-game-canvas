@@ -82,7 +82,11 @@ class Draw {
     } = spixelRatio;
     const imgElement = this.getImage(image);
     if (imgElement) {
-      context.drawImage(imgElement, sx * pixelRatio, sy * pixelRatio, swidth * pixelRatio, sheight * pixelRatio, offsetX * pixelRatio, offsetY * pixelRatio, width * pixelRatio, height * pixelRatio);
+      // 预栅格化的矢量图集被放大到 2x 存于离屏 canvas，源坐标/源尺寸需按同倍率
+      // 换算，目标矩形仍用设计坐标（由外层 setTransform 统一缩放到物理像素）。
+      // 普通 PNG 图集没有该标记，倍率恒为 1，行为完全不变。
+      const rasterScale = imgElement.$rasterScale || 1;
+      context.drawImage(imgElement, sx * pixelRatio * rasterScale, sy * pixelRatio * rasterScale, swidth * pixelRatio * rasterScale, sheight * pixelRatio * rasterScale, offsetX * pixelRatio, offsetY * pixelRatio, width * pixelRatio, height * pixelRatio);
     }
   }
   drawBorder(node, offsetX, offsetY) {
@@ -377,22 +381,74 @@ class Render extends Draw {
   }
   initCanvas() {
     const {
-      pixelRatio,
-      el,
-      width = 13,
-      height = 13
+      el
     } = this.config;
     const canvas = document.createElement("canvas");
     this.canvas = canvas;
     this.context = canvas.getContext("2d");
-    this.canvas.width = width * pixelRatio;
-    this.canvas.height = height * pixelRatio;
     const dom = document.querySelector(el || "#game") || document.body;
     dom && dom.appendChild(this.canvas);
+
+    // 全屏画布：后备缓冲按窗口的物理像素分配，游戏内部仍用「格 × pixelRatio」
+    // 的设计坐标绘制，每帧靠 setTransform 等比缩放并居中。这样 SVG 图集以
+    // 物理分辨率重绘（真正清晰），而所有绘制/命中逻辑无需改动。
+    this.resizeCanvas();
+    window.addEventListener("resize", () => this.resizeCanvas());
+  }
+
+  // 设计尺寸 = 格数 × pixelRatio（逻辑坐标系，固定不变）
+  getDesignSize() {
+    const {
+      pixelRatio = 32,
+      width = 13,
+      height = 13
+    } = this.config;
+    return {
+      width: width * pixelRatio,
+      height: height * pixelRatio
+    };
+  }
+  resizeCanvas() {
+    this.config;
+    const design = this.getDesignSize();
+    const dpr = window.devicePixelRatio || 1;
+    // 竖屏（CSS 把 #game 旋转 90°）时容器宽高互换，与 index.html 的 media query 一致。
+    const portrait = window.innerWidth < 575;
+    const cssW = portrait ? window.innerHeight : window.innerWidth;
+    const cssH = portrait ? window.innerWidth : window.innerHeight;
+    const bw = Math.max(1, Math.round(cssW * dpr));
+    const bh = Math.max(1, Math.round(cssH * dpr));
+    this.canvas.width = bw;
+    this.canvas.height = bh;
+    const scale = Math.min(bw / design.width, bh / design.height);
+    this.viewport = {
+      scale,
+      offsetX: (bw - design.width * scale) / 2,
+      offsetY: (bh - design.height * scale) / 2
+    };
+    // 改 canvas.width/height 会重置 2d 上下文状态，必须重设基础样式。
+    // 先清影子缓存再写基础样式：缓存与上下文状态保持一致。
+    this.$styleCache && this.$styleCache.clear();
     this.mergeStyle(baseStyle);
+    // 离屏节点缓存按 pixelRatio 生成，尺寸变化后丢弃重建。
+    this.$nodeCache.clear();
   }
   mergeStyle(style) {
-    Object.assign(this.context, style);
+    // 只写「值真的变了」的键：fillStyle/font 每次赋值都会触发解析，
+    // 每帧对同一 style 对象重复 assign 是纯浪费（实测 mergeStyle 是热点）。
+    // 用影子缓存比较，不读 context getter（getter 返回规范化值，误判为变化）。
+    let cache = this.$styleCache;
+    if (!cache) {
+      cache = this.$styleCache = new Map();
+    }
+    const context = this.context;
+    for (const key in style) {
+      const value = style[key];
+      if (cache.get(key) !== value) {
+        cache.set(key, value);
+        context[key] = value;
+      }
+    }
   }
   drawNode(node, offsetX, offsetY, offsetParent) {
     // 标记 cacheKey 的静态节点只绘制一次到离屏 canvas，之后直接贴图。
@@ -403,6 +459,15 @@ class Render extends Draw {
     const {
       context
     } = this;
+    // 只有会改写上下文状态的节点才需要 save/restore 配对：
+    // mergeStyle 会改 globalAlpha/font/fillStyle，lineGradient 会改 fillStyle；
+    // 贴图/纯文字不改状态，省掉每格一次的 save/restore（169 格 × 每帧，
+    // 实测 context.save 自身就是上百毫秒的热点）。
+    const stateful = !!(node.props && (node.props.style || node.props.lineGradient));
+    if (!stateful) {
+      this.paintNode(node, offsetX, offsetY, offsetParent);
+      return;
+    }
     context.save();
     // 任一子节点绘制抛错都必须 restore：Engine 帧循环会吞掉异常继续下一帧，
     // 若 state 栈只压不弹，之后的 globalAlpha/font/fillStyle 会逐帧串色并无限增长。
@@ -487,13 +552,18 @@ class Render extends Draw {
       const ctx = canvas.getContext("2d");
       Object.assign(ctx, baseStyle);
       const liveContext = this.context;
+      const liveStyleCache = this.$styleCache;
       this.context = ctx;
+      // 离屏上下文状态独立，mergeStyle 影子缓存不能与主画布共用，
+      // 否则离屏绘制会污染主画布的「已设置值」记录，导致主画布跳过必要赋值。
+      this.$styleCache = new Map();
       try {
         ctx.save();
         this.paintNode(node, 0, 0, null);
         ctx.restore();
       } finally {
         this.context = liveContext;
+        this.$styleCache = liveStyleCache;
       }
       entry = canvas;
       this.$nodeCache.set(key, entry);
@@ -556,15 +626,34 @@ class Render extends Draw {
     const darkness = this.light.darkness == null ? 0.5 : this.light.darkness;
     gradient.addColorStop(0, "rgba(0,0,0,0)");
     gradient.addColorStop(1, `rgba(0,0,0,${darkness})`);
-    this.context.fillStyle = gradient;
-    this.context.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    // 自带 save/restore：fillStyle 是状态改写，容器节点可能不再包 save/restore
+    // （无 style 的节点走快路径），必须自己恢复，否则渐变会泄漏给后续兄弟层文字。
+    this.context.save();
+    try {
+      this.context.fillStyle = gradient;
+      // 用设计尺寸而非 canvas.width（物理像素），否则在 setTransform 下会被二次放大。
+      const design = this.getDesignSize();
+      this.context.fillRect(0, 0, design.width, design.height);
+    } finally {
+      this.context.restore();
+    }
   }
   render(createdNode) {
     const now = performance.now();
     const delta = now - this.$lastFrameTime;
     this.$lastFrameTime = now;
     this.particles.update(delta);
+    // 清屏必须在单位变换下做，覆盖整个后备缓冲（含留黑边区域）。
+    this.context.setTransform(1, 0, 0, 1, 0, 0);
     this.clearRect();
+    // 之后所有绘制都按「设计坐标 × scale + offset」映射：游戏内部仍是
+    // 23×13 格、pixelRatio=32 的坐标系，不用关心窗口实际多大。
+    const {
+      scale,
+      offsetX,
+      offsetY
+    } = this.viewport;
+    this.context.setTransform(scale, 0, 0, scale, offsetX, offsetY);
     this.renderAnything(createdNode, 0, 0, null);
   }
 }
@@ -808,17 +897,51 @@ class Loader {
     });
   }
   loadSprite(gen) {
+    // 矢量图集：config.resource.vectorSprites 列出的图集优先加载 .svg。
+    // 关键：SVG 必须在加载时一次性栅格化到离屏 canvas，不能每帧直接 drawImage SVG。
+    // 浏览器每次对 SVG 做 9 参数抽帧都会重新栅格化整张矢量图（animates 1887 条
+    // path、icons 1736 条），实测把地图帧耗时从 1.4ms 拖到 17ms（约 20fps）。
+    // 预栅格化到 2x 后每帧只是位图抽帧，帧率回到 PNG 水平，且矢量放大 2x 后
+    // 画到缩放的物理画布上仍是高清。rasterScale 可在 config 调整，<=1 关闭。
+    const vectorSprites = this.config.resource.vectorSprites || [];
+    const rasterScale = this.config.resource.vectorRasterScale || 2;
     this.config.resource.sprites.forEach(name => {
       this.total++;
-      // 图集 PNG 在 Sprite/ 目录，资源键仍用 type（如 enemys）供 EventBlock 取图
-      this.loadImageByName(`${name}.png`, gen, "Sprite", name).then(() => {
+      const useVector = vectorSprites.includes(name);
+      const tryVector = useVector ? () => this.loadImageByName(`${name}.svg`, gen, "Sprite", name) : () => Promise.reject(new Error("not a vector sprite"));
+      // 图集在 Sprite/ 目录，资源键仍用 type（如 enemys）供 EventBlock 取图
+      tryVector().catch(error => {
+        if (!useVector) {
+          return this.loadImageByName(`${name}.png`, gen, "Sprite", name);
+        }
+        console.warn(`[Loader] 矢量图集 ${name}.svg 加载失败，回退 PNG`, error);
+        return this.loadImageByName(`${name}.png`, gen, "Sprite", name);
+      }).then(img => {
         if (!this.isCurrent(gen)) {
           return;
+        }
+        // PNG 回退路径不栅格化，保持原样；只有真正加载成功的 SVG 才处理。
+        if (useVector && rasterScale > 1 && img && typeof img.src === "string" && /\.svg(\?|$)/i.test(img.src)) {
+          try {
+            const canvas = document.createElement("canvas");
+            const sw = img.naturalWidth || img.width;
+            const sh = img.naturalHeight || img.height;
+            canvas.width = Math.max(1, Math.round(sw * rasterScale));
+            canvas.height = Math.max(1, Math.round(sh * rasterScale));
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            // 标记倍率供 Draw.drawImage 换算抽帧源坐标；目标尺寸不变。
+            canvas.$rasterScale = rasterScale;
+            this.#resource.image[`Sprite/${name}`] = canvas;
+          } catch (error) {
+            // 栅格化失败则继续用原始 SVG（慢但能显示），不让整批加载卡死。
+            console.warn(`[Loader] 图集 ${name} 预栅格化失败，使用原始 SVG`, error);
+          }
         }
         this.loaded++;
         this.checkStatus();
       }).catch(() => {
-        // 同 loadImage：图集 PNG 失败也要推进进度，避免永久卡在 Loading
+        // 同 loadImage：图集图片失败也要推进进度，避免永久卡在 Loading
         if (this.isCurrent(gen)) {
           this.loaded++;
           this.checkStatus();
@@ -901,6 +1024,8 @@ class Sound {
     // 每个音频键的最新控制指令。未就绪音频的 canplay 回调读这里，
     // 而不是闭包捕获创建时的 control，避免 pause 后声音复活。
     this.pendingControl = Object.create(null);
+    // 每个音频键最近一次 play 的时刻，用于丢掉 50ms 内的重复触发
+    this.$lastPlayAt = Object.create(null);
     this.enabled = {
       bgm: true,
       se: true
@@ -933,9 +1058,24 @@ class Sound {
       // 复用已缓存的音频，否则每次播放都 new Audio，旧对象无法统一停掉
       audio.loop = type === 'bgm';
       if (control === 'play') {
-        try {
-          audio.currentTime = 0;
-        } catch (e) {}
+        // 连打（拾取/快速战斗/连续脚步）会在同一音频还没播完时反复
+        // currentTime=0 + play()，Windows 上会触发解码/输出重置，主线程
+        // 跟着抖一下。50ms 内的重复播放直接丢掉，观感上就是一串音效的
+        // 第一响，不会听成卡顿。
+        const now = Date.now();
+        const last = this.$lastPlayAt[key] || 0;
+        if (now - last < 50) {
+          return audio;
+        }
+        this.$lastPlayAt[key] = now;
+        // 只有播到中途才需要显式回零：未开始（currentTime=0）或已播完
+        // （ended）的音频 play() 本身就会从头放，Windows 上多余的 seek
+        // 会触发解码/输出重置（实测 5~15ms），正是拾取/战斗瞬间的卡顿源。
+        if (!audio.ended && audio.currentTime > 0) {
+          try {
+            audio.currentTime = 0;
+          } catch (e) {}
+        }
       }
       const p = audio[control]();
       p && p.catch && p.catch(() => {});
@@ -958,6 +1098,9 @@ class Sound {
       el.loop = type === 'bgm';
       // 读最新指令：若期间调用了 pause，这里就是 'pause' 而非创建时的 'play'
       const cmd = this.pendingControl[key] || control;
+      if (cmd === 'play') {
+        this.$lastPlayAt[key] = Date.now();
+      }
       const p = el[cmd]();
       p && p.catch && p.catch(() => {});
     });
@@ -1077,28 +1220,37 @@ class EventStream {
     this.bindEvents();
   }
 
-  // 把 clientX/clientY 换算成 canvas 后备缓冲坐标与整格逻辑坐标。
-  // getBoundingClientRect 是强制同步布局，只在真正需要坐标的事件里调用
-  // （touchstart/touchmove 只用 client 像素判位移，不需要它）。
+  // 把 clientX/clientY 反算回「设计坐标」（格 × pixelRatio）与整格逻辑坐标。
+  // 画布全屏后后备缓冲是物理像素、且设计画面等比居中带留边，所以要先按
+  // rect 归一化到物理像素，再扣除 viewport 的缩放与居中偏移，回到设计坐标。
+  // 命中判定（calcEvent 的 rect.x*ratio）与这里用的是同一坐标系。
+  // getBoundingClientRect 是强制同步布局，只在真正需要坐标的事件里调用。
   toCanvasPoint(clientX, clientY) {
     const canvas = this.canvas;
     const rect = canvas.getBoundingClientRect();
-    const width = canvas.width;
-    const height = canvas.height;
+    const bw = canvas.width;
+    const bh = canvas.height;
     let nx, ny;
     if (rect.width && rect.height) {
       nx = (clientX - rect.left) / rect.width;
       ny = (clientY - rect.top) / rect.height;
     } else {
-      // rect 不可用时退回 DOM 实时尺寸。$offsetLeft/$offsetTop 从未被赋值，
-      // 这里改用 offsetLeft/offsetTop 并每次现取，避免窗口 resize 后缓存过期。
-      nx = (clientX - (canvas.offsetLeft || 0)) / (canvas.offsetWidth || width);
-      ny = (clientY - (canvas.offsetTop || 0)) / (canvas.offsetHeight || height);
+      // rect 不可用时退回 DOM 实时尺寸，每次现取避免 resize 后缓存过期。
+      nx = (clientX - (canvas.offsetLeft || 0)) / (canvas.offsetWidth || bw);
+      ny = (clientY - (canvas.offsetTop || 0)) / (canvas.offsetHeight || bh);
     }
-    // 竖屏时 #game 被 rotateZ(90deg)，屏幕坐标轴与 canvas 轴互换并翻转
+    // 竖屏时 #game 被 rotateZ(90deg)，屏幕坐标轴与 canvas 轴互换并翻转。
     const rotated = rect.height > rect.width;
-    const canvasX = rotated ? ny * width : nx * width;
-    const canvasY = rotated ? (1 - nx) * height : ny * height;
+    const physX = rotated ? ny * bw : nx * bw;
+    const physY = rotated ? (1 - nx) * bh : ny * bh;
+    // 物理像素 → 设计坐标：扣除居中偏移、除以缩放。
+    const vp = this.$render.viewport || {
+      scale: 1,
+      offsetX: 0,
+      offsetY: 0
+    };
+    const canvasX = (physX - vp.offsetX) / vp.scale;
+    const canvasY = (physY - vp.offsetY) / vp.scale;
     const ratio = this.pixelRatio;
     return {
       canvasX,
@@ -1662,6 +1814,13 @@ function renderNode(next) {
   next.$node = patchNode(next.$node, $node);
 }
 function patchNode(preNode, nextNode) {
+  // 缓存命中短路：组件 render 返回与上一帧完全相同的 vnode 对象时
+  // （EventBlock 的 $renderCache），子树没有任何变化，逐层 identity diff
+  // 是纯浪费——这是每帧 patch 开销的最大来源。数组不短路：数组内的组件
+  // 需要每帧跑 render（抽帧/状态检查），且当前没有组件缓存数组。
+  if (preNode === nextNode && !isArray(nextNode)) {
+    return nextNode;
+  }
   // undefined null
   // string number
   // array

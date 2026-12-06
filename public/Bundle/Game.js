@@ -164,14 +164,20 @@ var Msg = {
         bornAt
       } = config;
       const remain = 1 - (now - bornAt) / MSG_TTL_MS;
-      const style = {
-        // 淡入淡出：开头与结尾都偏透明，中段清晰
-        globalAlpha: Math.max(0, Math.min(1, remain * 1.6, (1 - remain) * 6 + 0.4)),
-        font: BUTTON_FONT,
-        fillStyle: PANEL.text
-      };
+      // 淡入淡出：开头与结尾都偏透明，中段清晰。
+      // 量化到 1/24，避免每帧改 globalAlpha 触发样式抖动；
+      // alpha 不变时复用上一帧的 style 对象，减少分配。
+      const alpha = Math.round(Math.max(0, Math.min(1, remain * 1.6, (1 - remain) * 6 + 0.4)) * 24) / 24;
+      if (!config.$style || config.$alpha !== alpha) {
+        config.$alpha = alpha;
+        config.$style = {
+          globalAlpha: alpha,
+          font: BUTTON_FONT,
+          fillStyle: PANEL.text
+        };
+      }
       return this.$createElement("view", {
-        style: style,
+        style: config.$style,
         align: "center",
         text: message,
         position: {
@@ -834,6 +840,15 @@ function convertPropertyStr(str) {
 const isMultiply = value => !!value && typeof value === 'object' && typeof value.mul === 'number';
 
 function clone(obj) {
+  // structuredClone 走二进制深拷贝，比 JSON.parse(JSON.stringify) 快一截，
+  // 自动存档（战斗/开门/换层前 saveSlot）在动作帧里同步执行，这里是热路径。
+  if (typeof structuredClone === 'function') {
+    try {
+      return structuredClone(obj);
+    } catch (e) {
+      // 含函数等不可克隆字段时退回 JSON 深拷贝
+    }
+  }
   return JSON.parse(JSON.stringify(obj));
 }
 
@@ -872,30 +887,70 @@ function saveSettings(settings) {
 const SLOT_KEY = 'gameSlots';
 const SLOT_COUNT = 6;
 
+// 内存镜像：getStorage 每次都 JSON.parse 整包槽位，快速战斗/连开连关
+// 存档面板时会反复解析。读走缓存、写同时更新缓存并推迟落盘。
+let slotsCache = null;
+let slotsWriteTimer = null;
+function readSlots() {
+  if (slotsCache) {
+    return slotsCache;
+  }
+  slotsCache = getStorage(SLOT_KEY) || {};
+  return slotsCache;
+}
+function flushSlots() {
+  if (slotsWriteTimer) {
+    clearTimeout(slotsWriteTimer);
+    slotsWriteTimer = null;
+  }
+  if (slotsCache) {
+    setStorage(SLOT_KEY, slotsCache);
+  }
+}
+
+// 落盘推迟约 120ms：战斗/开门的自动存档不该把 JSON.stringify 卡在动作帧。
+// 页面隐藏/关闭前强制 flush。
+function scheduleSlotsWrite() {
+  if (slotsWriteTimer) {
+    clearTimeout(slotsWriteTimer);
+  }
+  slotsWriteTimer = setTimeout(flushSlots, 120);
+}
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      flushSlots();
+    }
+  });
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pagehide', flushSlots);
+  }
+}
+
 // 只认结构完整的槽位：旧版本/手工改过的 localStorage 可能留下 { savedAt } 之类
 // 缺 save 的残片，直接渲染会在 SaveSlots 读 data.mapId 时抛异常并停掉渲染循环。
 const validSlot = slot => slot && slot.save && typeof slot.save === 'object' ? Object.assign(slot, {
   save: normalizeSave(slot.save)
 }) : null;
 function listSlots() {
-  const raw = getStorage(SLOT_KEY) || {};
+  const raw = readSlots();
   return Array.from({
     length: SLOT_COUNT
   }, (_, index) => validSlot(raw[index]));
 }
 function saveSlot(index, data, shot) {
-  const raw = getStorage(SLOT_KEY) || {};
+  const raw = readSlots();
   raw[index] = {
     save: clone(data),
     shot: shot || null,
     savedAt: Date.now()
   };
-  setStorage(SLOT_KEY, raw);
+  scheduleSlotsWrite();
   return raw[index];
 }
 function loadSlot(index) {
-  const raw = getStorage(SLOT_KEY);
-  return validSlot(raw && raw[index]);
+  const raw = readSlots();
+  return validSlot(raw[index]);
 }
 
 // 自动存档：战斗开始/开门/换层等"有代价的不可逆操作"前自动快照，
@@ -905,25 +960,21 @@ function saveAuto(save) {
   return saveSlot(AUTO_SLOT_INDEX, save);
 }
 function clearSlot(index) {
-  const raw = getStorage(SLOT_KEY) || {};
+  const raw = readSlots();
   delete raw[index];
-  setStorage(SLOT_KEY, raw);
+  scheduleSlotsWrite();
 }
 
 // 是否有任何可用存档：「最近存档」镜像或 6 个槽位任一非空。
 // 标题页据此决定默认高亮「开始」还是「继续」，每帧都会问一次，
-// 所以这里只做轻量检查：镜像只判断 key 是否存在，不整包 JSON.parse。
+// 所以这里只做轻量检查：走内存缓存，不每帧 JSON.parse。
 function hasAnySave() {
   try {
     if (localStorage.getItem('game')) {
       return true;
     }
-    const raw = localStorage.getItem(SLOT_KEY);
-    if (!raw) {
-      return false;
-    }
-    const parsed = JSON.parse(raw);
-    return Object.keys(parsed).some(key => validSlot(parsed[key]));
+    const raw = readSlots();
+    return Object.keys(raw).some(key => validSlot(raw[key]));
   } catch (e) {
     return false;
   }
@@ -931,7 +982,7 @@ function hasAnySave() {
 
 // 最近写入的槽位（按 savedAt 取最新），用于镜像缺失时「继续」的兜底。
 function latestSlot() {
-  const raw = getStorage(SLOT_KEY) || {};
+  const raw = readSlots();
   let best = null;
   Object.keys(raw).forEach(key => {
     const slot = validSlot(raw[key]);
@@ -946,11 +997,13 @@ function latestSlot() {
 
 // 导出全部进度：最近存档镜像 + 6 个手动槽位，一个 JSON 打包。
 function exportSave() {
+  // 先落盘，保证导出包包含尚未写入 localStorage 的最新槽位
+  flushSlots();
   return {
     version: 1,
     exportedAt: Date.now(),
     game: loadGame$1() || null,
-    slots: getStorage(SLOT_KEY) || {}
+    slots: readSlots()
   };
 }
 
@@ -971,6 +1024,7 @@ function importSave(data) {
       if (typeof data.slots !== 'object' || Array.isArray(data.slots)) {
         return 'slots 字段格式不正确';
       }
+      slotsCache = data.slots;
       setStorage(SLOT_KEY, data.slots);
     }
     if (data.game !== undefined) {
@@ -2399,6 +2453,9 @@ var EventBlock = {
   },
   render() {
     if (!this.value || this.$state.save.mapsDestroyTerrains?.[this.key]) {
+      // 清掉缓存：块被拆除后若再回来（读档/同层重建），不要吐出旧 vnode
+      this.$renderCache = null;
+      this.$renderCacheKey = null;
       return null;
     }
     const {
@@ -2408,26 +2465,21 @@ var EventBlock = {
     // boss 图集一帧 3x3 格，其余 1x1。位置按「底部居中」锚定：
     // 魔龙站在 (6,4)，画面向上向左各撑出去，正好填满铁门内 3x3 的空地。
     const scale = this.data && this.data.frameScale || 1;
-    const size = {
-      height: scale,
-      width: scale
-    };
-    const anchor = {
-      x: -(scale - 1) / 2,
-      y: -(scale - 1)
-    };
     // 暗墙/单向箭头没有图集数据：暗墙渲染为空（隐形障碍，撞上才揭示），
     // 箭头用方向符号绘制。容器保留 onClick，点击寻路照常可达。
     if (this.data && this.data.image === null) {
       const glyph = ARROW_GLYPHS[this.data.name];
-      return this.$createElement("view", {
+      const arrowKey = `arrow:${glyph || ""}:${x}:${y}`;
+      if (this.$renderCacheKey === arrowKey && this.$renderCache) {
+        return this.$renderCache;
+      }
+      this.$renderCacheKey = arrowKey;
+      const size = {
+        height: scale,
+        width: scale
+      };
+      this.$renderCache = this.$createElement("view", {
         position: {
-          x,
-          y
-        },
-        style: {
-          width: 1,
-          height: 1,
           x,
           y
         },
@@ -2443,6 +2495,7 @@ var EventBlock = {
       }) : this.$createElement("view", {
         size: size
       }));
+      return this.$renderCache;
     }
     const failedMonster = this.data?.image === "enemys" && isBattleFailed(this.$state, this.key);
     // 开门动画中：改画 animates 图集的门帧（列 0→3，门逐渐收窄变透明）。
@@ -2456,14 +2509,23 @@ var EventBlock = {
       sx = frame;
       sy = this.doorAnim.sy != null ? this.doorAnim.sy : this.data.sy;
     }
-    return this.$createElement("view", {
+    // 静态格（墙/门/道具/无动画怪）每帧 JSX 结构完全一样。缓存 vnode 直接复用，
+    // 避免 150+ 格 × 每帧新建 props 对象造成的 GC 尖峰——拾取/战斗时更明显。
+    const cacheKey = `${image}|${sx}|${sy}|${failedMonster ? 1 : 0}|${scale}`;
+    if (this.$renderCacheKey === cacheKey && this.$renderCache) {
+      return this.$renderCache;
+    }
+    this.$renderCacheKey = cacheKey;
+    const size = {
+      height: scale,
+      width: scale
+    };
+    const anchor = {
+      x: -(scale - 1) / 2,
+      y: -(scale - 1)
+    };
+    this.$renderCache = this.$createElement("view", {
       position: {
-        x,
-        y
-      },
-      style: {
-        width: 1,
-        height: 1,
         x,
         y
       },
@@ -2483,6 +2545,7 @@ var EventBlock = {
         globalAlpha: failedMonster ? 0.45 : 1
       }
     }), this.enemy);
+    return this.$renderCache;
   }
 };
 
@@ -2726,6 +2789,13 @@ var Floor = {
     this.mapsDestroyTerrains[key] = true;
     this.mapTerrainsData[y][x] = null;
   },
+  // removeBlock/markDestroyed 只写 save.mapsDestroyTerrains，不会回头改
+  // mapTerrainsData 快照。若这里仍按快照出 EventBlock 节点，被拆掉的格子
+  // 会每帧生成一个 vnode → render 返回 null → destroy，白做分配与 diff。
+  // 统一在这里按移除记录跳过，destroy 路径与 destoryTerrains 都覆盖到。
+  isDestroyedAt(x, y) {
+    return !!this.mapsDestroyTerrains[this.getKey(this.$state.mapId, x, y)];
+  },
   getMapTerrainsDataX() {
     const {
       mapId
@@ -2777,21 +2847,32 @@ var Floor = {
     // mapTerrainsData 是 onCreate 时的快照，门/怪物被移除后只写了
     // save.mapsDestroyTerrains，快照里该格仍是非零障碍——视觉上图块已消失，
     // BFS 却继续绕路甚至报 NO PATH。这里按移除记录实时把该格算作空地。
+    // 可走图缓存一份：连点寻路（快速攻击时反复点怪）不必每格重建 13×13 数组。
     const {
       mapId
     } = this.$state;
-    const map = this.mapTerrainsData.map((row, y) => row.map((v, x) => {
-      if (v && this.mapsDestroyTerrains[this.getKey(mapId, x, y)]) {
-        return null;
-      }
-      // NPC 这类实心块也当障碍：路线不该从 NPC 身上穿过去，
-      // 否则走到一半撞上 NPC 会中断寻路并触发对话。
-      // 终点格由 findPath 单独放行，所以点击 NPC 依然能走到它面前。
-      if (this.solidBlockAt(x, y)) {
-        return 1;
-      }
-      return v;
-    }));
+    const destroyed = this.mapsDestroyTerrains;
+    const cache = this.$walkCache;
+    if (!cache || cache.mapId !== mapId || cache.destroyed !== destroyed || cache.destroyedCount !== Object.keys(destroyed).length) {
+      const map = this.mapTerrainsData.map((row, y) => row.map((v, x) => {
+        if (v && destroyed[this.getKey(mapId, x, y)]) {
+          return null;
+        }
+        // NPC 这类实心块也当障碍：路线不该从 NPC 身上穿过去，
+        // 否则走到一半撞上 NPC 会中断寻路并触发对话。
+        // 终点格由 findPath 单独放行，所以点击 NPC 依然能走到它面前。
+        if (this.solidBlockAt(x, y)) {
+          return 1;
+        }
+        return v;
+      }));
+      this.$walkCache = {
+        mapId,
+        destroyed,
+        destroyedCount: Object.keys(destroyed).length,
+        map
+      };
+    }
     return findPath({
       x: pos.x,
       y: pos.y
@@ -2799,7 +2880,7 @@ var Floor = {
       x: tx,
       y: ty
     }, {
-      map,
+      map: this.$walkCache.map,
       width: this.mapJSON.width,
       height: this.mapJSON.height
     }) || [];
@@ -3151,14 +3232,19 @@ var Floor = {
       onContextMenu: this.onContextMenu
     }), this.mapTerrainsData.map((row, y) => {
       return row.map((value, x) => {
+        // 已拆除的格子直接跳过：不要为它生成 EventBlock vnode，
+        // 否则每帧 create → render(null) → destroy，白白分配与 diff。
+        if (!value || this.isDestroyedAt(x, y)) {
+          return null;
+        }
         // key 必须含 mapId：diff 按 props.key 复用实例，换层时若只按 index
         // 复用，EventBlock.onCreate 不重跑，key/value 仍是上一层的，导致楼梯/图块失效
-        return value ? this.$createElement(EventBlock, {
+        return this.$createElement(EventBlock, {
           key: this.getKey(this.$state.mapId, x, y),
           value: value,
           x: x,
           y: y
-        }) : null;
+        });
       });
     }), this.mapEventsData.map(item => {
       return this.$createElement(EventBlock, _extends({

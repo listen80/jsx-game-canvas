@@ -7,6 +7,8 @@ export default class Sound {
     // 每个音频键的最新控制指令。未就绪音频的 canplay 回调读这里，
     // 而不是闭包捕获创建时的 control，避免 pause 后声音复活。
     this.pendingControl = Object.create(null)
+    // 每个音频键最近一次 play 的时刻，用于丢掉 50ms 内的重复触发
+    this.$lastPlayAt = Object.create(null)
     this.enabled = { bgm: true, se: true }
   }
 
@@ -37,7 +39,22 @@ export default class Sound {
       // 复用已缓存的音频，否则每次播放都 new Audio，旧对象无法统一停掉
       audio.loop = type === 'bgm'
       if (control === 'play') {
-        try { audio.currentTime = 0 } catch (e) {}
+        // 连打（拾取/快速战斗/连续脚步）会在同一音频还没播完时反复
+        // currentTime=0 + play()，Windows 上会触发解码/输出重置，主线程
+        // 跟着抖一下。50ms 内的重复播放直接丢掉，观感上就是一串音效的
+        // 第一响，不会听成卡顿。
+        const now = Date.now()
+        const last = this.$lastPlayAt[key] || 0
+        if (now - last < 50) {
+          return audio
+        }
+        this.$lastPlayAt[key] = now
+        // 只有播到中途才需要显式回零：未开始（currentTime=0）或已播完
+        // （ended）的音频 play() 本身就会从头放，Windows 上多余的 seek
+        // 会触发解码/输出重置（实测 5~15ms），正是拾取/战斗瞬间的卡顿源。
+        if (!audio.ended && audio.currentTime > 0) {
+          try { audio.currentTime = 0 } catch (e) {}
+        }
       }
       const p = audio[control]()
       p && p.catch && p.catch(() => {})
@@ -60,6 +77,9 @@ export default class Sound {
       el.loop = type === 'bgm'
       // 读最新指令：若期间调用了 pause，这里就是 'pause' 而非创建时的 'play'
       const cmd = this.pendingControl[key] || control
+      if (cmd === 'play') {
+        this.$lastPlayAt[key] = Date.now()
+      }
       const p = el[cmd]()
       p && p.catch && p.catch(() => {})
     })
