@@ -358,10 +358,12 @@ export default {
       if (KEY_DOORS.includes(name)) {
         return this.tryOpenDoor();
       }
-      // 钢门：不带钥匙逻辑，就是一面墙。带事件链的（如 MT10 那扇撞开即消失）
-      // 在上面 `if (this.event)` 已处理过，走到这里说明它挡死了。
+      // 实心门：不带钥匙逻辑，就是一面墙。带事件链的（MT10 可撞开的钢门、
+      // MT23s 校验三杖的花形门）在上面 `if (this.event)` 已处理过，
+      // 走到这里说明它真的挡死了（如 MT2 等小偷来开的那扇）。
       if (SOLID_TERRAINS.includes(name)) {
-        this.$event.emit("message", "这扇钢门打不开");
+        const tip = name === "specialDoor" ? "这扇门打不开，得找人帮忙" : "这扇钢门打不开";
+        this.$event.emit("message", tip);
         return false;
       }
     }
