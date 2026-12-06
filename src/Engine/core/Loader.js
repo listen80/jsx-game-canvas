@@ -153,74 +153,43 @@ export default class Loader {
   }
 
   loadImage(gen) {
-    // 矢量图片覆盖：vectorImages 列出不带扩展名的资源键（如 "Characters/hero"）。
-    // 命中后直接 loadImage 加载 Image/<name>.svg（不走 loadImageByName 缓存，
-    // 避免与回退 PNG 共用同一 cacheKey：SVG 失败会把 PNG 的重试一并冷却），
-    // 栅格化后写回原 <name>.png 资源键——消费方（Hero/Talk/Battle 的
+    // 矢量图片：images 列表形如 "Characters/hero.png"，实际加载 Image/<name>.svg，
+    // 栅格化 rasterScale 倍后写回原 <name>.png 资源键——消费方（Hero/Talk/Battle 的
     // image="Characters/hero.png"）与 Draw 抽帧逻辑都无需改动。
-    const vectorImages = this.config.resource.vectorImages || [];
+    // 已无位图回退：PNG/JPG 已删除，失败只告警并推进进度，不让 loading 卡死。
     const rasterScale = this.config.resource.vectorRasterScale || 2;
     this.config.resource.images.forEach((name) => {
       this.total++;
-      const isVector = vectorImages.includes(name.replace(/\.(png|jpe?g)$/i, ""));
-      if (isVector) {
-        loadImage(`Image/${name.replace(/\.(png|jpe?g)$/i, ".svg")}`)
-          .then((img) => {
-            if (rasterScale > 1) {
-              try {
-                const canvas = document.createElement("canvas");
-                const sw = img.naturalWidth || img.width;
-                const sh = img.naturalHeight || img.height;
-                canvas.width = Math.max(1, Math.round(sw * rasterScale));
-                canvas.height = Math.max(1, Math.round(sh * rasterScale));
-                canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-                // 标记倍率供 Draw.drawImage 换算抽帧源坐标；目标尺寸不变。
-                canvas.$rasterScale = rasterScale;
-                this.#resource.image[`Image/${name}`] = canvas;
-              } catch (error) {
-                // 栅格化失败继续用原始 SVG（慢但能显示），不让整批加载卡死。
-                console.warn(`[Loader] 矢量图片 ${name} 预栅格化失败，使用原始 SVG`, error);
-                this.#resource.image[`Image/${name}`] = img;
-              }
-            } else {
+      loadImage(`Image/${name.replace(/\.(png|jpe?g)$/i, ".svg")}`)
+        .then((img) => {
+          if (rasterScale > 1) {
+            try {
+              const canvas = document.createElement("canvas");
+              const sw = img.naturalWidth || img.width;
+              const sh = img.naturalHeight || img.height;
+              canvas.width = Math.max(1, Math.round(sw * rasterScale));
+              canvas.height = Math.max(1, Math.round(sh * rasterScale));
+              canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+              // 标记倍率供 Draw.drawImage 换算抽帧源坐标；目标尺寸不变。
+              canvas.$rasterScale = rasterScale;
+              this.#resource.image[`Image/${name}`] = canvas;
+            } catch (error) {
+              // 栅格化失败继续用原始 SVG（慢但能显示），不让整批加载卡死。
+              console.warn(`[Loader] 矢量图片 ${name} 预栅格化失败，使用原始 SVG`, error);
               this.#resource.image[`Image/${name}`] = img;
             }
-            if (!this.isCurrent(gen)) {
-              return;
-            }
-            this.loaded++;
-            this.checkStatus();
-          })
-          .catch((error) => {
-            console.warn(`[Loader] 矢量图片 ${name} 加载失败，回退 PNG`, error);
-            this.loadImageByName(name, gen, "Image", name)
-              .then(() => {
-                if (!this.isCurrent(gen)) {
-                  return;
-                }
-                this.loaded++;
-                this.checkStatus();
-              })
-              .catch(() => {
-                if (this.isCurrent(gen)) {
-                  this.loaded++;
-                  this.checkStatus();
-                }
-              });
-          });
-        return;
-      }
-      this.loadImageByName(name, gen)
-        .then(() => {
+          } else {
+            this.#resource.image[`Image/${name}`] = img;
+          }
           if (!this.isCurrent(gen)) {
             return;
           }
           this.loaded++;
           this.checkStatus();
         })
-        .catch(() => {
-          // 图片失败不能吞掉：否则 loaded 永远追不上 total，loading 卡死在加载页。
-          // loadImageByName 内部已打印具体错误，这里只推进进度让首屏能继续。
+        .catch((error) => {
+          // 无回退资源：失败也要推进进度，否则 loaded 永远追不上 total 卡在加载页。
+          console.error(`[Loader] 矢量图片 ${name} 加载失败`, error);
           if (this.isCurrent(gen)) {
             this.loaded++;
             this.checkStatus();
@@ -230,8 +199,8 @@ export default class Loader {
   }
 
   // 单体 SVG 加载路径：Sprite/<type>/<id>.svg（每个 sprite 一个文件），
-  // 全部就绪后按 SPRITE_LAYOUT 合成一张 2x 离屏图集 canvas。
-  // 任何一个单体缺失/失败都会 reject，由调用方回退到整图集 SVG（再回退 PNG）。
+  // 全部就绪后按 SPRITE_LAYOUT 合成 rasterScale 倍离屏图集 canvas。
+  // 已无图集/PNG 回退：任一单体失败即本类型加载失败。
   async loadIndividualAtlas(name, gen, rasterScale) {
     const layout = SPRITE_LAYOUT[name];
     if (!layout || !this.#spriteTables[name]) {
@@ -271,10 +240,8 @@ export default class Loader {
   }
 
   loadSprite(gen) {
-    // 矢量 sprite：config.resource.vectorSprites 列出的类型优先加载单体 SVG
-    //（Sprite/<type>/<id>.svg），全部成功后合成图集画布；
-    // 失败回退整图集 Sprite/<type>.svg，再失败回退 PNG。
-    const vectorSprites = this.config.resource.vectorSprites || [];
+    // 单体 sprite：加载 Sprite/<type>/<id>.svg 全量单体并按 SPRITE_LAYOUT
+    // 合成图集画布；已无整图集/PNG 回退。
     const rasterScale = this.config.resource.vectorRasterScale || 2;
     this.config.resource.sprites.forEach((name) => {
       // dat 表先行加载并存 promise：单体路径需要它的行序（sy）来合成图集。
@@ -301,54 +268,18 @@ export default class Loader {
           this.checkStatus();
         }
       };
-      const useVector = vectorSprites.includes(name);
-      let imagePromise;
-      if (useVector) {
-        // 图集在 Sprite/ 目录，资源键仍用 type（如 enemys）供 EventBlock 取图
-        imagePromise = this.loadIndividualAtlas(name, gen, rasterScale)
-          .catch((error) => {
-            console.warn(`[Loader] ${name} 单体 SVG 加载失败，回退整图集`, error);
-            return this.loadImageByName(`${name}.svg`, gen, "Sprite", name);
-          })
-          .then((img) => {
-            // 资源写入同样不做 isCurrent 门控（理由同上）：回退整图集的
-            // 栅格化结果必须无条件落地，否则换层竞态下丢资源。
-            // 单体合成路径已直接写入资源（$composed），这里只处理整图集回退：
-            // PNG 回退路径不栅格化，保持原样；只有真正加载成功的 SVG 才处理。
-            if (img && img.$composed) {
-              progress();
-              return;
-            }
-            if (
-              rasterScale > 1 &&
-              img &&
-              typeof img.src === "string" &&
-              /\.svg(\?|$)/i.test(img.src)
-            ) {
-              try {
-                const canvas = document.createElement("canvas");
-                const sw = img.naturalWidth || img.width;
-                const sh = img.naturalHeight || img.height;
-                canvas.width = Math.max(1, Math.round(sw * rasterScale));
-                canvas.height = Math.max(1, Math.round(sh * rasterScale));
-                const ctx = canvas.getContext("2d");
-                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                // 标记倍率供 Draw.drawImage 换算抽帧源坐标；目标尺寸不变。
-                canvas.$rasterScale = rasterScale;
-                this.#resource.image[`Sprite/${name}`] = canvas;
-              } catch (error) {
-                // 栅格化失败则继续用原始 SVG（慢但能显示），不让整批加载卡死。
-                console.warn(`[Loader] 图集 ${name} 预栅格化失败，使用原始 SVG`, error);
-              }
-            }
-            progress();
-          })
-          .catch(progress);
-      } else {
-        imagePromise = this.loadImageByName(`${name}.png`, gen, "Sprite", name)
-          .then(progress)
-          .catch(progress);
-      }
+      // 图集在 Sprite/ 目录，资源键仍用 type（如 enemys）供 EventBlock 取图
+      const imagePromise = this.loadIndividualAtlas(name, gen, rasterScale)
+        .then(() => {
+          // 单体合成路径已在 loadIndividualAtlas 内直接写入资源（$composed）。
+          progress();
+        })
+        .catch((error) => {
+          // 无回退资源：失败必须推进进度防止 loading 卡死，错误已由
+          // loadImageByName 打印具体文件。
+          console.error(`[Loader] ${name} 单体 SVG 合成失败`, error);
+          progress();
+        });
       // 占位引用避免 unused 告警；实际进度回调已在内部处理
       void imagePromise;
     });
