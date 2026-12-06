@@ -48,15 +48,22 @@ export default {
     return this.messages.map((config, index) => {
       const { message, messageStyle, bornAt } = config;
       const remain = 1 - (now - bornAt) / MSG_TTL_MS;
-      const style = {
-        // 淡入淡出：开头与结尾都偏透明，中段清晰
-        globalAlpha: Math.max(0, Math.min(1, remain * 1.6, (1 - remain) * 6 + 0.4)),
-        font: BUTTON_FONT,
-        fillStyle: PANEL.text,
-      };
+      // 淡入淡出：开头与结尾都偏透明，中段清晰。
+      // 量化到 1/24，避免每帧改 globalAlpha 触发样式抖动；
+      // alpha 不变时复用上一帧的 style 对象，减少分配。
+      const alpha =
+        Math.round(Math.max(0, Math.min(1, remain * 1.6, (1 - remain) * 6 + 0.4)) * 24) / 24;
+      if (!config.$style || config.$alpha !== alpha) {
+        config.$alpha = alpha;
+        config.$style = {
+          globalAlpha: alpha,
+          font: BUTTON_FONT,
+          fillStyle: PANEL.text,
+        };
+      }
       return (
         <view
-          style={style}
+          style={config.$style}
           align="center"
           text={message}
           position={{ x: width / 2, y: this.baseY + index * ROW_HEIGHT }}

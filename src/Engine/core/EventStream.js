@@ -88,28 +88,33 @@ export default class EventStream {
     this.bindEvents();
   }
 
-  // 把 clientX/clientY 换算成 canvas 后备缓冲坐标与整格逻辑坐标。
-  // getBoundingClientRect 是强制同步布局，只在真正需要坐标的事件里调用
-  // （touchstart/touchmove 只用 client 像素判位移，不需要它）。
+  // 把 clientX/clientY 反算回「设计坐标」（格 × pixelRatio）与整格逻辑坐标。
+  // 画布全屏后后备缓冲是物理像素、且设计画面等比居中带留边，所以要先按
+  // rect 归一化到物理像素，再扣除 viewport 的缩放与居中偏移，回到设计坐标。
+  // 命中判定（calcEvent 的 rect.x*ratio）与这里用的是同一坐标系。
+  // getBoundingClientRect 是强制同步布局，只在真正需要坐标的事件里调用。
   toCanvasPoint(clientX, clientY) {
     const canvas = this.canvas;
     const rect = canvas.getBoundingClientRect();
-    const width = canvas.width;
-    const height = canvas.height;
+    const bw = canvas.width;
+    const bh = canvas.height;
     let nx, ny;
     if (rect.width && rect.height) {
       nx = (clientX - rect.left) / rect.width;
       ny = (clientY - rect.top) / rect.height;
     } else {
-      // rect 不可用时退回 DOM 实时尺寸。$offsetLeft/$offsetTop 从未被赋值，
-      // 这里改用 offsetLeft/offsetTop 并每次现取，避免窗口 resize 后缓存过期。
-      nx = (clientX - (canvas.offsetLeft || 0)) / (canvas.offsetWidth || width);
-      ny = (clientY - (canvas.offsetTop || 0)) / (canvas.offsetHeight || height);
+      // rect 不可用时退回 DOM 实时尺寸，每次现取避免 resize 后缓存过期。
+      nx = (clientX - (canvas.offsetLeft || 0)) / (canvas.offsetWidth || bw);
+      ny = (clientY - (canvas.offsetTop || 0)) / (canvas.offsetHeight || bh);
     }
-    // 竖屏时 #game 被 rotateZ(90deg)，屏幕坐标轴与 canvas 轴互换并翻转
+    // 竖屏时 #game 被 rotateZ(90deg)，屏幕坐标轴与 canvas 轴互换并翻转。
     const rotated = rect.height > rect.width;
-    const canvasX = rotated ? ny * width : nx * width;
-    const canvasY = rotated ? (1 - nx) * height : ny * height;
+    const physX = rotated ? ny * bw : nx * bw;
+    const physY = rotated ? (1 - nx) * bh : ny * bh;
+    // 物理像素 → 设计坐标：扣除居中偏移、除以缩放。
+    const vp = this.$render.viewport || { scale: 1, offsetX: 0, offsetY: 0 };
+    const canvasX = (physX - vp.offsetX) / vp.scale;
+    const canvasY = (physY - vp.offsetY) / vp.scale;
     const ratio = this.pixelRatio;
     return {
       canvasX,
