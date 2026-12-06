@@ -40,6 +40,49 @@ export function saveSettings (settings) {
 const SLOT_KEY = 'gameSlots'
 export const SLOT_COUNT = 6
 
+// 内存镜像：getStorage 每次都 JSON.parse 整包槽位，快速战斗/连开连关
+// 存档面板时会反复解析。读走缓存、写同时更新缓存并推迟落盘。
+let slotsCache = null
+let slotsWriteTimer = null
+
+function readSlots () {
+  if (slotsCache) {
+    return slotsCache
+  }
+  slotsCache = getStorage(SLOT_KEY) || {}
+  return slotsCache
+}
+
+function flushSlots () {
+  if (slotsWriteTimer) {
+    clearTimeout(slotsWriteTimer)
+    slotsWriteTimer = null
+  }
+  if (slotsCache) {
+    setStorage(SLOT_KEY, slotsCache)
+  }
+}
+
+// 落盘推迟约 120ms：战斗/开门的自动存档不该把 JSON.stringify 卡在动作帧。
+// 页面隐藏/关闭前强制 flush。
+function scheduleSlotsWrite () {
+  if (slotsWriteTimer) {
+    clearTimeout(slotsWriteTimer)
+  }
+  slotsWriteTimer = setTimeout(flushSlots, 120)
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      flushSlots()
+    }
+  })
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pagehide', flushSlots)
+  }
+}
+
 // 只认结构完整的槽位：旧版本/手工改过的 localStorage 可能留下 { savedAt } 之类
 // 缺 save 的残片，直接渲染会在 SaveSlots 读 data.mapId 时抛异常并停掉渲染循环。
 const validSlot = (slot) => (slot && slot.save && typeof slot.save === 'object'
@@ -47,24 +90,24 @@ const validSlot = (slot) => (slot && slot.save && typeof slot.save === 'object'
   : null)
 
 export function listSlots () {
-  const raw = getStorage(SLOT_KEY) || {}
+  const raw = readSlots()
   return Array.from({ length: SLOT_COUNT }, (_, index) => validSlot(raw[index]))
 }
 
 export function saveSlot (index, data, shot) {
-  const raw = getStorage(SLOT_KEY) || {}
+  const raw = readSlots()
   raw[index] = {
     save: clone(data),
     shot: shot || null,
     savedAt: Date.now(),
   }
-  setStorage(SLOT_KEY, raw)
+  scheduleSlotsWrite()
   return raw[index]
 }
 
 export function loadSlot (index) {
-  const raw = getStorage(SLOT_KEY)
-  return validSlot(raw && raw[index])
+  const raw = readSlots()
+  return validSlot(raw[index])
 }
 
 // 自动存档：战斗开始/开门/换层等"有代价的不可逆操作"前自动快照，
@@ -76,25 +119,21 @@ export function saveAuto (save) {
 }
 
 export function clearSlot (index) {
-  const raw = getStorage(SLOT_KEY) || {}
+  const raw = readSlots()
   delete raw[index]
-  setStorage(SLOT_KEY, raw)
+  scheduleSlotsWrite()
 }
 
 // 是否有任何可用存档：「最近存档」镜像或 6 个槽位任一非空。
 // 标题页据此决定默认高亮「开始」还是「继续」，每帧都会问一次，
-// 所以这里只做轻量检查：镜像只判断 key 是否存在，不整包 JSON.parse。
+// 所以这里只做轻量检查：走内存缓存，不每帧 JSON.parse。
 export function hasAnySave () {
   try {
     if (localStorage.getItem('game')) {
       return true
     }
-    const raw = localStorage.getItem(SLOT_KEY)
-    if (!raw) {
-      return false
-    }
-    const parsed = JSON.parse(raw)
-    return Object.keys(parsed).some((key) => validSlot(parsed[key]))
+    const raw = readSlots()
+    return Object.keys(raw).some((key) => validSlot(raw[key]))
   } catch (e) {
     return false
   }
@@ -102,7 +141,7 @@ export function hasAnySave () {
 
 // 最近写入的槽位（按 savedAt 取最新），用于镜像缺失时「继续」的兜底。
 export function latestSlot () {
-  const raw = getStorage(SLOT_KEY) || {}
+  const raw = readSlots()
   let best = null
   Object.keys(raw).forEach((key) => {
     const slot = validSlot(raw[key])
@@ -117,11 +156,13 @@ export function latestSlot () {
 
 // 导出全部进度：最近存档镜像 + 6 个手动槽位，一个 JSON 打包。
 export function exportSave () {
+  // 先落盘，保证导出包包含尚未写入 localStorage 的最新槽位
+  flushSlots()
   return {
     version: 1,
     exportedAt: Date.now(),
     game: loadGame() || null,
-    slots: getStorage(SLOT_KEY) || {},
+    slots: readSlots(),
   }
 }
 
@@ -142,6 +183,7 @@ export function importSave (data) {
       if (typeof data.slots !== 'object' || Array.isArray(data.slots)) {
         return 'slots 字段格式不正确'
       }
+      slotsCache = data.slots
       setStorage(SLOT_KEY, data.slots)
     }
     if (data.game !== undefined) {

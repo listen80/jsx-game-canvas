@@ -86,6 +86,14 @@ export default {
     this.mapTerrainsData[y][x] = null;
   },
 
+  // removeBlock/markDestroyed 只写 save.mapsDestroyTerrains，不会回头改
+  // mapTerrainsData 快照。若这里仍按快照出 EventBlock 节点，被拆掉的格子
+  // 会每帧生成一个 vnode → render 返回 null → destroy，白做分配与 diff。
+  // 统一在这里按移除记录跳过，destroy 路径与 destoryTerrains 都覆盖到。
+  isDestroyedAt(x, y) {
+    return !!this.mapsDestroyTerrains[this.getKey(this.$state.mapId, x, y)];
+  },
+
   getMapTerrainsDataX() {
     const { mapId } = this.$state;
     return this.mapJSON.mapTerrains.map((row, y) => {
@@ -152,27 +160,43 @@ export default {
     // mapTerrainsData 是 onCreate 时的快照，门/怪物被移除后只写了
     // save.mapsDestroyTerrains，快照里该格仍是非零障碍——视觉上图块已消失，
     // BFS 却继续绕路甚至报 NO PATH。这里按移除记录实时把该格算作空地。
+    // 可走图缓存一份：连点寻路（快速攻击时反复点怪）不必每格重建 13×13 数组。
     const { mapId } = this.$state;
-    const map = this.mapTerrainsData.map((row, y) =>
-      row.map((v, x) => {
-        if (v && this.mapsDestroyTerrains[this.getKey(mapId, x, y)]) {
-          return null;
-        }
-        // NPC 这类实心块也当障碍：路线不该从 NPC 身上穿过去，
-        // 否则走到一半撞上 NPC 会中断寻路并触发对话。
-        // 终点格由 findPath 单独放行，所以点击 NPC 依然能走到它面前。
-        if (this.solidBlockAt(x, y)) {
-          return 1;
-        }
-        return v;
-      })
-    );
+    const destroyed = this.mapsDestroyTerrains;
+    const cache = this.$walkCache;
+    if (
+      !cache ||
+      cache.mapId !== mapId ||
+      cache.destroyed !== destroyed ||
+      cache.destroyedCount !== Object.keys(destroyed).length
+    ) {
+      const map = this.mapTerrainsData.map((row, y) =>
+        row.map((v, x) => {
+          if (v && destroyed[this.getKey(mapId, x, y)]) {
+            return null;
+          }
+          // NPC 这类实心块也当障碍：路线不该从 NPC 身上穿过去，
+          // 否则走到一半撞上 NPC 会中断寻路并触发对话。
+          // 终点格由 findPath 单独放行，所以点击 NPC 依然能走到它面前。
+          if (this.solidBlockAt(x, y)) {
+            return 1;
+          }
+          return v;
+        })
+      );
+      this.$walkCache = {
+        mapId,
+        destroyed,
+        destroyedCount: Object.keys(destroyed).length,
+        map,
+      };
+    }
     return (
       findPath(
         { x: pos.x, y: pos.y },
         { x: tx, y: ty },
         {
-          map,
+          map: this.$walkCache.map,
           width: this.mapJSON.width,
           height: this.mapJSON.height,
         }
@@ -517,11 +541,16 @@ export default {
       <view {...this.mapContainerProps} onClick={this.onClickx} onContextMenu={this.onContextMenu}>
         {this.mapTerrainsData.map((row, y) => {
           return row.map((value, x) => {
+            // 已拆除的格子直接跳过：不要为它生成 EventBlock vnode，
+            // 否则每帧 create → render(null) → destroy，白白分配与 diff。
+            if (!value || this.isDestroyedAt(x, y)) {
+              return null;
+            }
             // key 必须含 mapId：diff 按 props.key 复用实例，换层时若只按 index
             // 复用，EventBlock.onCreate 不重跑，key/value 仍是上一层的，导致楼梯/图块失效
-            return value ? (
+            return (
               <EventBlock key={this.getKey(this.$state.mapId, x, y)} value={value} x={x} y={y} />
-            ) : null;
+            );
           });
         })}
         {this.mapEventsData.map((item) => {
