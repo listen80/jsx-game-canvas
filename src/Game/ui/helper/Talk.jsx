@@ -187,7 +187,14 @@ export default {
     this.onTalk = this.onTalk.bind(this);
     this.onClick = this.onClick.bind(this);
     this.onSkip = this.onSkip.bind(this);
+    this.onContextMenu = this.onContextMenu.bind(this);
     this.clearTalk = this.clearTalk.bind(this);
+    // 右键/键盘跳过要能找到本组件（键盘由根 view 的 onKeyDown 统一分派）
+    this.$state.talkRef = this;
+    // 「跳过整段」开关：仙子/公主这类台本由多段 talk 串成，只结束当前这段会立刻
+    // 弹出下一段，看起来像点了没反应。跳过时置位，next() 里同步触发的后续对白
+    // 直接吞掉不显示；其它事件（getItems/removeBlock/setSaveByStr）照常执行。
+    this.skipChain = false;
     this.$event.on("talk", this.onTalk);
     // 对话中途换层 / 回标题：丢弃未读完的对话与续接回调，释放 talking 冻结，
     // 否则 Floor.modalOpen() 会一直返回 true，地图永久无法移动。
@@ -217,6 +224,11 @@ export default {
     // 读完即清，避免下一次无来源的对白（过场）捡到上一个 NPC。
     this.source = this.$state.talkSource || null;
     this.$state.talkSource = null;
+    // 跳过态：不弹框、不冻结地图，直接把事件链往后传
+    if (this.skipChain) {
+      next && next();
+      return;
+    }
     this.talks = list;
     this.index = 0;
     this.layout = null;
@@ -253,18 +265,36 @@ export default {
     return true;
   },
 
-  // 跳过按钮：长剧情不必逐句点击，一次读完剩余对话
+  // 跳过：一次读完「这一整段事件链」剩余的对白。
+  // 只做 finishTalk() 的话，next() 里紧跟着的另一段 talk 会立刻弹出来——
+  // 公主「你等着」+「请一定要杀死大魔王」、仙子「你醒了」+「剑被抢走了」都是
+  // 多段串联，玩家会以为跳过没生效。这里置 skipChain，让链上后续对白静默通过。
   onSkip(e) {
     e && (e.cancelBubble = true);
-    if (this.talks) {
+    if (!this.talks) {
+      return true;
+    }
+    this.skipChain = true;
+    try {
       this.finishTalk();
+    } finally {
+      this.skipChain = false;
     }
     return true;
+  },
+
+  // 对话盒上右键 = 跳过整段（与「跳过」按钮等价）
+  onContextMenu(e) {
+    return this.onSkip(e);
   },
 
   onDestroy() {
     // 组件被换层/回标题销毁时，若对话还没读完也要释放冻结标记
     this.$state.talking = false;
+    if (this.$state.talkRef === this) {
+      this.$state.talkRef = null;
+    }
+    this.skipChain = false;
     this.$event.off("talk", this.onTalk);
     this.$event.off("gotoMap", this.clearTalk);
     this.$event.off("gotoTitle", this.clearTalk);
@@ -319,6 +349,7 @@ export default {
         border={PANEL_BORDER}
         style={{ font: DIALOG_FONT, fillStyle: PANEL.text }}
         onClick={this.onClick}
+        onContextMenu={this.onContextMenu}
       >
         {item.lines.map((line, i) => (
           <view
@@ -345,17 +376,17 @@ export default {
           size={{ width: 2.8, height: 0.9 }}
           style={{ font: DIALOG_FONT, textAlign: "center", fillStyle: PANEL.gold }}
         />
-        {this.index < this.talks.length - 1 && (
-          <view
-            text="跳过"
-            position={{ x: boxWidth - 2.7, y: 0.14 }}
-            size={{ width: 2.4, height: 0.95 }}
-            bgColor={PANEL.header}
-            border={BUTTON_BORDER}
-            style={{ font: DIALOG_FONT, textAlign: "center", fillStyle: PANEL.gold }}
-            onClick={this.onSkip}
-          />
-        )}
+        {/* 跳过：单句对白也留着（原来只在还有下一句时才出现，短对话上
+            看不到这个按钮，很容易以为没有跳过）。右键框内、Esc/X 等价 */}
+        <view
+          text="跳过"
+          position={{ x: boxWidth - 2.7, y: 0.14 }}
+          size={{ width: 2.4, height: 0.95 }}
+          bgColor={PANEL.header}
+          border={BUTTON_BORDER}
+          style={{ font: DIALOG_FONT, textAlign: "center", fillStyle: PANEL.gold }}
+          onClick={this.onSkip}
+        ></view>
       </view>
     );
   },

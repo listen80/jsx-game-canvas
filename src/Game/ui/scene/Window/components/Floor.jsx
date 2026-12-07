@@ -43,6 +43,15 @@ export default {
     this.mapTerrainsData = this.getMapTerrainsDataX();
     this.mapEventsData = this.getMapEventsDataX();
 
+    // 换层楼梯格（含被 requireFlag 挡住的楼梯）：地形值往往是 0，只看地形的话
+    // BFS 会把它们当空地，最短路径顺着走上去就换层了。这里单独记一份坐标集合，
+    // 寻路时当障碍绕开；终点格由 findPath 单独放行，所以直接点楼梯照样能换层。
+    this.stairKeys = new Set(
+      (this.mapJSON.mapEvents || [])
+        .filter((item) => (item.events || []).some((ev) => ev.type === "loadMap" || (ev.data && ev.data.mapId)))
+        .map((item) => this.getKey(mapId, item.x, item.y))
+    );
+
     // 换层后同步渲染坐标，清掉上一层的行走状态
     const pos = this.$state.save.position;
     this.$state.heroView = { x: pos.x, y: pos.y };
@@ -172,8 +181,14 @@ export default {
     ) {
       const map = this.mapTerrainsData.map((row, y) =>
         row.map((v, x) => {
-          if (v && destroyed[this.getKey(mapId, x, y)]) {
+          const key = this.getKey(mapId, x, y);
+          if (destroyed[key]) {
             return null;
+          }
+          // 楼梯格不当过道：否则最短路径会顺路踩上上下楼楼梯，一步走下来整层都换了。
+          // 终点格由 findPath 单独放行，所以直接点楼梯仍然能走到它上面完成换层。
+          if (this.stairKeys.has(key)) {
+            return 1;
           }
           // NPC 这类实心块也当障碍：路线不该从 NPC 身上穿过去，
           // 否则走到一半撞上 NPC 会中断寻路并触发对话。

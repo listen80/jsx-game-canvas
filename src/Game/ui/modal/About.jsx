@@ -20,6 +20,7 @@ const BRIEF = [
   "魔塔是一款经典策略 RPG：攀登高塔，击败怪物，收集钥匙与装备。",
   "每次战斗都会消耗生命，攻击、防御与治疗都要精打细算。",
   "「洞察」看属性与损耗，「罗盘」直达已探索的楼层。",
+  "「跳过」按钮、长按或右键可整段跳过对话。",
   "4 份存档（3 手动 + 1 自动）；作弊默认关闭，见「设置」。",
 ];
 
@@ -161,18 +162,18 @@ export default {
         <view position={{ x: 0, y: 1 }} size={{ width: WIDTH, height: 0.04 }} bgColor={PANEL.divider} />
 
         {this.renderSection(1.15, "游戏简介")}
-        {BRIEF.map((line, index) => this.renderBrief(1.85 + index * 0.55, line))}
+        {BRIEF.map((line, index) => this.renderBrief(1.8 + index * 0.5, line))}
 
         {/* 原「角色档案」与「冒险概况」合并：只保留左侧状态栏没有的统计项 */}
-        {this.renderSection(4.25, "冒险概况")}
-        {this.renderStat(0.5, 5.0, "击败怪物", `${stats.kills || 0} 只`)}
-        {this.renderStat(7.2, 5.0, "行走步数", `${stats.steps || 0} 步`)}
-        {this.renderStat(0.5, 5.62, "探索楼层", `${visited.length}/${totalFloors} 层`)}
-        {this.renderStat(7.2, 5.62, "游戏时长", this.formatTime(stats.startedAt))}
+        {this.renderSection(4.45, "冒险概况")}
+        {this.renderStat(0.5, 5.15, "击败怪物", `${stats.kills || 0} 只`)}
+        {this.renderStat(7.2, 5.15, "行走步数", `${stats.steps || 0} 步`)}
+        {this.renderStat(0.5, 5.77, "探索楼层", `${visited.length}/${totalFloors} 层`)}
+        {this.renderStat(7.2, 5.77, "游戏时长", this.formatTime(stats.startedAt))}
 
         <view
           text={`当前称号：${rank}`}
-          position={{ x: 3, y: 6.5 }}
+          position={{ x: 3, y: 6.6 }}
           size={{ width: WIDTH - 6, height: 0.7 }}
           style={{ font: DIALOG_FONT, textAlign: "center", fillStyle: PANEL.gold }}
         />

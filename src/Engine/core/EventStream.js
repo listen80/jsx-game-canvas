@@ -37,6 +37,12 @@ const SYNTHETIC_CLICK_GUARD = 800;
 const SYNTHETIC_CLICK_GUARD_PX = 16;
 // 合成 click 抑制槽：保留最近若干次点按，防止快速连点时单槽被覆盖导致漏抑制。
 const SYNTHETIC_CLICK_QUEUE_MAX = 8;
+// 长按（移动端）＝ PC 右键：按住不动超过该毫秒数就合成一次 contextmenu。
+// 之所以自己做而不是等浏览器的 contextmenu：touchstart 里 preventDefault 之后
+// 安卓/iOS 都不会再派发原生 contextmenu，长按等于什么都没发生。
+const LONG_PRESS_MS = 450;
+// 长按已经合成过右键后，浏览器若仍补发一次原生 contextmenu，用它挡掉避免执行两遍。
+const NATIVE_CONTEXT_GUARD = 900;
 
 const map = Object.create(null);
 
@@ -75,6 +81,9 @@ export default class EventStream {
     this.currentFramesList = [];
     // 多点触控：按 identifier 分别记录起点，避免后按下的手指覆盖先按下的起点
     this.touchStarts = new Map();
+    // 长按计时器：每根手指一个，抬起/滑出/取消时清掉
+    this.longPressTimers = new Map();
+    this.nativeContextGuardAt = 0;
     // 合成 click 抑制用队列：浏览器补发的 click 可能晚到或多指同时到达，
     // 单槽会被下一次 touchend 覆盖，导致漏抑制、同一操作执行两遍。
     this.syntheticClicks = [];
@@ -142,18 +151,35 @@ export default class EventStream {
           x: t.clientX,
           y: t.clientY,
           at: Date.now(),
+          longPressed: false,
         });
+        // 长按＝右键：按住不动到点后合成 contextmenu（移动端没有右键键）
+        this.startLongPress(t.identifier, t.clientX, t.clientY);
       }
       e.preventDefault();
       return;
     }
     if (type === "touchmove") {
+      // 手指滑出容差就取消长按：滚动/拖动地图不该在地图上触发右键
+      const moving = e.touches || [];
+      for (let i = 0; i < moving.length; i++) {
+        const t = moving[i];
+        const start = this.touchStarts.get(t.identifier);
+        if (
+          start &&
+          (Math.abs(t.clientX - start.x) > TAP_MOVE_TOLERANCE ||
+            Math.abs(t.clientY - start.y) > TAP_MOVE_TOLERANCE)
+        ) {
+          this.clearLongPress(t.identifier);
+        }
+      }
       e.preventDefault();
       return;
     }
     if (type === "touchcancel") {
       const touches = e.changedTouches || [];
       for (let i = 0; i < touches.length; i++) {
+        this.clearLongPress(touches[i].identifier);
         this.touchStarts.delete(touches[i].identifier);
       }
       e.preventDefault();
@@ -171,10 +197,15 @@ export default class EventStream {
       for (let i = 0; i < touches.length; i++) {
         const touch = touches[i];
         const start = this.touchStarts.get(touch.identifier);
+        this.clearLongPress(touch.identifier);
         this.touchStarts.delete(touch.identifier);
         // 一次 touchend 里任意一根手指无效（无起点/滑动/长按）都只跳过它自己，
         // 不能 return 掉整个循环——否则同批抬起的其他手指全丢点。
         if (!start) {
+          continue;
+        }
+        // 长按已经合成过右键：抬手不再补一次点击（否则长按＝右键 + 一次寻路）
+        if (start.longPressed) {
           continue;
         }
         const moved =
@@ -243,16 +274,21 @@ export default class EventStream {
       return;
     }
 
+    // 长按已经合成过 contextmenu：浏览器随后补发的原生右键事件直接丢弃，
+    // 否则同一次长按会执行两遍（作弊瞬移两次、对话跳两次）。
+    if (type === "contextmenu") {
+      e.preventDefault();
+      if (Date.now() < this.nativeContextGuardAt) {
+        return;
+      }
+    }
+
     const { canvasX, canvasY, gameX, gameY } = this.toCanvasPoint(e.clientX, e.clientY);
     e.canvasX = canvasX;
     e.canvasY = canvasY;
     e.gameX = gameX;
     e.gameY = gameY;
     e.name = map[type];
-    // 右键要把事件交给画布处理，不能弹出浏览器默认菜单
-    if (type === "contextmenu") {
-      e.preventDefault();
-    }
     this.recordInput(e);
     this.collectEvent(e);
   };
@@ -379,6 +415,61 @@ export default class EventStream {
       this.runEvent($node, name, e);
     });
   }
+  clearLongPress(identifier) {
+    const timer = this.longPressTimers.get(identifier);
+    if (timer) {
+      clearTimeout(timer);
+      this.longPressTimers.delete(identifier);
+    }
+  }
+  // 移动端没有右键：按住不动到 LONG_PRESS_MS 就合成一次 contextmenu，
+  // 走和 PC 右键完全相同的命中/冒泡链路（地图作弊传送、对话跳过都吃这一套）。
+  startLongPress(identifier, clientX, clientY) {
+    this.clearLongPress(identifier);
+    const timer = setTimeout(() => {
+      this.longPressTimers.delete(identifier);
+      const start = this.touchStarts.get(identifier);
+      if (!start || start.longPressed) {
+        return;
+      }
+      start.longPressed = true;
+      // 抬手时浏览器若补发 click，用同一套抑制队列挡掉
+      this.syntheticClicks.push({
+        x: clientX,
+        y: clientY,
+        at: Date.now(),
+      });
+      if (this.syntheticClicks.length > SYNTHETIC_CLICK_QUEUE_MAX) {
+        this.syntheticClicks.shift();
+      }
+      this.nativeContextGuardAt = Date.now() + NATIVE_CONTEXT_GUARD;
+      // 轻震一下作为反馈（不支持的设备静默跳过）
+      try {
+        navigator.vibrate && navigator.vibrate(12);
+      } catch (error) {
+        // 忽略：部分浏览器在无用户手势时会拒绝 vibrate
+      }
+      const { canvasX, canvasY, gameX, gameY } = this.toCanvasPoint(
+        clientX,
+        clientY
+      );
+      const synthetic = {
+        type: "contextmenu",
+        name: map.contextmenu,
+        canvasX,
+        canvasY,
+        gameX,
+        gameY,
+        code: undefined,
+        cancelBubble: false,
+        // 处理器里可能调 preventDefault（右键已在上游拦掉默认菜单）
+        preventDefault() {},
+      };
+      this.recordInput(synthetic);
+      this.collectEvent(synthetic);
+    }, LONG_PRESS_MS);
+    this.longPressTimers.set(identifier, timer);
+  }
   bind(events, dom) {
     events.forEach((name) => {
       const type = name.toLowerCase();
@@ -404,6 +495,9 @@ export default class EventStream {
     this.bindings = [];
     this.$bound = false;
     this.currentFramesList = [];
+    this.longPressTimers.forEach((timer) => clearTimeout(timer));
+    this.longPressTimers.clear();
+    this.nativeContextGuardAt = 0;
     this.touchStarts.clear();
     this.syntheticClicks = [];
     this.recording = null;
