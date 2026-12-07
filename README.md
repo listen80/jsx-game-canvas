@@ -149,7 +149,7 @@ public/
 
 - 方向键 / WASD → `Floor.tryMove(dx, dy)` 逐格移动；
 - Enter / 空格 / J → 朝面前一格交互（面前是 NPC/门/怪时触发对应事件）；
-- Esc / X → 关最上层弹窗；对话中 Esc 跳过整段、空格翻页；
+- Esc / X → 关最上层弹窗；没有任何弹窗时 Esc 打开「关于魔塔」；对话中 Esc 跳过整段、空格翻页；
 - 标题页没有 `Floor`，↑↓ 交给 `titleRef.moveSelection()`、回车交给 `confirm()`。
 
 **B. 业务逻辑 → 事件总线（`EventEmitter`）**
@@ -241,7 +241,7 @@ public/
 | 随身物品弹窗 | `src/Game/ui/modal/Inventory.jsx`（只收剑/盾/特殊道具，特殊道具按 `items.dat` 的 `type=special` 自动收集） |
 | 界面配色 / 字号 / 边框 | `src/Game/ui/modal/theme.js`（全局唯一令牌源） |
 | 渲染与输入 | `src/Engine/core/Render.js`、`Draw.js`、`EventStream.js`；偏移换算见 `src/Engine/utils/layout.js` |
-| 键盘控制 | `src/Game/utils/keyboard.js`（方向键/WASD 移动、Enter/空格交互、Esc 取消、对话中空格翻页） |
+| 键盘控制 | `src/Game/utils/keyboard.js`（方向键/WASD 移动、Enter/空格交互、Esc 取消/无弹窗时打开关于、对话中空格翻页） |
 | 作弊模式（右键瞬移 / 移动端长按） | `EventStream.js` 的 `ContextMenu` 映射 + `Floor.onContextMenu()`；开关在 `Config.jsx`，存于 `save.settings.cheatMode` |
 | 主角朝向 / 动画 | `src/Game/ui/event/Hero.jsx`；精灵图 `public/Image/Characters/hero.png`（4 行朝向 × 4 列帧） |
 | 怪物 / NPC 帧动画 | `EventBlock.jsx` 的 `transform()` 帧数表、`onCreate()` 的 `createLoop`、`render()` 的 `sposition.sx` |

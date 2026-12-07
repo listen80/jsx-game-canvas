@@ -1,4 +1,4 @@
-// 键盘控制：方向键/WASD 逐格移动，Enter/空格 朝面前交互，Esc 关闭弹窗。
+// 键盘控制：方向键/WASD 逐格移动，Enter/空格 朝面前交互，Esc 关闭弹窗（无弹窗时打开关于）。
 // 处理器由 Game 根 view 的 onKeyDown 调用，走引擎事件派发链；不再单独挂
 // window 监听，避免引擎与游戏各一套全局键盘监听。
 
@@ -103,7 +103,7 @@ export function handleKeyDown(e, { $state, $event }) {
   }
 
   if (CANCEL_KEYS[code]) {
-    // Esc/X：关最上层的弹窗；战斗必须结算，不响应
+    // Esc/X：战斗必须结算，不响应
     if ($state.showBattle) {
       return;
     }
@@ -116,8 +116,13 @@ export function handleKeyDown(e, { $state, $event }) {
     if (open) {
       e.preventDefault();
       $state[open] = false;
+      return;
     }
-    return;
+    // 没有任何弹窗时：Esc 打开「关于魔塔」；X 保持纯取消语义，标题页不弹
+    if (code === "Escape" && floor) {
+      e.preventDefault();
+      $event.emit("toggleShowAbout");
+    }
   }
 
   if (INTERACT_KEYS[code]) {
