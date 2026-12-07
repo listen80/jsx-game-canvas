@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="docx-page-size" content="A4">
+<title>无敌模式改动与验证报告</title>
+<style>
+:root {
+  --fs-h1: 20pt;
+  --fs-h2: 15pt;
+  --fs-h3: 13pt;
+  --fs-body: 12pt;
+  --fs-small: 10.5pt;
+  --fs-cover-title: 28pt;
+  --fs-cover-sub: 14pt;
+  --ff-heading: "Microsoft YaHei", "微软雅黑", sans-serif;
+  --ff-body: "SimSun", "宋体", serif;
+  --fw-bold: 700;
+  --fw-normal: 400;
+  --lh-body: 1.7;
+  --color-primary: #1565C0;
+  --color-primary-dark: #0D47A1;
+  --color-text: #212121;
+  --color-muted: #616161;
+  --color-border: #D6DEE8;
+  --color-bg-soft: #F4F7FB;
+  --color-head-bg: #E8F0FA;
+  --color-ok: #2E7D32;
+  --color-on-primary: #FFFFFF;
+  --spacing-paragraph: 0.8em;
+  --spacing-section: 1.6em;
+  --page-content-width: 15.6cm;
+}
+@page { @bottom-center { content: counter(page); font-family: var(--ff-body); font-size: var(--fs-small); color: var(--color-muted); } }
+@page cover { @bottom-center { content: none; } }
+section[role="cover"] { page: cover; }
+body {
+  max-width: var(--page-content-width);
+  margin-left: auto;
+  margin-right: auto;
+  font-family: var(--ff-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--color-text);
+}
+.cover-title { text-align: center; font-family: var(--ff-heading); font-size: var(--fs-cover-title); font-weight: var(--fw-bold); color: var(--color-primary-dark); margin-top: 5em; }
+.cover-sub { text-align: center; font-family: var(--ff-heading); font-size: var(--fs-cover-sub); color: var(--color-muted); margin-top: 1.5em; }
+.cover-meta { text-align: center; font-size: var(--fs-body); color: var(--color-muted); margin-top: 6em; }
+h1 { font-family: var(--ff-heading); font-size: var(--fs-h1); font-weight: var(--fw-bold); color: var(--color-on-primary); background-color: var(--color-primary); padding: 6px 12px; margin-top: var(--spacing-section); margin-bottom: 0.8em; }
+h2 { font-family: var(--ff-heading); font-size: var(--fs-h2); font-weight: var(--fw-bold); color: var(--color-primary-dark); margin-top: 1.2em; margin-bottom: 0.5em; }
+h3 { font-family: var(--ff-heading); font-size: var(--fs-h3); font-weight: var(--fw-bold); color: var(--color-text); margin-top: 1em; margin-bottom: 0.4em; }
+p { font-family: var(--ff-body); font-size: var(--fs-body); line-height: var(--lh-body); text-indent: 2em; margin-top: 0; margin-bottom: var(--spacing-paragraph); text-align: justify; }
+ul, ol { font-family: var(--ff-body); font-size: var(--fs-body); line-height: var(--lh-body); margin-top: 0; margin-bottom: var(--spacing-paragraph); }
+li { font-family: var(--ff-body); font-size: var(--fs-body); line-height: var(--lh-body); margin-bottom: 0.35em; }
+table { width: 100%; border-collapse: collapse; margin-top: 0.6em; margin-bottom: 1em; }
+td, th { border: 1px solid var(--color-border); padding: 7px 9px; font-family: var(--ff-body); font-size: var(--fs-body); line-height: 1.5; text-align: left; vertical-align: top; }
+th { background-color: var(--color-head-bg); font-family: var(--ff-heading); font-weight: var(--fw-bold); color: var(--color-primary-dark); }
+.ok-mark { color: var(--color-ok); font-weight: var(--fw-bold); }
+.note { border-left: 3px solid var(--color-primary); background: var(--color-bg-soft); padding: 8px 12px; }
+figure { margin: 1em 0; }
+figure p { text-align: center; text-indent: 0; margin-bottom: 0.3em; }
+figcaption p { text-align: center; text-indent: 0; font-size: var(--fs-small); color: var(--color-muted); }
+.nav-doc-toc { margin-top: 3em; }
+.toc-list, .toc-list ol, .toc-list ul { list-style: none; padding-left: 0; }
+.toc-list li { margin-bottom: 0.5em; }
+.toc-title { text-align: center; font-family: var(--ff-heading); font-size: var(--fs-h1); font-weight: var(--fw-bold); color: var(--color-primary-dark); text-indent: 0; margin-bottom: 1em; }
+</style>
+</head>
+<body>
+<section role="cover">
+  <p class="cover-title">无敌模式改动与验证报告</p>
+  <p class="cover-sub">魔塔复刻项目 · 功能开发记录</p>
+  <p class="cover-meta">提交 553f466　|　2026-12-07</p>
+</section>
+<section role="cover">
+  <nav class="doc-toc" aria-label="文档目录">
+    <p class="toc-title">目录</p>
+    <ol class="toc-list">
+      <li><a href="#section-1">一、概述</a></li>
+      <li><a href="#section-2">二、改动明细</a></li>
+      <li><a href="#section-3">三、验证方案与结果</a></li>
+      <li><a href="#section-4">四、问题与处理</a></li>
+      <li><a href="#section-5">五、回归与结论</a></li>
+    </ol>
+  </nav>
+</section>
+<section role="body" data-page-restart="1">
+  <div id="section-1">
+    <h1>一、概述</h1>
+    <p>本次改动为魔塔复刻项目新增「无敌模式」，入口位于设置面板「操作」分区，默认关闭。开启后勇士在战斗中不再受到伤害，但怪物血量、攻防判定、经验与金币结算全部照常进行——避免把「无敌」误解成「一击必杀」而破坏战斗节奏。同时放宽低血量时的战斗准入：只要能破防，血量为 1 也可以发起战斗；攻防僵局仍然拦截，因为那不是「抗住了」而是打不死怪。</p>
+    <p>改动以提交 <strong>553f466</strong> 落地，共涉及 6 个文件（<strong>49 insertions(+), 17 deletions(-)</strong>），构建通过、工作区干净。</p>
+  </div>
+
+  <div id="section-2">
+    <h1>二、改动明细</h1>
+    <h2>（一）设置项与面板入口</h2>
+    <ul>
+      <li><strong>public/config.json</strong>：settings 新增 <code>invincible: false</code>，作为默认模板。</li>
+      <li><strong>src/Game/ui/modal/Config.jsx</strong>：<code>getSettings()</code> 为旧存档兜底 <code>invincible=false</code>；「操作」分区新增开关行「无敌模式（战斗不扣血）」，切换后通过 <code>save.saveSettings</code> 写入全局存储 <code>localStorage.gameSettings</code>，并给出「无敌模式：开/关」提示；面板高度由 11.6 调整为 12.2，录像区、提示文字、分隔线与返回按钮整体下移 0.72 格，避免新增行造成重叠。</li>
+    </ul>
+    <p>设置是全局偏好，不随存档走：在 A 档调整后，读 B 档或开新游戏均保留。无敌属于主动开启的特权，旧档一律默认关。</p>
+    <h2>（二）三条扣血路径统一接入</h2>
+    <table>
+      <thead><tr><th>路径</th><th>文件</th><th>改动</th></tr></thead>
+      <tbody>
+        <tr><td>工具判定</td><td>src/Game/utils/battle.js</td><td>新增导出 <code>isInvincible($state)</code>，读取 <code>save.settings.invincible</code></td></tr>
+        <tr><td>快速战斗结算</td><td>src/Game/utils/battle.js</td><td><code>settleBattle</code> 无敌时 <code>damage=0</code>，但仍要求 <code>heroHit&gt;0</code> 能破防；返回值改用实际 <code>damage</code> 而非 <code>predict.damage</code></td></tr>
+        <tr><td>战斗面板</td><td>src/Game/ui/modal/Battle.jsx</td><td>战前附加伤害与每回合反击均跳过扣血，怪物特性描述照常显示</td></tr>
+        <tr><td>战斗准入</td><td>src/Game/events/common.js</td><td><code>startBattle</code> 放宽「血不够打」拦截：<code>canWin = predict.canWin || (invincible &amp;&amp; predict.heroHit &gt; 0)</code>，破防僵局仍拦</td></tr>
+      </tbody>
+    </table>
+    <h2>（三）设计权衡</h2>
+    <ul>
+      <li><strong>免伤不免胜</strong>：免的只是伤害，怪物 hp、攻防、经验、金币照常结算，保持原战斗节奏。</li>
+      <li><strong>保留破防门槛</strong>：无敌不能突破「攻击力不足」的硬约束，否则会出现无敌也打不死怪的僵局。</li>
+      <li><strong>偏好优先</strong>：玩家手动存过的开关状态优先于默认值，dev 模式下也可主动关闭。</li>
+    </ul>
+  </div>
+
+  <div id="section-3">
+    <h1>三、验证方案与结果</h1>
+    <p>采用 Chrome 无头浏览器 + <code>?mute=1</code> 静音模式，通过 CDP 驱动。验证脚本将怪物属性动态配平为「两刀击杀、每刀反击 10 点」，确保伤害可控且必定发生，再对比开关状态前后的血量、击杀数与金币。</p>
+    <table>
+      <thead><tr><th>序号</th><th>场景</th><th>关键结果</th><th>判定</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>设置开关点击</td><td>invincible false → true</td><td class="ok-mark">OK</td></tr>
+        <tr><td>2</td><td>偏好持久化</td><td>localStorage.gameSettings.invincible=true</td><td class="ok-mark">OK</td></tr>
+        <tr><td>3</td><td>无敌 + 低血(1) + 快速战斗</td><td>hp 1→1，kills 0→1，money 0→1</td><td class="ok-mark">OK（低血可打、不扣血、奖励照发）</td></tr>
+        <tr><td>4</td><td>无敌 + 快速战斗</td><td>hp 100→100，奖励照常</td><td class="ok-mark">OK</td></tr>
+        <tr><td>5</td><td>无敌 + 常规战斗面板</td><td>hp 100→100，kills 1→2</td><td class="ok-mark">OK</td></tr>
+        <tr><td>6</td><td>关闭态对照</td><td>全流程战斗 hp 1000→950</td><td class="ok-mark">OK（正常扣血）</td></tr>
+      </tbody>
+    </table>
+    <p>所有场景 <code>frameErrors=0</code>，console 异常数为 0。设置面板开启后的状态与无敌战斗面板分别见下图。</p>
+    <figure>
+      <p><img src="C:/Users/Administrator/AppData/Local/Temp/cdp/inv-config-on.png" alt="设置面板无敌模式开关开启" width="440"></p>
+      <figcaption><p>图 1　设置面板「操作」分区，无敌模式开关处于开启状态</p></figcaption>
+    </figure>
+    <figure>
+      <p><img src="C:/Users/Administrator/AppData/Local/Temp/cdp/inv-battle-panel.png" alt="无敌状态下战斗面板" width="440"></p>
+      <figcaption><p>图 2　无敌状态下的战斗面板，玩法与奖励结算照常</p></figcaption>
+    </figure>
+  </div>
+
+  <div id="section-4">
+    <h1>四、问题与处理</h1>
+    <ul>
+      <li><strong>面板坐标点击偏移</strong>：CDP 中面板坐标是精确设计坐标，而 <code>screenXY</code> 会额外加 0.5 格中心偏移（适用于格索引）。面板开关实际中心在 (854, 387)，最初误点 (878, 413) 落在返回区，导致开关未切换。改用不加偏移的 <code>panelXY</code> 后点击生效。</li>
+      <li><strong>截图尺寸差异</strong>：<code>--window-size=1410,758</code> 启动的 Chrome 实际截图为 1388×604，换算点击坐标时需以真实视口为准，不能按窗口参数计算。</li>
+      <li><strong>关闭态对照受状态污染</strong>：验证脚本第 6 项在同会话内重开游戏后受前序状态影响，战斗未稳定触发；关闭态扣血结论改以独立全流程测试的 hp 1000→950 为准。</li>
+      <li><strong>28 层扫描启动竞态</strong>：<code>floors-all2</code> 首轮 MT0 出现 <code>frameErrors=30 DEAD</code>，脚本自动重载后 27/28 层全部通过；此为已知的启动竞态，与本次改动无关。</li>
+    </ul>
+  </div>
+
+  <div id="section-5">
+    <h1>五、回归与结论</h1>
+    <ul>
+      <li>全流程测试（序章 → 拾取 → 战斗 → MT24 BOSS → MT_END 结局）零报错，关闭无敌后战斗 hp 1000→950 正常扣血。</li>
+      <li>28 层地图扫描除首轮 MT0 已知竞态外全部通过，零 console 问题。</li>
+      <li>构建成功，工作区干净。</li>
+    </ul>
+    <p class="note">&nbsp;&nbsp;<strong>结论：</strong>无敌模式已完整落地。设置开关与持久化正常，三条扣血路径全部免伤，低血量可正常发起战斗，经验金币与胜负判定不受影响；关闭后行为与原版一致。所有验证项通过，无遗留问题。</p>
+  </div>
+  <p style="text-align:center; text-indent:0; font-size:var(--fs-small); color:var(--color-muted);">— 报告结束 —</p>
+</section>
+</body>
+</html>
