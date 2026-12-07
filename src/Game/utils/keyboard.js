@@ -58,6 +58,21 @@ export function handleKeyDown(e, { $state, $event }) {
   const dir = KEY_DIRS[code];
   const floor = $state.floorRef;
 
+  // 对话中：空格/回车翻页，Esc/X 跳过整段（与对话框右上「跳过」、右键等价）
+  // 对话期间地图是冻结的，这些键不会和移动/交互抢语义。
+  if ($state.talking) {
+    if (INTERACT_KEYS[code]) {
+      e.preventDefault();
+      $state.talkRef && $state.talkRef.onClick();
+      return;
+    }
+    if (CANCEL_KEYS[code]) {
+      e.preventDefault();
+      $state.talkRef && $state.talkRef.onSkip();
+      return;
+    }
+  }
+
   if (dir) {
     // 移动：Floor 内部已互斥（弹窗/补间中直接忽略）
     e.preventDefault();
@@ -68,8 +83,8 @@ export function handleKeyDown(e, { $state, $event }) {
   }
 
   if (CANCEL_KEYS[code]) {
-    // Esc/X：关最上层的弹窗；对话/战斗不响应（战斗必须结算）
-    if ($state.talking || $state.showBattle) {
+    // Esc/X：关最上层的弹窗；战斗必须结算，不响应
+    if ($state.showBattle) {
       return;
     }
     if ($state.shopId) {
