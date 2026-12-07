@@ -20,7 +20,10 @@ export const PANEL = {
   dangerBg: "rgba(255,135,135,0.12)",
   // HUD 与提示条叠在地图上，用带透明度的面板色，既统一又不完全遮住画面
   hudBg: "rgba(13,16,23,0.78)",
-  toastBg: "rgba(13,16,23,0.88)",
+  // 提示条要在地图/面板上都读得清：底更实、加一条暖色描边
+  toastBg: "rgba(8,10,15,0.95)",
+  toastBorder: "rgba(255,209,102,0.45)",
+  toastText: "#ffffff",
   overlay: "rgba(0,0,0,0.5)",
 };
 
@@ -33,6 +36,7 @@ export const OFF_BORDER = { width: 1, color: PANEL.off };
 
 // 字号统一表：组件只引用常量，不再出现 13px/14px/16px/24px 等散落写法。
 export const SMALL_FONT = "13px 楷体";
+export const MINI_FONT = "12px 楷体";
 export const LIST_FONT = "14px 楷体";
 export const SECTION_FONT = "15px 楷体";
 export const BUTTON_FONT = "16px 楷体";

@@ -137,8 +137,8 @@ export function loadSlot (index) {
 // 占用第 4 存档位（手动存档只剩 1-3 位），读档弹窗里可随时取回。
 export const AUTO_SLOT_INDEX = SLOT_COUNT - 1
 
-export function saveAuto (save) {
-  return saveSlot(AUTO_SLOT_INDEX, save)
+export function saveAuto (save, shot) {
+  return saveSlot(AUTO_SLOT_INDEX, save, shot)
 }
 
 export function clearSlot (index) {
