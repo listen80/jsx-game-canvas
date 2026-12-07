@@ -26,3 +26,28 @@ export function toggleModal($state, $event, flag) {
   $state[flag] = opening;
   return opening;
 }
+
+// 点是否落在面板矩形之外。
+// 命中框取的是节点 rect，个别「右对齐数值」文字框比面板宽、会伸到面板右侧，
+// 于是点旁边的侧栏/留白时命中的是面板内的文字节点，被当成「点在面板里」吞掉，
+// 弹窗关不掉。各面板根节点都是居中（align/verticalAlign: center），
+// 这里按面板真实尺寸复算矩形，超出就按「点空白」处理。
+export function isOutsidePanel(e, screen, size) {
+  if (!e || typeof e.canvasX !== "number" || typeof e.canvasY !== "number") {
+    return false;
+  }
+  if (!screen || !size) {
+    return false;
+  }
+  const ratio = screen.pixelRatio || 32;
+  const width = size.width * ratio;
+  const height = size.height * ratio;
+  const left = (screen.width * ratio - width) / 2;
+  const top = (screen.height * ratio - height) / 2;
+  return (
+    e.canvasX < left ||
+    e.canvasX >= left + width ||
+    e.canvasY < top ||
+    e.canvasY >= top + height
+  );
+}

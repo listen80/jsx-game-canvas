@@ -33,7 +33,8 @@ export default {
   },
   render () {
     const settings = this.$state.save && this.$state.save.settings
-    if (settings && settings.showFps === false) {
+    // 默认不显示：必须是玩家在设置里明确打开（showFps === true）才画
+    if (!settings || settings.showFps !== true) {
       return null
     }
     this.getFps()

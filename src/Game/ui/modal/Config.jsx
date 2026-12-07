@@ -1,5 +1,6 @@
 import * as save from "../../utils/save";
 import { isDev } from "../../utils/dev";
+import { isOutsidePanel } from "../../utils/modals";
 import {
   isRecording,
   isReplaying,
@@ -38,7 +39,8 @@ export default {
       save.settings = {
         bgm: true,
         se: true,
-        showFps: true,
+        // FPS 默认不显示：只有玩家在设置里主动打开才画右上角数字
+        showFps: false,
         stepMs: 140,
         // dev 模式（本机）默认开启作弊传送；线上默认关闭
         cheatMode: isDev(),
@@ -138,6 +140,17 @@ export default {
       e.cancelBubble = true;
     }
     this.$event.emit("toggleShowConfig");
+  },
+
+  // 面板内部点击不冒泡到遮罩
+  onPanelClick(e) {
+    if (e) {
+      e.cancelBubble = true;
+    }
+    // 命中框可能落在面板外（见 isOutsidePanel 注释），按真实矩形兜底关闭
+    if (isOutsidePanel(e, this.$config.screen, this.panelSize)) {
+      this.$event.emit("toggleShowConfig");
+    }
   },
 
   renderSection(y, title) {
@@ -255,7 +268,9 @@ export default {
 
   render() {
     const width = 12;
-    const height = 12.2;
+    const height = 10.85;
+    // 供 onPanelClick 复算面板矩形（见 isOutsidePanel）
+    this.panelSize = { width, height };
     const settings = this.getSettings();
 
     return (
@@ -269,6 +284,7 @@ export default {
         size={{ width, height }}
         bgColor={PANEL.panel}
         border={PANEL_BORDER}
+        onClick={this.onPanelClick}
       >
         <view position={{ x: 0, y: 0 }} size={{ width, height: 1 }} bgColor={PANEL.header}>
           <view
@@ -285,7 +301,7 @@ export default {
         {this.renderToggleRow(2.52, "音  效", "se", settings.se !== false)}
 
         {this.renderSection(3.34, "画 面")}
-        {this.renderToggleRow(3.99, "显示 FPS", "showFps", settings.showFps !== false)}
+        {this.renderToggleRow(3.99, "显示 FPS", "showFps", settings.showFps === true)}
 
         {this.renderSection(4.81, "操 作")}
         {this.renderSpeedRow(5.46, settings.stepMs)}
@@ -301,16 +317,6 @@ export default {
           position={{ x: 0.5, y: 9.85 }}
           size={{ width: 11, height: 0.5 }}
           style={{ font: SMALL_FONT, textAlign: "left", fillStyle: PANEL.muted }}
-        />
-        <view position={{ x: 0.5, y: 10.5 }} size={{ width: 11, height: 0.04 }} bgColor={PANEL.line} />
-        <view
-          text="返 回"
-          position={{ x: 4, y: 10.8 }}
-          size={{ width: 4, height: 0.8 }}
-          bgColor={PANEL.header}
-          border={BUTTON_BORDER}
-          style={{ font: BUTTON_FONT, fillStyle: PANEL.text }}
-          onClick={this.onClose}
         />
       </view>
     );

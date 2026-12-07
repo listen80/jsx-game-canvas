@@ -82,7 +82,7 @@ export default {
         hero.hp = Math.max(100, Math.floor((Number(hero.hp) || 0) / 2))
         this.$event.emit('message', '战斗失败，你被送回了序章')
         // 战败换层的 gotoMap 会在换层前重拍自动存档——那样开打前的快照就被
-        // 覆盖成战败后的惨状。跳过这次重拍，第 6 位自动存档保持在开打前。
+        // 覆盖成战败后的惨状。跳过这次重拍，第 4 位自动存档保持在开打前。
         this.$state.skipAutoOnce = true
         this.$event.emit('gotoMap', { mapId: 'MT0', position: { x: 6, y: 10 } })
       } else if (this.stalemate) {
@@ -287,3 +287,4 @@ export default {
     )
   },
 }
+

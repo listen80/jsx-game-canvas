@@ -75,6 +75,7 @@
       "x": 6,
       "y": 1,
       "value": 87,
+      "when": "items.wand2:-1",
       "events": [
         {
           "type": "requireFlag",

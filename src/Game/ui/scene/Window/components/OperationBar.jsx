@@ -40,11 +40,11 @@ export default {
         event: "toggleShowFloorInfo",
       },
       {
-        // 怪物图鉴入口：文案改为「洞察」，更贴合"查看情报"的意思
-        // icons.dat 已删除与 items 图集重复的金币/钥匙行（sy 7~10），
-        // 下方 UI 图标行序相应前移。
+        // 怪物图鉴入口：文案改为「洞察」，更贴合"查看情报"的意思。
+        // 图标直接用 items 图集的圣光徽（book），和地图上拾取的那件道具同一帧，
+        // icons 图集里重复画的老圣光徽（inspect）已删除，行序随之前移。
         text: "洞察",
-        sposition: { sy: 7 },
+        itemName: "book",
         event: "toggleShowEnemyInfo",
       },
       {
@@ -56,27 +56,27 @@ export default {
       },
       {
         text: "商店",
-        sposition: { sy: 8 },
+        sposition: { sy: 7 },
         event: "toggleShowShopList",
       },
       {
         text: "物品",
-        sposition: { sy: 12 },
+        sposition: { sy: 11 },
         event: "toggleShowInventory",
       },
       {
         text: "读档",
-        sposition: { sy: 10 },
+        sposition: { sy: 9 },
         event: "toggleLoadSlots",
       },
       {
         text: "存档",
-        sposition: { sy: 9 },
+        sposition: { sy: 8 },
         event: "toggleSaveSlots",
       },
       {
         text: "设置",
-        sposition: { sy: 11 },
+        sposition: { sy: 10 },
         event: "toggleShowConfig",
       },
     ];

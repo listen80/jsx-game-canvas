@@ -66,6 +66,7 @@ export default {
           style={config.$style}
           align="center"
           text={message}
+          pointerEvents="none"
           position={{ x: width / 2, y: this.baseY + index * ROW_HEIGHT }}
           size={{ height: 1, width: messageStyle.width }}
           bgColor={PANEL.toastBg}

@@ -2,21 +2,23 @@ import { toggleShowFloorInfo } from "@/events/mota";
 import { getFloorName } from "@/utils/floorName";
 import { getBlockKey } from "@/utils/block";
 import { forEachMapBlock } from "@/utils/mapBlocks";
+import { predictBattle } from "@/utils/battle";
+import { isOutsidePanel } from "@/utils/modals";
 import {
   PANEL,
   PANEL_BORDER,
-  BUTTON_BORDER,
   TITLE_FONT,
   SECTION_FONT,
   BUTTON_FONT,
-  HUD_FONT,
+  SMALL_FONT,
 } from "./theme";
 
 const WIDTH = 13;
-const HEIGHT = 8.5;
+const HEIGHT = 8.0;
+const ROW = 0.55;
 
 // 剩余图块存活判定：被 removeBlock 摘掉（destroyed）或怪物已击杀（killed）都不算。
-// 情报与评分都按「这一层还剩什么」算，否则搜完一层仍显示「怪 8 种」、评分也不掉。
+// 情报按「这一层还剩什么」算，否则清完一层仍显示一堆怪和道具。
 function makeAliveChecker(mapId, save) {
   const destroyed = (save && save.mapsDestroyTerrains) || {};
   const killed = (save && save.killedMonsters) || {};
@@ -26,123 +28,94 @@ function makeAliveChecker(mapId, save) {
   };
 }
 
-// 统计地图里出现过的某一类图元种类数（按 mapping.dat 的 name 去重）。
-// 纯数据函数，不能用 this，也不要在里面写 JSX。
-function countTypes(map, mapping, type, $state, alive) {
-  const names = Object.create(null);
-  const collect = (value, x, y) => {
-    const info = mapping && mapping[value];
-    if (info && info.type === type && alive(x, y)) {
-      names[info.name] = true;
-    }
-  };
-  // 同格候选图块按 when / unless 二选一，只统计当前存在的那套
-  forEachMapBlock(map, collect, $state);
-  return Object.keys(names).length;
+// 把同一格的「地形 + 事件块」去重成一个值，避免地形与事件叠格时重复统计。
+function collectCells(map, $state, alive) {
+  const cells = new Map();
+  forEachMapBlock(
+    map,
+    (value, x, y) => {
+      if (!value) {
+        return;
+      }
+      const key = `${x},${y}`;
+      if (cells.has(key) || !alive(x, y)) {
+        return;
+      }
+      cells.set(key, { value, x, y });
+    },
+    $state
+  );
+  return Array.from(cells.values());
 }
 
-// 道具价值表：越稀有越值钱。表里没有的道具走兜底值，新增道具不会崩。
-const ITEM_VALUE = {
-  wand0: 30,
-  wand1: 30,
-  wand2: 30,
-  sword5: 20,
-  shield5: 20,
-  sword3: 12,
-  shield3: 12,
-  sword1: 6,
-  shield1: 6,
-  redJewel: 8,
-  blueJewel: 8,
-  redKey: 7,
-  blueKey: 5,
-  redPotion: 4,
-  bluePotion: 6,
-  holyWater: 5,
-  book: 6,
-  moneyPocket: 4,
-  yellowKey: 3,
-  pickaxe: 3,
-  compass: 3,
-  cross: 3,
-  boxKey: 2,
-  bigFly: 2,
-};
-const DEFAULT_ITEM_VALUE = 1;
-
-// 达到第 i 个阈值就多一颗星，1~5 星。只用于算评分，不再显示星级。
-function starOf(value, thresholds) {
-  let star = 1;
-  thresholds.forEach((threshold) => {
-    if (value >= threshold) {
-      star += 1;
-    }
-  });
-  return star;
+// 道具属性 DSL 拆成可用数字：hero.atk:3 / hero.hp:200 / items.yellowKey:1
+// 圣水那种 hero.hp:*2 是倍率，无法预估收益，直接跳过。
+function parseItemGain(property) {
+  const gain = { atk: 0, def: 0, hp: 0, yellow: 0, blue: 0, red: 0 };
+  String(property || "")
+    .split(";")
+    .forEach((segment) => {
+      const index = segment.indexOf(":");
+      if (index < 0) {
+        return;
+      }
+      const key = segment.slice(0, index).replace(/^hero\./, "");
+      const value = Number(segment.slice(index + 1));
+      if (!Number.isFinite(value)) {
+        return;
+      }
+      if (key === "atk") {
+        gain.atk += value;
+      } else if (key === "def") {
+        gain.def += value;
+      } else if (key === "hp") {
+        gain.hp += value;
+      } else if (/yellowKey$/.test(key)) {
+        gain.yellow += value;
+      } else if (/blueKey$/.test(key)) {
+        gain.blue += value;
+      } else if (/redKey$/.test(key)) {
+        gain.red += value;
+      }
+    });
+  return gain;
 }
 
-// 本层评分：把剩余怪物威胁 / 道具价值 / 阻塞折成星级再加权成 5~99 分。
-// 危险低 + 收益高 + 门少 → 高分，含义是「这一层清场的性价比」。
-function rateFloor(map, mapping, spriteEnemys, $state, alive) {
-  let threat = 0;
-  let gain = 0;
-  let block = 0;
-  const collect = (value, x, y) => {
-    const info = mapping && mapping[value];
-    if (!info || !alive(x, y)) {
-      return;
-    }
-    if (info.type === "enemys") {
-      const enemy = spriteEnemys && spriteEnemys[info.name];
-      // 单体威胁：血量托底，攻击更能决定打不打得起，防御再抬一点
-      if (enemy) {
-        threat += enemy.hp * 0.35 + enemy.atk * 2.2 + enemy.def * 1.1;
-      }
-    } else if (info.type === "items") {
-      gain += ITEM_VALUE[info.name] || DEFAULT_ITEM_VALUE;
-    } else if (info.type === "terrains") {
-      if (info.name === "darkWall") {
-        block += 3;
-      } else if (info.name === "steelDoor") {
-        block += 2;
-      } else if (/Door$/.test(info.name)) {
-        block += 1;
-      }
-    }
-  };
-  forEachMapBlock(map, collect, $state);
+const signed = (value, unit) => `${value > 0 ? "+" : ""}${value}${unit}`;
 
-  const danger = starOf(threat, [2000, 8000, 25000, 60000]);
-  const profit = starOf(gain, [10, 25, 45, 70]);
-  // 通路星多 = 阻碍多，和另外两项方向相反，权重也压得最低
-  const access = starOf(block, [4, 9, 15, 25]);
-  const raw = 50 + (profit - 3) * 10 - (danger - 3) * 10 - (access - 3) * 5;
-  return Math.max(5, Math.min(99, Math.round(raw)));
+// 楼梯目标：从该格事件里的 loadMap 取目标层，解析成「第 N 层」。
+function stairTarget(map, cell) {
+  const events = (map.mapEvents || []).filter(
+    (item) => item.x === cell.x && item.y === cell.y
+  );
+  for (const block of events) {
+    const list = block.events || [];
+    for (const event of list) {
+      const data = event.data;
+      if (event.type === "loadMap" && data && data.mapId) {
+        const floor = (String(data.mapId).match(/\d+/) || [])[0];
+        return floor ? `第 ${floor} 层` : data.mapId;
+      }
+    }
+  }
+  return "未开放";
 }
 
 export default {
-  onCreate() {
-    this.pendingShopIds = new Set();
-  },
-
-  // 商店 JSON 是按需加载的，直接读 getResource("shops") 可能是空的，
-  // 本层商店名会一直显示「无」。这里补齐所有已登记商店，数据到位后自动重绘。
-  ensureShopData() {
-    const shops = this.$loader.getResource("shops");
-    (this.$state.save.shops || []).forEach((shopId) => {
-      if (shops[shopId] || this.pendingShopIds.has(shopId)) {
-        return;
-      }
-      this.pendingShopIds.add(shopId);
-      this.$loader.loadShop(shopId).then(() => {
-        this.pendingShopIds.delete(shopId);
-      });
-    });
-  },
-
   onClose(e) {
     e.cancelBubble = true;
     this.$event.emit(toggleShowFloorInfo);
+  },
+
+  // 面板内部点击不再冒泡到遮罩，否则点任何文字都会把面板关掉
+  onPanelClick(e) {
+    if (e) {
+      e.cancelBubble = true;
+    }
+    // 命中框可能落在面板外（见 isOutsidePanel 注释），按真实矩形兜底关闭
+    if (isOutsidePanel(e, this.$config.screen, { width: WIDTH, height: HEIGHT })) {
+      this.$state.showFloorInfo = false;
+    }
   },
 
   renderSection(y, title) {
@@ -158,44 +131,134 @@ export default {
     );
   },
 
-  renderStat(y, label, value) {
+  renderStat(y, label, value, color) {
     return (
-      <view position={{ x: 0.5, y }} size={{ width: WIDTH - 1, height: 0.58 }}>
+      <view position={{ x: 0.5, y }} size={{ width: WIDTH - 1, height: ROW }}>
         <view
           text={label}
           position={{ x: 0.25, y: 0 }}
-          size={{ width: 5, height: 0.58 }}
+          size={{ width: 5.4, height: ROW }}
           style={{ font: SECTION_FONT, textAlign: "left", fillStyle: PANEL.text }}
         />
         <view
           text={String(value)}
           // textAlign:right 以 position.x 为文字右边缘
           position={{ x: WIDTH - 1, y: 0 }}
-          size={{ width: 6, height: 0.58 }}
-          style={{ font: BUTTON_FONT, textAlign: "right", fillStyle: PANEL.gold }}
+          size={{ width: 6.6, height: ROW }}
+          style={{ font: BUTTON_FONT, textAlign: "right", fillStyle: color || PANEL.gold }}
         />
       </view>
     );
   },
 
   render() {
-    this.ensureShopData();
     const { mapId, save } = this.$state;
-    const maps = this.$loader.getResource("maps");
-    const map = maps[mapId] || {};
-    const mapping = this.$loader.getResource("mapping");
-    const spriteEnemys = (this.$loader.getResource("sprites") || {}).enemys;
-    const shops = this.$loader.getResource("shops") || {};
-    const pos = (save && save.position) || { x: 0, y: 0 };
+    const map = this.$loader.getResource("maps")[mapId] || {};
+    const mapping = this.$loader.getResource("mapping") || {};
+    const sprites = this.$loader.getResource("sprites") || {};
+    const spriteEnemys = sprites.enemys || {};
+    const spriteItems = sprites.items || {};
+    const hero = (save && save.hero) || {};
     const alive = makeAliveChecker(mapId, save);
+    const cells = collectCells(map, this.$state, alive);
 
-    const monsters = countTypes(map, mapping, "enemys", this.$state, alive);
-    const items = countTypes(map, mapping, "items", this.$state, alive);
-    const floorNo = Number((String(map.name || "").match(/\d+/) || [])[0] || 0);
-    const localShops = (save.shops || [])
-      .map((id) => shops[id] && shops[id].title)
-      .filter((title) => title && title.indexOf(floorNo + "楼") === 0);
-    const score = rateFloor(map, mapping, spriteEnemys, this.$state, alive);
+    const enemies = [];
+    let itemCount = 0;
+    const gain = { atk: 0, def: 0, hp: 0, yellow: 0, blue: 0, red: 0 };
+    const doors = { yellow: 0, blue: 0, red: 0, steel: 0, special: 0 };
+    const stairs = { up: null, down: null };
+
+    cells.forEach((cell) => {
+      const info = mapping[cell.value];
+      if (!info) {
+        return;
+      }
+      if (info.type === "enemys") {
+        enemies.push(spriteEnemys[info.name]);
+      } else if (info.type === "items") {
+        itemCount += 1;
+        const item = spriteItems[info.name] || {};
+        const one = parseItemGain(item.property);
+        Object.keys(gain).forEach((key) => {
+          gain[key] += one[key];
+        });
+      } else if (info.type === "terrains") {
+        if (info.name === "yellowDoor") {
+          doors.yellow += 1;
+        } else if (info.name === "blueDoor") {
+          doors.blue += 1;
+        } else if (info.name === "redDoor") {
+          doors.red += 1;
+        } else if (info.name === "steelDoor") {
+          doors.steel += 1;
+        } else if (info.name === "specialDoor") {
+          doors.special += 1;
+        } else if (info.name === "upFloor") {
+          stairs.up = { ...cell, target: stairTarget(map, cell) };
+        } else if (info.name === "downFloor") {
+          stairs.down = { ...cell, target: stairTarget(map, cell) };
+        }
+      }
+    });
+
+    // 清场评估：按当前属性逐只预演，打不过的单独计数，不把它的伤害算进总耗血
+    let totalDamage = 0;
+    let stuck = 0;
+    let money = 0;
+    let exp = 0;
+    enemies.forEach((enemy) => {
+      if (!enemy) {
+        return;
+      }
+      money += Number(enemy.money) || 0;
+      exp += Number(enemy.exp) || 0;
+      const predict = predictBattle(hero, enemy);
+      if (predict.canWin) {
+        totalDamage += predict.damage;
+      } else {
+        stuck += 1;
+      }
+    });
+
+    const monsterText = enemies.length
+      ? `${enemies.length} 只${stuck ? ` · ${stuck} 只打不过` : ""}`
+      : "已清空";
+    const gainText = [
+      signed(gain.atk, "攻"),
+      signed(gain.def, "防"),
+      signed(gain.hp, "血"),
+    ]
+      .filter((text) => text[0] === "+")
+      .join(" ") || "无属性加成";
+    const doorParts = [];
+    if (doors.yellow) {
+      doorParts.push(`黄${doors.yellow}`);
+    }
+    if (doors.blue) {
+      doorParts.push(`蓝${doors.blue}`);
+    }
+    if (doors.red) {
+      doorParts.push(`红${doors.red}`);
+    }
+    if (doors.steel) {
+      doorParts.push(`钢${doors.steel}`);
+    }
+    if (doors.special) {
+      doorParts.push(`花${doors.special}`);
+    }
+    const keyParts = [];
+    if (gain.yellow) {
+      keyParts.push(`黄${gain.yellow}`);
+    }
+    if (gain.blue) {
+      keyParts.push(`蓝${gain.blue}`);
+    }
+    if (gain.red) {
+      keyParts.push(`红${gain.red}`);
+    }
+
+    const stairText = (stair) =>
+      stair ? `(${stair.x}, ${stair.y}) → ${stair.target}` : "本层无";
 
     return (
       <view
@@ -208,51 +271,42 @@ export default {
         verticalAlign="middle"
         bgColor={PANEL.panel}
         border={PANEL_BORDER}
+        onClick={this.onPanelClick}
       >
-        <view position={{ x: 0, y: 0 }} size={{ width: WIDTH, height: 1 }} bgColor={PANEL.header}>
+        <view position={{ x: 0, y: 0 }} size={{ width: WIDTH, height: 0.95 }} bgColor={PANEL.header}>
           <view
             text={getFloorName(mapId, map)}
             position={{ x: 0, y: 0 }}
-            size={{ width: WIDTH, height: 1 }}
+            size={{ width: WIDTH, height: 0.95 }}
             style={{ font: TITLE_FONT, fillStyle: PANEL.gold }}
           />
+          <view
+            text={stuck ? "有硬仗" : enemies.length ? "可推进" : "已清空"}
+            position={{ x: WIDTH - 3.2, y: 0 }}
+            size={{ width: 2.9, height: 0.95 }}
+            style={{
+              font: SMALL_FONT,
+              textAlign: "right",
+              fillStyle: stuck ? PANEL.danger : PANEL.on,
+            }}
+          />
         </view>
-        <view position={{ x: 0, y: 1 }} size={{ width: WIDTH, height: 0.04 }} bgColor={PANEL.divider} />
+        <view position={{ x: 0, y: 0.95 }} size={{ width: WIDTH, height: 0.04 }} bgColor={PANEL.divider} />
 
-        {/* 本层评分只留一个数字，与标题同一行 */}
-        {this.renderSection(1.15, "本层评分")}
-        <view
-          text={String(score)}
-          position={{ x: WIDTH - 1.1, y: 1.15 }}
-          size={{ width: 1.6, height: 0.55 }}
-          style={{
-            font: HUD_FONT,
-            textAlign: "right",
-            textBaseline: "middle",
-            fillStyle: PANEL.gold,
-          }}
-        />
+        {this.renderSection(1.1, "清场评估")}
+        {this.renderStat(1.62, "剩余怪物", monsterText, stuck ? PANEL.danger : PANEL.gold)}
+        {this.renderStat(2.17, "预计耗血", totalDamage ? `约 ${totalDamage}` : "0")}
+        {this.renderStat(2.72, "可获金币 / 经验", `${money} / ${exp}`)}
 
-        {this.renderSection(2.1, "本层情报")}
-        {this.renderStat(2.65, "地图编号", mapId || "-")}
-        {this.renderStat(3.27, "当前坐标", `(${pos.x || 0}, ${pos.y || 0})`)}
-        {this.renderStat(3.89, "地图尺寸", `${map.width || "-"} × ${map.height || "-"}`)}
+        {this.renderSection(3.34, "剩余道具")}
+        {this.renderStat(3.86, "道具数量", `${itemCount} 件`)}
+        {this.renderStat(4.41, "属性合计", gainText)}
+        {this.renderStat(4.96, "可开出的钥匙", keyParts.length ? keyParts.join(" ") : "无")}
 
-        {this.renderSection(4.55, "资源分布")}
-        {this.renderStat(5.15, "怪物种类", `${monsters} 种`)}
-        {this.renderStat(5.77, "道具种类", `${items} 种`)}
-        {this.renderStat(6.39, "本层商店", localShops.length ? localShops.join("、") : "无")}
-
-        <view position={{ x: 0.5, y: 7.05 }} size={{ width: WIDTH - 1, height: 0.04 }} bgColor={PANEL.line} />
-        <view
-          text="返 回"
-          position={{ x: (WIDTH - 4) / 2, y: 7.3 }}
-          size={{ width: 4, height: 0.85 }}
-          bgColor={PANEL.goldBg}
-          border={BUTTON_BORDER}
-          style={{ font: BUTTON_FONT, fillStyle: PANEL.gold }}
-          onClick={this.onClose}
-        />
+        {this.renderSection(5.58, "门与楼梯")}
+        {this.renderStat(6.1, "剩余门", doorParts.length ? doorParts.join(" ") : "无")}
+        {this.renderStat(6.65, "上楼", stairText(stairs.up))}
+        {this.renderStat(7.2, "下楼", stairText(stairs.down))}
       </view>
     );
   },

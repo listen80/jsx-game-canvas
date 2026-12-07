@@ -41,6 +41,7 @@
       "x": 6,
       "y": 8,
       "value": 87,
+      "when": "flags.crossGiven:-1",
       "events": [
         {
           "type": "requireFlag",
