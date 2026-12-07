@@ -311,6 +311,9 @@ export default {
     }
     applyStoredSave($state, $config, $sound, slot.save);
     $state.showLoadSlots = false;
+    // 读档不是「有代价的操作」，进层后的自动快照不该把读档本身再记一遍
+    // （否则读第 4 位会把第 4 位自己刷新一遍，手动档读进来也会顶掉自动档）。
+    $state.skipAutoOnce = true;
     this.emit("gotoMap", $state.save.mapId);
     // 读档音效放在 gotoMap 之后：gotoMap 一进来会 stopAll，先播会被清掉
     $sound && $sound.play("se", "load.mp3");
@@ -356,9 +359,9 @@ export default {
     if (!mapId) {
       return;
     }
-    // 换层前留自动存档：进错层/吃错本层道具，第 4 位可以取回换层前的状态。
-    // 读档触发的 gotoMap 已用 skipAutoOnce 跳过，不会覆盖快照。
-    snapshotAuto($state, $render, $config);
+    // 自动存档不再在换层前拍：原来这里抓的画面还是「上一层」，存档内容也是
+    // 旧层的坐标。改成进层、等新楼层画到画布上之后再截图存档（见 then 末尾）。
+    // 读档触发的 gotoMap 仍用 skipAutoOnce 跳过，不会覆盖快照。
     // 换层先停掉上一层残留的 BGM/音效，避免新旧声音叠加。
     // 放在这里统一处理，而不是依赖各场景 onDestroy 里各自 pause：
     // Sound 的 canplay 回调异步触发，组件销毁时的 pause 可能被随后回调覆盖。
@@ -418,6 +421,28 @@ export default {
         }
         Object.assign($state.save.position, landing);
       }
+      // 进层自动存档：状态已经全部落地，但画面这一帧还是旧的（Loading 遮罩 /
+      // 上一层残影）。等两帧让新楼层画完，再抓缩略图写第 4 位——缩略图里就是
+      // 「刚进来的这一层」，读档也会回到这一层的入口，而不是上一层。
+      const raf = typeof window !== "undefined" && typeof window.requestAnimationFrame === "function"
+        ? (cb) => window.requestAnimationFrame(cb)
+        : (cb) => setTimeout(cb, 16);
+      let framesLeft = 2;
+      const snapshotWhenPainted = () => {
+        raf(() => {
+          // 等待期间又换层/回标题了：这次快照作废，交给最新那次
+          if (token !== $state.gotoToken || $state.mapId !== mapId) {
+            return;
+          }
+          if (framesLeft > 0) {
+            framesLeft -= 1;
+            snapshotWhenPainted();
+            return;
+          }
+          snapshotAuto($state, $render, $config);
+        });
+      };
+      snapshotWhenPainted();
     })
     .catch(() => {
       // 过期请求的失败不再打扰玩家（新层可能已成功加载）
@@ -426,6 +451,8 @@ export default {
       }
       // Loader 已经打印了具体错误；这里给玩家一个可见反馈，
       // 并消化 Promise 避免 unhandled rejection 把控制台刷红。
+      // 进层快照没拍成，就别把 skipAutoOnce 留到下一次战斗去吞快照。
+      $state.skipAutoOnce = false;
       this.emit("message", "地图加载失败，请稍后重试");
     });
   },
