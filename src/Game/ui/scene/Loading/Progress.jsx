@@ -1,48 +1,68 @@
-import { PANEL, BUTTON_BORDER } from "../../modal/theme";
+import { PANEL, MINI_FONT } from "../../modal/theme";
 
+// 加载进度条：金色填充 + 右端一点高光 + 右上方百分比。
+// 宽度/高度都按格算，由 config.screen 决定，不写死像素。
 export default {
   onCreate() {
-    const { $config } = this;
-    const y = 9;
-    const width = 7;
-    const height = 0.2;
+    const { width } = this.$config.screen;
+    this.barW = 7.6;
+    this.barH = 0.28;
+    const barTop = 6.85;
 
-    this.progressBar = {
+    this.bar = {
+      position: { x: width / 2, y: barTop },
+      size: { width: this.barW, height: this.barH },
       align: "center",
-      position: {
-        x: $config.screen.width / 2,
-        y,
-      },
-      size: {
-        width,
-        height,
-      },
-      bgColor: PANEL.offBg,
-      border: BUTTON_BORDER,
+      bgColor: "rgba(255,255,255,0.055)",
+      border: { width: 1, color: "rgba(255,209,102,0.35)" },
     };
 
-    this.progress = {
-      size: {
-        height,
-      },
+    // 填充没有 border，宽度从 0 长到 barW；1px 的外框会吃掉一点，
+    // 这里把上限收 0.04，贴边时不会盖住金线。
+    this.fill = {
+      position: { x: 0, y: 0 },
+      size: { width: 0, height: this.barH },
       bgColor: PANEL.gold,
+    };
+
+    this.head = {
+      position: { x: 0, y: 0 },
+      size: { width: 0.05, height: this.barH },
+      bgColor: "rgba(255,246,214,0.95)",
+    };
+
+    // 百分比贴在进度条右端外侧（条右缘 15.3 → 文字从 15.4 起），
+    // 垂直方向与条对齐，不跟上下两行文字抢位置。
+    this.percent = {
+      position: { x: width / 2 + this.barW / 2 + 0.1, y: barTop - 0.11 },
+      size: { width: 1.4, height: 0.5 },
+      align: "left",
+      text: "0%",
+      style: { font: MINI_FONT, fillStyle: PANEL.gold },
     };
   },
 
-  getProgressOn() {
+  value() {
     const { $loader } = this;
     const rate = $loader.total ? $loader.loaded / $loader.total : 0;
-    this.progress.size.width = this.progressBar.size.width * rate;
+    return Math.max(0, Math.min(1, rate));
   },
 
   render() {
-    this.getProgressOn();
-    const { progressBar, progress } = this;
+    const rate = this.value();
+    const width = this.barW - 0.04;
+    this.fill.size.width = width * rate;
+    this.head.position.x = Math.max(0, width * rate - 0.05);
+    this.percent.text = `${Math.round(rate * 100)}%`;
 
     return (
-      <view {...progressBar}>
-        <view {...progress}></view>
-      </view>
+      <>
+        <view {...this.percent}></view>
+        <view {...this.bar}>
+          <view {...this.fill}></view>
+          {rate > 0.04 ? <view {...this.head}></view> : null}
+        </view>
+      </>
     );
   },
 };
