@@ -1,4 +1,5 @@
 import * as save from "../../utils/save";
+import { isDev } from "../../utils/dev";
 import {
   isRecording,
   isReplaying,
@@ -39,13 +40,14 @@ export default {
         se: true,
         showFps: true,
         stepMs: 140,
-        cheatMode: false,
+        // dev 模式（本机）默认开启作弊传送；线上默认关闭
+        cheatMode: isDev(),
         quickBattle: false,
       };
     }
-    // 旧存档没有该字段时同样默认关闭作弊模式：作弊是需要主动开启的特权
+    // 旧存档没有该字段时：dev 默认开、线上默认关
     if (save.settings.cheatMode === undefined) {
-      save.settings.cheatMode = false;
+      save.settings.cheatMode = isDev();
     }
     // 旧存档默认关闭快速战斗，保留原来的战斗面板体验
     if (save.settings.quickBattle === undefined) {

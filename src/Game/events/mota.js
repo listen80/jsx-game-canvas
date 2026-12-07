@@ -1,5 +1,5 @@
 import { toggleModal } from "../utils/modals";
-import { hasItem, hasShops, LOCK_MESSAGES } from "../utils/unlock";
+import { hasAbility, hasShops, LOCK_MESSAGES } from "../utils/unlock";
 
 export const toggleShowEnemyInfo = "toggleShowEnemyInfo";
 export const toggleShowCompass = "toggleShowCompass";
@@ -20,13 +20,13 @@ const toggleUnlocked = ($state, $event, flag, unlocked, message) => {
 };
 
 export default {
-  // 洞察要圣光徽
+  // 洞察要圣光徽（dev 模式免道具）
   [toggleShowEnemyInfo](data, { $state, $event }) {
-    toggleUnlocked($state, $event, "showEnemyInfo", hasItem($state, "book"), LOCK_MESSAGES.insight);
+    toggleUnlocked($state, $event, "showEnemyInfo", hasAbility($state, "book"), LOCK_MESSAGES.insight);
   },
-  // 罗盘要风之罗盘
+  // 罗盘要风之罗盘（dev 模式免道具）
   [toggleShowCompass](data, { $state, $event }) {
-    toggleUnlocked($state, $event, "showCompass", hasItem($state, "compass"), LOCK_MESSAGES.compass);
+    toggleUnlocked($state, $event, "showCompass", hasAbility($state, "compass"), LOCK_MESSAGES.compass);
   },
   [toggleShowConfig](data, { $state, $event }) {
     toggleModal($state, $event, "showConfig");
