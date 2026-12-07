@@ -1,5 +1,5 @@
 import { clone } from "@/utils/object";
-import { markBattleFailed, markBattleKilled, getOpeningDamage, describeSpecial } from "@/utils/battle";
+import { markBattleFailed, markBattleKilled, getOpeningDamage, describeSpecial, isInvincible } from "@/utils/battle";
 import {
   PANEL,
   PANEL_BORDER,
@@ -26,7 +26,9 @@ export default {
     // 预估拦过打不过的怪，这里理论上不会再把勇士扣死，仍保留保底判定。
     this.enemySpecial = describeSpecial(this.enemy)
     const hero = this.$state.save.hero
-    this.openingDamage = this.enemySpecial ? getOpeningDamage(hero, this.enemy) : 0
+    // 无敌模式：特性描述照常展示，但战前附加伤害不扣血
+    this.invincible = isInvincible(this.$state)
+    this.openingDamage = this.enemySpecial && !this.invincible ? getOpeningDamage(hero, this.enemy) : 0
     if (this.openingDamage > 0) {
       hero.hp -= this.openingDamage
       if (hero.hp <= 0) {
@@ -129,7 +131,7 @@ export default {
         this.$sound && this.$sound.play("se", "attack.mp3");
         if (this.turn) {
           const atk = enemy.atk - hero.def
-          if (atk > 0) {
+          if (atk > 0 && !this.invincible) {
             hero.hp -= atk
           }
           if (hero.hp <= 0) {

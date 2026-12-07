@@ -63,7 +63,8 @@
     "showFps": true,
     "stepMs": 140,
     "cheatMode": false,
-    "quickBattle": false
+    "quickBattle": false,
+    "invincible": false
   },
     "stats": {
       "kills": 0,

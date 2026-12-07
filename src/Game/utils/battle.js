@@ -1,3 +1,14 @@
+// 无敌模式：全局设置开关。只免掉勇士受到的伤害，怪物血量、攻防判定、
+// 经验金币都照常结算——避免把「无敌」误解成「一击必杀」而破坏战斗节奏。
+export function isInvincible($state) {
+  return !!(
+    $state &&
+    $state.save &&
+    $state.save.settings &&
+    $state.save.settings.invincible
+  );
+}
+
 // 战斗失败过的怪物：按「地图格」唯一标识记录，避免玩家战败后回头反复挑战同一只怪。
 // key 由 getBlockKey(mapId,x,y) 生成，与 removeBlock / mapsDestroyTerrains 保持一致。
 
@@ -147,12 +158,16 @@ export function settleBattle($state, enemy, blockKey) {
 
   const name = enemy.cnName || enemy.name || "";
   const predict = predictBattle(hero, enemy);
-  hero.hp = Math.max(0, (Number(hero.hp) || 0) - predict.damage);
+  const invincible = isInvincible($state);
+  // 无敌下伤害按 0 结算；但仍要求能破防，破不了防是僵局而不是「抗住了」。
+  const damage = invincible ? 0 : predict.damage;
+  const canWin = predict.canWin || (invincible && predict.heroHit > 0);
+  hero.hp = Math.max(0, (Number(hero.hp) || 0) - damage);
 
-  if (!predict.canWin) {
+  if (!canWin) {
     hero.hp = Math.max(1, hero.hp);
     markBattleFailed($state, blockKey, name);
-    return { win: false, money: 0, exp: 0, damage: predict.damage };
+    return { win: false, money: 0, exp: 0, damage };
   }
 
   const money = Number(enemy.money) || 0;
@@ -162,5 +177,5 @@ export function settleBattle($state, enemy, blockKey) {
   if (save.stats) {
     save.stats.kills = (save.stats.kills || 0) + 1;
   }
-  return { win: true, money, exp, damage: predict.damage };
+  return { win: true, money, exp, damage };
 }
