@@ -444,7 +444,7 @@ export default {
   // 走一格：先补间走到目标格，落格后再触发事件。
   // 空地直接走；墙/无钥匙门不可进入并弹 tips；道具/敌人/楼梯/NPC 走上去再触发。
   tryMove(dx, dy, keepPending = false) {
-    if (this.tween) {
+    if (this.tween || this.modalOpen()) {
       return false;
     }
     // 永远只走一格，杜绝异常大跳（点击寻路的 step 本就是单格）

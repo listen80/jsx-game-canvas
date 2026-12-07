@@ -214,6 +214,7 @@ export default {
 
         {this.renderSection(4.25, "可 兑 换")}
         <Select
+          registerRef
           position={{ x: (width - optionWidth) / 2, y: 4.9 }}
           optionSize={{ width: optionWidth, height: 0.85, font: BUTTON_FONT, border: BUTTON_BORDER, gap: 0.15 }}
           options={this.shopOptions()}
