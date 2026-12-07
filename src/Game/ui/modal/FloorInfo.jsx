@@ -1,7 +1,7 @@
 import { toggleShowFloorInfo } from "@/events/mota";
 import { getFloorName } from "@/utils/floorName";
 import { getBlockKey } from "@/utils/block";
-import { forEachMapBlock } from "@/utils/mapBlocks";
+import { forEachMapBlock, eventVisible } from "@/utils/mapBlocks";
 import { predictBattle } from "@/utils/battle";
 import { isOutsidePanel } from "@/utils/modals";
 import {
@@ -201,6 +201,30 @@ export default {
       }
     });
 
+    // 被条件挡住的楼梯：块因为 when/unless 不满足而根本没渲染出来
+    // （20 层上楼要先交灵之十字架），这种层如果照实写「本层无」，
+    // 玩家连「这层到底有没有出口」都判断不了。这里单独捡起来标未开启。
+    const lockedStairs = { up: null, down: null };
+    (map.mapEvents || []).forEach((item) => {
+      if (!item || eventVisible(item, this.$state)) {
+        return;
+      }
+      const info = mapping[item.value];
+      if (!info || info.type !== "terrains") {
+        return;
+      }
+      const slot = info.name === "upFloor" ? "up" : info.name === "downFloor" ? "down" : null;
+      if (!slot || lockedStairs[slot]) {
+        return;
+      }
+      lockedStairs[slot] = {
+        x: item.x,
+        y: item.y,
+        target: stairTarget(map, item),
+        locked: true,
+      };
+    });
+
     // 清场评估：按当前属性逐只预演，打不过的单独计数，不把它的伤害算进总耗血
     let totalDamage = 0;
     let stuck = 0;
@@ -257,8 +281,19 @@ export default {
       keyParts.push(`红${gain.red}`);
     }
 
-    const stairText = (stair) =>
-      stair ? `(${stair.x}, ${stair.y}) → ${stair.target}` : "本层无";
+    const stairText = (stair) => {
+      if (!stair) {
+        return "本层无";
+      }
+      // 上/下楼合并：先补上没有渲染出来的被锁楼梯，再统一出文案
+      return stair.locked
+        ? `${stair.target} · 未开启`
+        : `(${stair.x}, ${stair.y}) → ${stair.target}`;
+    };
+
+    const upStair = stairs.up || lockedStairs.up;
+    const downStair = stairs.down || lockedStairs.down;
+    const stairColor = (stair) => (stair && stair.locked ? PANEL.off : PANEL.gold);
 
     return (
       <view
@@ -305,8 +340,8 @@ export default {
 
         {this.renderSection(5.58, "门与楼梯")}
         {this.renderStat(6.1, "剩余门", doorParts.length ? doorParts.join(" ") : "无")}
-        {this.renderStat(6.65, "上楼", stairText(stairs.up))}
-        {this.renderStat(7.2, "下楼", stairText(stairs.down))}
+        {this.renderStat(6.65, "上楼", stairText(upStair), stairColor(upStair))}
+        {this.renderStat(7.2, "下楼", stairText(downStair), stairColor(downStair))}
       </view>
     );
   },

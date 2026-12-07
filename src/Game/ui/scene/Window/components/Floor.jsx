@@ -9,6 +9,11 @@ import { eventVisible } from "@/utils/mapBlocks";
 // 始终是整数格，heroView 是渲染用的浮点坐标，补间期间两者分离，避免碰撞/存档读到半个格子。
 const DEFAULT_STEP_MS = 140;
 
+// 踩点提示的冷却（毫秒）：同一格反复踩过时不刷屏，但玩家真回来找线索还能再看到一次。
+// 不做「永久只看一次」——那种写法要求往存档里塞标记，读旧档又会丢，且玩家第一次
+// 走得太快没看清就永远错过了。
+const HINT_COOLDOWN_MS = 6000;
+
 // smoothstep 缓动：起步和落格都慢一点，中段快，比线性插值更像走路
 const easeStep = (p) => p * p * (3 - 2 * p);
 
@@ -84,6 +89,37 @@ export default {
 
   getKey(mapId, x, y) {
     return getBlockKey(mapId, x, y);
+  },
+
+  // 踩点提示：地图 JSON 里的 hints 数组，落在指定格时弹一条说明。
+  // 存在的意义是给「看起来什么都没有、其实有门道」的格子一句解释——典型是
+  // 20 层 (6,8)：交十字架之前楼梯块根本不存在，那格是纯空地，玩家只会觉得
+  // 这层没有出口。提示不占格子、不影响通行，条件沿用 when/unless 同一套 DSL，
+  // 交过十字架后自动失效，不会和已经出现的楼梯打架。
+  checkHints(x, y) {
+    const hints = (this.mapJSON && this.mapJSON.hints) || [];
+    if (!hints.length) {
+      return;
+    }
+    if (!this.hintCooldown) {
+      this.hintCooldown = {};
+    }
+    const now = Date.now();
+    hints.forEach((hint) => {
+      if (!hint || hint.x !== x || hint.y !== y) {
+        return;
+      }
+      if (!eventVisible(hint, this.$state)) {
+        return;
+      }
+      const key = `${this.$state.mapId}:${hint.key || `${x},${y}`}`;
+      if (now - (this.hintCooldown[key] || 0) < HINT_COOLDOWN_MS) {
+        return;
+      }
+      this.hintCooldown[key] = now;
+      // 说明类提示不挂失败音效（不像撞墙那样带 sell.mp3）
+      this.$event.emit("message", hint.text);
+    });
   },
 
   destoryTerrains({ props }) {
@@ -347,6 +383,8 @@ export default {
       view.x = toX;
       view.y = toY;
       this.$state.heroFrame = 0;
+      // 落格即提示：这一格若是「披着空地皮的门道」，先说明再跑图块事件
+      this.checkHints(toX, toY);
       // 先移动到位，再触发图块事件
       const pending = this.pendingInteract;
       if (pending && pending.x === toX && pending.y === toY) {

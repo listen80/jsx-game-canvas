@@ -62,5 +62,14 @@
         }
       ]
     }
+  ],
+  "hints": [
+    {
+      "x": 6,
+      "y": 8,
+      "unless": "flags.crossGiven:-1",
+      "key": "mt20-stair-sealed",
+      "text": "阶梯被封印着——把灵之十字架交给序章的仙子。"
+    }
   ]
 }
