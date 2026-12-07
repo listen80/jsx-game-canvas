@@ -1,6 +1,7 @@
 import * as save from "../utils/save";
 
 import { clone } from "../utils/object.js";
+import { settingsDefaults } from "../utils/dev.js";
 import { getBlockKey, markDestroyed } from "../utils/block.js";
 import { getFloorName } from "../utils/floorName.js";
 import { isBattleFailed, markBattleKilled, predictBattle, settleBattle } from "../utils/battle.js";
@@ -84,7 +85,7 @@ const applyStoredSave = ($state, $config, $sound, stored) => {
   if (LEGACY_DEFAULT_SHOPS.every((id) => $state.save.shops.includes(id))) {
     $state.save.shops = [];
   }
-  $state.save.settings = save.loadSettings($config.save.settings);
+  $state.save.settings = save.loadSettings(settingsDefaults($config.save.settings));
   $state.save.stats = Object.assign({}, $config.save.stats, $state.save.stats);
   if (!Array.isArray($state.save.stats.visited)) {
     $state.save.stats.visited = [];
@@ -213,7 +214,7 @@ export default {
     }
     $state.save = clone($config.save);
     // 开新游戏沿用全局设置偏好，不重置为默认
-    $state.save.settings = save.loadSettings($config.save.settings);
+    $state.save.settings = save.loadSettings(settingsDefaults($config.save.settings));
     $state.save.stats.startedAt = Date.now();
     applySoundSettings($sound, $state.save.settings);
     this.emit("gotoMap", $state.save.mapId);

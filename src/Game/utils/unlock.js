@@ -1,3 +1,5 @@
+import { isDev } from "./dev";
+
 // 操作栏上三项「能力」的解锁条件。
 //
 // 原版魔塔里洞察和罗盘都是要靠道具的，这一版也照此办：
@@ -19,6 +21,14 @@ export const LOCK_MESSAGES = {
 export function hasItem($state, key) {
   const items = ($state.save && $state.save.items) || {};
   return (Number(items[key]) || 0) > 0;
+}
+
+// 道具门槛判定。dev 模式下洞察（圣光徽）与罗盘（风之罗盘）免道具开放。
+export function hasAbility($state, key) {
+  if (isDev() && (key === "book" || key === "compass")) {
+    return true;
+  }
+  return hasItem($state, key);
 }
 
 export function hasShops($state) {
@@ -57,7 +67,11 @@ const compareFloors = (a, b) => {
 // 罗盘可去的楼层 = 玩家实际到过的楼层。
 // stats.visited 是按访问顺序追加的，跳来跳去会很乱，这里去重后按层号重排；
 // 当前层兜底并入（旧档 visited 缺失时也不至于连自己在哪都列不出来）。
-export function visitedFloors($state) {
+// dev 模式下传入全部楼层清单（config.save.floors），直接列出所有层。
+export function visitedFloors($state, allFloorIds) {
+  if (isDev() && Array.isArray(allFloorIds) && allFloorIds.length) {
+    return allFloorIds.slice().sort(compareFloors);
+  }
   const stats = ($state.save && $state.save.stats) || {};
   const list = Array.isArray(stats.visited) ? stats.visited.slice() : [];
   const current = $state.mapId || ($state.save && $state.save.mapId);
