@@ -2,7 +2,7 @@ import EventBlock from "@/ui/event/EventBlock";
 import Hero from "@/ui/event/Hero";
 
 import { findPath } from "@/utils/physics";
-import { getBlockKey, isSolidBlock, isDarkWallBlock, arrowDirOf } from "@/utils/block";
+import { getBlockKey, isSolidBlock, isDarkWallBlock, arrowDirOf, blockName } from "@/utils/block";
 import { eventVisible } from "@/utils/mapBlocks";
 
 // 每格行走补间默认时长（毫秒），可在设置面板里调整。逻辑坐标 save.position
@@ -459,9 +459,9 @@ export default {
       }
       return false;
     }
-    // 墙：不可进入，弹 tips
+    // 墙：不可进入，弹 tips（点名具体是哪种墙）
     if (type === "terrains" && /Wall$/.test(name || "")) {
-      this.tip("前面是墙，无法通过");
+      this.tip(`前面是${blockName(block)}，无法通过`);
       return false;
     }
     // 实心交互块（NPC / 门）：撞上去人物不移动，停在当前格（相邻格），
@@ -492,7 +492,7 @@ export default {
     // 被四周实心块围死后点哪都提示「无法到达那里」。
     // 走到这里还没被处理的，只有怪物/道具/带事件链的图块（楼梯等）可踩上触发。
     if (!block.event && !["enemys", "boss", "items"].includes(type)) {
-      this.tip("那里无法通行");
+      this.tip(`前面是${blockName(block)}，无法通过`);
       return false;
     }
     // 道具/敌人/楼梯：先走上去，落格后再触发事件。

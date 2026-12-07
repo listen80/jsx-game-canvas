@@ -42,6 +42,43 @@ export const ARROW_GLYPHS = {
   arrowRight: "→",
 };
 
+// 图块英文 name → 中文名，用于撞上障碍时的屏幕提示（「前面是岩浆，无法通过」）。
+// mapping.dat 只有英文 id，没有中文列；这里覆盖所有会挡路或值得点名的图元。
+// 没收录的走兜底「障碍物」，避免提示里冒出英文或空白。
+const BLOCK_NAMES = {
+  yellowWall: "黄墙",
+  whiteWall: "白墙",
+  blueWall: "蓝墙",
+  darkWall: "暗墙",
+  star: "星星",
+  lava: "岩浆",
+  ice: "冰面",
+  blueShopLeft: "商店柜台",
+  blueShopRight: "商店柜台",
+  "blueShop-left": "商店柜台",
+  "blueShop-right": "商店柜台",
+  steelDoor: "钢门",
+  specialDoor: "花形门",
+  yellowDoor: "黄门",
+  redDoor: "红门",
+  blueDoor: "蓝门",
+  arrowUp: "向上箭头",
+  arrowDown: "向下箭头",
+  arrowLeft: "向左箭头",
+  arrowRight: "向右箭头",
+  upFloor: "上楼楼梯",
+  downFloor: "下楼楼梯",
+};
+
+// 取一个图块的中文名；非图块（怪物/道具/NPC）或没收录的给兜底文案。
+export function blockName(block) {
+  const d = block && block.data;
+  if (!d) {
+    return "障碍物";
+  }
+  return BLOCK_NAMES[d.name] || "障碍物";
+}
+
 export const isDarkWallBlock = (block) =>
   !!(block && block.data && block.data.type === "terrains" && block.data.name === DARK_WALL);
 
