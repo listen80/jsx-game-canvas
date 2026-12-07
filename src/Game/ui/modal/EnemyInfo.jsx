@@ -1,29 +1,31 @@
 import Table from "@/components/Data/Table";
 import { toggleShowEnemyInfo } from '@/events/mota'
-import { getBlockKey } from "@/utils/block";
 import { predictBattle } from "@/utils/battle";
-import { forEachMapBlock } from "@/utils/mapBlocks";
 import { isOutsidePanel } from "@/utils/modals";
 import {
   PANEL,
   PANEL_BORDER,
+  BUTTON_BORDER,
+  ACTIVE_BORDER,
   TITLE_FONT,
   SECTION_FONT,
   LIST_FONT,
-  DIALOG_FONT,
+  SMALL_FONT,
 } from "./theme";
 
 // 表格所有数据列共用同一套文字风格，只有「损失」列按危险程度覆盖颜色。
 const CELL_STYLE = { font: SECTION_FONT, textAlign: "center", fillStyle: PANEL.text };
 
-// 全塔单层最多 8 种怪物（1/4/5/6/8/12 层），面板高度按这一上限固定，
-// 一次列完不分页。
 const WIDTH = 11;
 const HEIGHT = 8.6;
+// 图鉴每页条数：表头 0.65 + 7 行 × 0.72，底部留一条翻页导航。
+const PAGE_SIZE = 7;
+// 翻页动画时长（ms）：内容淡入并向翻页方向轻微滑入。
+const PAGE_ANIM_MS = 180;
 // enemys 图集每只怪是 2 帧待机动画（sx 0/1），与 EventBlock 的 maxTick 一致。
 const ENEMY_FRAMES = 2;
 
-// 列宽合计 10.2，配合 x=0.25 让表格左右各留约 0.4 格。
+// 列宽合计 10.5，配合 x=0.25 让表格左右各留约 0.25 格。
 const columns = [
   {
     title: null,
@@ -55,24 +57,8 @@ const columns = [
     },
   },
   {
-    // 本层还活着的数量：同名怪可能有多只，死了的不计入。
-    title: "数量",
-    width: 1,
-    height: 1,
-    dataIndex: "count",
-    render({ rowData, column }) {
-      return (
-        <view
-          text={rowData[column.dataIndex]}
-          size={{ width: column.width, height: column.height }}
-          style={CELL_STYLE}
-        ></view>
-      );
-    },
-  },
-  {
     title: "生命",
-    width: 1.4,
+    width: 1.5,
     height: 1,
     dataIndex: "hp",
     render({ rowData, column }) {
@@ -117,7 +103,7 @@ const columns = [
   },
   {
     title: "损失",
-    width: 2.3,
+    width: 2.5,
     height: 1,
     dataIndex: "battleResult",
     render({ rowData, column }) {
@@ -149,52 +135,39 @@ function checkBattle(enemy, hero) {
 }
 
 export default {
-  // 图鉴只展示当前地图出现的怪物：地图图块值经 mapping.dat 映射到
-  // { type, name }，type==='enemys' 的才是怪物。
-  // 已死亡的怪物不再列出：逐格判断该格是否还存在（未被 removeBlock 摘掉、
-  // 也未被标记为已击杀），同种怪只统计仍存活的那几只。
+  // 图鉴列出全塔所有怪物（不限当前层）：直接读 enemys 表全量条目，按图集行序排。
+  // 损耗预估按当前勇士属性现算，升级/换层后打开都会刷新。
   rebuild() {
-    const { mapId, save } = this.$state;
-    const map = this.$loader.getResource("maps")[mapId];
-    const mapping = this.$loader.getResource("mapping");
-    const spriteEnemys = this.$loader.getResource("sprites").enemys;
-    const destroyed = save.mapsDestroyTerrains || {};
-    const killed = save.killedMonsters || {};
-    // 每只怪按「种类 + 数量」聚合：同名怪活着的算一只，死的不计。
-    const names = Object.create(null);
-    const alive = (x, y) => {
-      const key = getBlockKey(mapId, x, y);
-      return !destroyed[key] && !killed[key];
-    };
-    const collect = (value, x, y) => {
-      if (!value) return;
-      const info = mapping && mapping[value];
-      if (!info || info.type !== "enemys") return;
-      if (!alive(x, y)) return;
-      names[info.name] = (names[info.name] || 0) + 1;
-    };
-    // 同格候选图块（24 层按封印状态二选一的怪）只统计当前存在的那一套
-    forEachMapBlock(map, collect, this.$state);
-    this.dataSource = Object.keys(names)
-      .map((name) => {
-        const enemy = spriteEnemys[name];
-        return enemy ? { ...enemy, count: names[name] } : null;
-      })
+    const spriteEnemys = this.$loader.getResource("sprites").enemys || {};
+    this.allEnemies = Object.values(spriteEnemys)
       .filter(Boolean)
-      .sort((a, b) => (a.sy || 0) - (b.sy || 0))
-      .map((enemy) => ({
-        ...enemy,
-        battleResult: checkBattle(enemy, save.hero),
-      }));
-    this.sourceMapId = mapId;
+      .sort((a, b) => (a.sy || 0) - (b.sy || 0));
   },
 
   onCreate() {
     this.rebuild();
+    this.page = 0;
+    // 翻页动画：dir 记录方向，start 记录起始时间戳；初始无需动画。
+    this.pageAnim = { dir: 1, start: 0 };
     // 图标帧动画：和地图上的 EventBlock 用同一套参数（2 帧、约 130ms 切一帧），
     // 图鉴里的怪物才会动。createLoop 由引擎每帧 render 驱动，面板关闭后
     // 实例被销毁，循环自然停止，不占后台开销。
     this.spriteFrames = this.createLoop(0, ENEMY_FRAMES - 1, 1, 8);
+  },
+
+  onPager(e) {
+    e.cancelBubble = true;
+    const dir = e.props?.pageDir;
+    if (!dir) {
+      return;
+    }
+    const pages = Math.max(1, Math.ceil(this.allEnemies.length / PAGE_SIZE));
+    const next = Math.min(pages - 1, Math.max(0, this.page + dir));
+    if (next === this.page) {
+      return;
+    }
+    this.page = next;
+    this.pageAnim = { dir, start: performance.now() };
   },
 
   onClose(e) {
@@ -227,14 +200,29 @@ export default {
   },
 
   render() {
-    // 组件实例可能被 diff 复用，换层后必须重建数据源，否则还显示上一层的怪
-    if (this.sourceMapId !== this.$state.mapId) {
+    if (!this.allEnemies) {
       this.rebuild();
     }
-    const rowData = this.dataSource.map((row, i) => ({
-      ...row,
-      sy: row.sy != null ? row.sy : i,
+    const { save } = this.$state;
+    const total = this.allEnemies.length;
+    const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    if (this.page > pages - 1) {
+      this.page = pages - 1;
+    }
+    const start = this.page * PAGE_SIZE;
+    const slice = this.allEnemies.slice(start, start + PAGE_SIZE);
+    const rowData = slice.map((enemy) => ({
+      ...enemy,
+      battleResult: checkBattle(enemy, save.hero),
     }));
+
+    // 翻页补间：0→1 缓入，内容向翻页方向轻微滑入并淡入。
+    const elapsed = this.pageAnim.start ? performance.now() - this.pageAnim.start : PAGE_ANIM_MS;
+    const p = Math.min(1, elapsed / PAGE_ANIM_MS);
+    const ease = 1 - (1 - p) * (1 - p);
+    const offset = (1 - ease) * this.pageAnim.dir * 1.1;
+    const alpha = 0.3 + 0.7 * ease;
+
     // 每帧推进一次共享帧号：表内所有图标同步呼吸，和地图上的怪物一致。
     const sx = this.spriteFrames ? this.spriteFrames() : 0;
     const tableColumns = columns.map((col) => {
@@ -248,6 +236,9 @@ export default {
       }
       return col;
     });
+
+    const canPrev = this.page > 0;
+    const canNext = this.page < pages - 1;
 
     return (
       <view
@@ -264,24 +255,27 @@ export default {
       >
         <view position={{ x: 0, y: 0 }} size={{ width: WIDTH, height: 0.95 }} bgColor={PANEL.header}>
           <view
-            text="本层怪物"
+            text="怪物图鉴"
             position={{ x: 0, y: 0 }}
             size={{ width: WIDTH, height: 0.95 }}
             style={{ font: TITLE_FONT, fillStyle: PANEL.gold }}
           />
           <view
-            text={`${this.dataSource.length} 种`}
+            text={`${total} 种`}
             // 引擎的 textAlign:right 以 position.x 为文字右边缘（向左延伸）
-            position={{ x: 10.4, y: 0 }}
+            position={{ x: WIDTH - 0.4, y: 0 }}
             size={{ width: 3, height: 0.95 }}
             style={{ font: LIST_FONT, textAlign: "right", fillStyle: PANEL.muted }}
           />
         </view>
         <view position={{ x: 0, y: 0.95 }} size={{ width: WIDTH, height: 0.04 }} bgColor={PANEL.divider} />
 
-        {this.renderSection(1.12, "本层出没")}
-        {this.dataSource.length ? (
-          <view position={{ x: 0.25, y: 1.72 }}>
+        {this.renderSection(1.12, "全塔怪物")}
+        {total ? (
+          <view
+            position={{ x: 0.25 + offset, y: 1.72 }}
+            style={{ globalAlpha: alpha }}
+          >
             <Table
               dataSource={rowData}
               columns={tableColumns}
@@ -293,12 +287,42 @@ export default {
           </view>
         ) : (
           <view
-            text="本层没有怪物"
+            text="图鉴暂无怪物"
             position={{ x: 2.5, y: 4.0 }}
             size={{ width: 6, height: 1 }}
-            style={{ font: DIALOG_FONT, textAlign: "center", fillStyle: PANEL.muted }}
+            style={{ font: LIST_FONT, textAlign: "center", fillStyle: PANEL.muted }}
           ></view>
         )}
+
+        {/* 翻页导航：左右按钮 + 中间页码 */}
+        <view position={{ x: 0.5, y: 7.6 }} size={{ width: WIDTH - 1, height: 0.7 }}>
+          <view
+            text="‹ 上一页"
+            pageDir={-1}
+            position={{ x: 0, y: 0.05 }}
+            size={{ width: 2.6, height: 0.6 }}
+            bgColor={canPrev ? PANEL.goldBg : PANEL.offBg}
+            border={canPrev ? ACTIVE_BORDER : BUTTON_BORDER}
+            style={{ font: SMALL_FONT, textAlign: "center", fillStyle: canPrev ? PANEL.gold : PANEL.muted }}
+            onClick={this.onPager}
+          />
+          <view
+            text={`第 ${this.page + 1} / ${pages} 页`}
+            position={{ x: 3.4, y: 0.05 }}
+            size={{ width: 2.6, height: 0.6 }}
+            style={{ font: LIST_FONT, textAlign: "center", fillStyle: PANEL.muted }}
+          />
+          <view
+            text="下一页 ›"
+            pageDir={1}
+            position={{ x: WIDTH - 4.1, y: 0.05 }}
+            size={{ width: 2.6, height: 0.6 }}
+            bgColor={canNext ? PANEL.goldBg : PANEL.offBg}
+            border={canNext ? ACTIVE_BORDER : BUTTON_BORDER}
+            style={{ font: SMALL_FONT, textAlign: "center", fillStyle: canNext ? PANEL.gold : PANEL.muted }}
+            onClick={this.onPager}
+          />
+        </view>
       </view>
     );
   },

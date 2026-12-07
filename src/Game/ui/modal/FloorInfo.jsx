@@ -317,8 +317,8 @@ export default {
           />
           <view
             text={stuck ? "有硬仗" : enemies.length ? "可推进" : "已清空"}
-            position={{ x: WIDTH - 3.2, y: 0 }}
-            size={{ width: 2.9, height: 0.95 }}
+            position={{ x: WIDTH - 0.4, y: 0 }}
+            size={{ width: 3, height: 0.95 }}
             style={{
               font: SMALL_FONT,
               textAlign: "right",

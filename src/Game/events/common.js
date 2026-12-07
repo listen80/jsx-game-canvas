@@ -162,9 +162,9 @@ const startBattle = (emit, enemy, { $state, $sound, $render, $config }, next) =>
   }
 
   const predict = predictBattle($state.save.hero, enemy);
-  // 无敌下不会掉血，「血不够打」不再拦人；破防僵局照常拦，否则进战斗也打不死怪。
+  // 无敌模式为一击必杀：无视血量与破防，一律放行直接秒杀。
   const invincible = isInvincible($state);
-  const canWin = predict.canWin || (invincible && predict.heroHit > 0);
+  const canWin = predict.canWin || invincible;
   if (!canWin) {
     $sound && $sound.play("se", "sell.mp3");
     const reason = predict.heroHit <= 0

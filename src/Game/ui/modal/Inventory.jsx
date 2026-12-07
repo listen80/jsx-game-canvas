@@ -4,8 +4,8 @@ import {
   PANEL,
   PANEL_BORDER,
   BUTTON_BORDER,
+  ACTIVE_BORDER,
   TITLE_FONT,
-  SECTION_FONT,
   BUTTON_FONT,
   LIST_FONT,
   SMALL_FONT,
@@ -13,35 +13,17 @@ import {
 
 const WIDTH = 14;
 const COLS = 2;
+const ROWS = 4;
+const PAGE_SIZE = COLS * ROWS;
 const CARD_W = 6.15;
 const COL_GAP = 0.2;
-const ROW_H = 0.72;
+const ROW_H = 0.8;
 const ICON = 0.62;
-const SECTION_H = 0.55;
-const SECTION_GAP = 0.22;
-// 分组带列头时，列头占的高度（「剑」「盾」两字）
-const COL_LABEL_H = 0.4;
+// 翻页动画时长（ms）：内容淡入并向翻页方向轻微滑入。
+const PAGE_ANIM_MS = 180;
 
-// 只展示真正留在身上的东西：装备（剑 + 盾牌）、特殊道具。
-// 钥匙/宝石/药水/飞羽/钱袋等拾取即生效的消耗品不占物品栏。
-// 装备按「一列剑、一列盾」固定成两列，不按持有顺序混排。
-const EQUIP_COLUMNS = [
-  { title: "剑", ids: ["sword1", "sword3", "sword5"] },
-  { title: "盾", ids: ["shield1", "shield3", "shield5"] },
-];
-
-const CATEGORIES = [
-  { title: "装备", columns: EQUIP_COLUMNS },
-  {
-    title: "特殊道具",
-    // items.dat 里 type=special 的才是随身道具，含 wand0~wand2 三把灵杖。
-    // 从元数据取，新增特殊道具改 dat 就会自动出现。
-    pick: (meta) =>
-      Object.values(meta)
-        .filter((item) => item.type === "special")
-        .sort((a, b) => (a.sy || 0) - (b.sy || 0)),
-  },
-];
+// 图鉴排序：关键道具在前，成长装备次之，钥匙最后；组内按图集行序。
+const TYPE_ORDER = { special: 0, update: 1, normal: 2 };
 
 export default {
   onClose(e) {
@@ -60,43 +42,34 @@ export default {
     }
   },
 
-  // 每组按列排布，返回占的行数与起始 y（渲染每帧重算，获得道具后自动长高）
-  layoutGroups(meta) {
-    let y = 1.52;
-    const groups = [];
-    CATEGORIES.forEach((category) => {
-      // 有 columns 的组：每列固定内容（剑 / 盾），列头单独占一行
-      if (category.columns) {
-        const columns = category.columns
-          .map((column) => ({
-            title: column.title,
-            items: column.ids.map((id) => meta[id]).filter(Boolean),
-          }))
-          .filter((column) => column.items.length);
-        if (!columns.length) {
-          return;
-        }
-        const rows = Math.max(...columns.map((column) => column.items.length));
-        const items = columns.reduce((all, column) => all.concat(column.items), []);
-        groups.push({ title: category.title, items, y, rows, columns });
-        y += SECTION_H + 0.08 + COL_LABEL_H + rows * ROW_H + SECTION_GAP;
-        return;
-      }
-      const items = category.pick
-        ? category.pick(meta)
-        : category.ids.map((id) => meta[id]).filter(Boolean);
-      if (!items.length) {
-        return;
-      }
-      const rows = Math.ceil(items.length / COLS);
-      groups.push({ title: category.title, items, y, rows });
-      y += SECTION_H + 0.08 + rows * ROW_H + SECTION_GAP;
-    });
-    return { groups, endY: groups.length ? y - SECTION_GAP : y };
+  rebuild(meta) {
+    this.allItems = Object.values(meta || {})
+      .filter(Boolean)
+      .sort((a, b) => {
+        const order = (TYPE_ORDER[a.type] ?? 9) - (TYPE_ORDER[b.type] ?? 9);
+        return order !== 0 ? order : (a.sy || 0) - (b.sy || 0);
+      });
   },
 
-  ownedCount(group, owned) {
-    return group.items.filter((item) => (owned[item.id] || 0) > 0).length;
+  onCreate() {
+    this.page = 0;
+    // 翻页动画：dir 记录方向，start 记录起始时间戳；初始无需动画。
+    this.pageAnim = { dir: 1, start: 0 };
+  },
+
+  onPager(e) {
+    e.cancelBubble = true;
+    const dir = e.props?.pageDir;
+    if (!dir) {
+      return;
+    }
+    const pages = Math.max(1, Math.ceil(this.allItems.length / PAGE_SIZE));
+    const next = Math.min(pages - 1, Math.max(0, this.page + dir));
+    if (next === this.page) {
+      return;
+    }
+    this.page = next;
+    this.pageAnim = { dir, start: performance.now() };
   },
 
   renderItem(x, y, item, count) {
@@ -134,83 +107,38 @@ export default {
     );
   },
 
-  renderGroup(group, owned) {
-    const got = this.ownedCount(group, owned);
-    const children = [
-      <view
-        position={{ x: 0.5, y: group.y }}
-        size={{ width: WIDTH - 1, height: SECTION_H }}
-        bgColor={PANEL.header}
-      >
-        <view
-          position={{ x: 0, y: 0 }}
-          size={{ width: 0.09, height: SECTION_H }}
-          bgColor={PANEL.gold}
-        />
-        <view
-          text={group.title}
-          position={{ x: 0.28, y: 0 }}
-          size={{ width: 6, height: SECTION_H }}
-          style={{ font: SECTION_FONT, textAlign: "left", fillStyle: PANEL.gold }}
-        />
-        <view
-          text={`${got} / ${group.items.length}`}
-          position={{ x: WIDTH - 1.5, y: 0 }}
-          size={{ width: 1, height: SECTION_H }}
-          style={{ font: SMALL_FONT, textAlign: "right", fillStyle: PANEL.muted }}
-        />
-      </view>,
-    ];
-    if (group.columns) {
-      // 列内竖排：左列全是剑，右列全是盾
-      const startY = group.y + SECTION_H + 0.08;
-      group.columns.forEach((column, colIndex) => {
-        const x = 0.5 + colIndex * (CARD_W + COL_GAP);
-        children.push(
-          <view
-            text={column.title}
-            position={{ x: x + 0.18, y: startY }}
-            size={{ width: 3, height: COL_LABEL_H }}
-            style={{ font: SMALL_FONT, textAlign: "left", fillStyle: PANEL.muted }}
-          />,
-        );
-        column.items.forEach((item, row) => {
-          children.push(
-            this.renderItem(x, startY + COL_LABEL_H + row * ROW_H, item, owned[item.id] || 0),
-          );
-        });
-      });
-      return children;
-    }
-    group.items.forEach((item, index) => {
-      const col = index % COLS;
-      const row = Math.floor(index / COLS);
-      children.push(
-        this.renderItem(
-          0.5 + col * (CARD_W + COL_GAP),
-          group.y + SECTION_H + 0.08 + row * ROW_H,
-          item,
-          owned[item.id] || 0,
-        ),
-      );
-    });
-    return children;
-  },
-
   render() {
     const save = this.$state.save;
     const owned = save.items || {};
     const meta = this.$loader.getResource("sprites").items || {};
-    const { groups, endY } = this.layoutGroups(meta);
-    // 底部只留「收藏统计」一行，不再有分隔线和关闭提示。
-    const height = Math.max(8, Math.min(12.6, endY + 1.15));
+    if (!this.allItems) {
+      this.rebuild(meta);
+    }
+    const total = this.allItems.length;
+    const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    if (this.page > pages - 1) {
+      this.page = pages - 1;
+    }
+    const start = this.page * PAGE_SIZE;
+    const slice = this.allItems.slice(start, start + PAGE_SIZE);
+
+    // 翻页补间：0→1 缓入，内容向翻页方向轻微滑入并淡入。
+    const elapsed = this.pageAnim.start ? performance.now() - this.pageAnim.start : PAGE_ANIM_MS;
+    const p = Math.min(1, elapsed / PAGE_ANIM_MS);
+    const ease = 1 - (1 - p) * (1 - p);
+    const offset = (1 - ease) * this.pageAnim.dir * 1.1;
+    const alpha = 0.3 + 0.7 * ease;
+
+    const collected = this.allItems.filter((item) => (owned[item.id] || 0) > 0).length;
+    const progress = total ? collected / total : 0;
+    const canPrev = this.page > 0;
+    const canNext = this.page < pages - 1;
+
+    // 底部只留「收藏统计」一行；面板高度随内容封顶。
+    const height = 7.2;
     // 供 onPanelClick 复算面板矩形（见 isOutsidePanel）
     this.panelSize = { width: WIDTH, height };
-    const allItems = groups.reduce((all, group) => all.concat(group.items), []);
-    const collected = allItems.filter((item) => (owned[item.id] || 0) > 0).length;
-    // 底栏只留总进度条：各分组的 x/y 已经写在分组标题右侧，不再重复一遍
     const BAR_W = 7.2;
-    const progress = allItems.length ? collected / allItems.length : 0;
 
     return (
       <view
@@ -227,7 +155,7 @@ export default {
       >
         <view position={{ x: 0, y: 0 }} size={{ width: WIDTH, height: 1 }} bgColor={PANEL.header}>
           <view
-            text="随身物品"
+            text="物品图鉴"
             position={{ x: 0, y: 0 }}
             size={{ width: WIDTH, height: 1 }}
             style={{ font: TITLE_FONT, fillStyle: PANEL.gold }}
@@ -241,22 +169,63 @@ export default {
         </view>
         <view position={{ x: 0, y: 1 }} size={{ width: WIDTH, height: 0.04 }} bgColor={PANEL.divider} />
         <view
-          text="仅显示装备与特殊道具 · 消耗品即时生效，不入物品栏"
+          text="未获得的物品以灰色显示 · 钥匙/宝石/药水等拾取即生效，不占用随身栏"
           position={{ x: 0.5, y: 1.08 }}
           size={{ width: WIDTH - 1, height: 0.38 }}
           style={{ font: SMALL_FONT, textAlign: "left", fillStyle: PANEL.muted }}
         />
 
-        {groups.reduce((all, group) => all.concat(this.renderGroup(group, owned)), [])}
+        <view position={{ x: 0.5, y: 1.62 }} style={{ globalAlpha: alpha }}>
+          {slice.map((item, index) => {
+            const col = index % COLS;
+            const row = Math.floor(index / COLS);
+            return this.renderItem(
+              col * (CARD_W + COL_GAP),
+              row * ROW_H,
+              item,
+              owned[item.id] || 0,
+            );
+          })}
+        </view>
+
+        {/* 翻页导航：左右按钮 + 中间页码 */}
+        <view position={{ x: 0.5, y: 5.15 }} size={{ width: WIDTH - 1, height: 0.7 }}>
+          <view
+            text="‹ 上一页"
+            pageDir={-1}
+            position={{ x: 0, y: 0.05 }}
+            size={{ width: 2.6, height: 0.6 }}
+            bgColor={canPrev ? PANEL.goldBg : PANEL.offBg}
+            border={canPrev ? ACTIVE_BORDER : BUTTON_BORDER}
+            style={{ font: SMALL_FONT, textAlign: "center", fillStyle: canPrev ? PANEL.gold : PANEL.muted }}
+            onClick={this.onPager}
+          />
+          <view
+            text={`第 ${this.page + 1} / ${pages} 页`}
+            position={{ x: (WIDTH - 1 - 2.6) / 2, y: 0.05 }}
+            size={{ width: 2.6, height: 0.6 }}
+            style={{ font: LIST_FONT, textAlign: "center", fillStyle: PANEL.muted }}
+          />
+          <view
+            text="下一页 ›"
+            pageDir={1}
+            position={{ x: WIDTH - 3.1, y: 0.05 }}
+            size={{ width: 2.6, height: 0.6 }}
+            bgColor={canNext ? PANEL.goldBg : PANEL.offBg}
+            border={canNext ? ACTIVE_BORDER : BUTTON_BORDER}
+            style={{ font: SMALL_FONT, textAlign: "center", fillStyle: canNext ? PANEL.gold : PANEL.muted }}
+            onClick={this.onPager}
+          />
+        </view>
 
         <view
-          text={`已收藏 ${collected} / ${allItems.length} 件`}
-          position={{ x: 0.75, y: height - 0.88 }}
+          text={`已收藏 ${collected} / ${total} 件`}
+          position={{ x: 0.75, y: 6.35 }}
           size={{ width: 4.6, height: 0.42 }}
           style={{ font: SMALL_FONT, textAlign: "left", fillStyle: PANEL.muted }}
         />
         <view
-          position={{ x: 5.6, y: height - 0.78 }}
+          position={{ x: 5.6, y: 6.45 }}
           size={{ width: BAR_W, height: 0.22 }}
           bgColor={PANEL.offBg}
           border={BUTTON_BORDER}

@@ -1,5 +1,5 @@
-// 无敌模式：全局设置开关。只免掉勇士受到的伤害，怪物血量、攻防判定、
-// 经验金币都照常结算——避免把「无敌」误解成「一击必杀」而破坏战斗节奏。
+// 无敌模式：全局设置开关。开启后战斗直接一击必杀，怪物被秒杀、勇士不掉血，
+// 经验金币照常结算——这是测试用的秒杀特权，不是「站着不动扛伤害」。
 export function isInvincible($state) {
   return !!(
     $state &&
@@ -159,9 +159,9 @@ export function settleBattle($state, enemy, blockKey) {
   const name = enemy.cnName || enemy.name || "";
   const predict = predictBattle(hero, enemy);
   const invincible = isInvincible($state);
-  // 无敌下伤害按 0 结算；但仍要求能破防，破不了防是僵局而不是「抗住了」。
+  // 无敌（一击必杀）：必胜且不掉血；正常路径按预估结果扣血。
   const damage = invincible ? 0 : predict.damage;
-  const canWin = predict.canWin || (invincible && predict.heroHit > 0);
+  const canWin = invincible || predict.canWin;
   hero.hp = Math.max(0, (Number(hero.hp) || 0) - damage);
 
   if (!canWin) {
