@@ -221,8 +221,10 @@ export default {
     if (this.$event.emit(type, data) === false) {
       return false;
     }
-    next();
-    return true;
+    // 后续事件的返回值必须继续上抛：链尾的 requireFlag 失败时，
+    // 若这里吞掉 next() 的 false，主角会照样踩上这一格（21 层双条件楼梯
+    // 就是「有杖、没杀魔王」也能上 22 层的根因）。
+    return next() === false ? false : true;
   },
 
   // 暗墙揭示：换成黄墙的图块数据（mapping 值 1），本层立即重画为可见墙。

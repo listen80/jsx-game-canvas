@@ -1,5 +1,4 @@
 import {
-  ACTIVE_BORDER,
   BUTTON_BORDER,
   DIALOG_FONT,
   PANEL,
@@ -53,6 +52,10 @@ function sourceNameOf(source) {
 // 头像边长与左侧留白（单位：格）。留白是固定的：台词列不随上下交替左右跳，
 // 否则每换一句文字整体横移一次，读起来晃眼。
 const AVATAR_SIZE = 2.6;
+// 名字在头像上方：名字行高 + 名字与头像的间距；左栏总宽由 AVATAR_GUTTER 给出。
+// 从左栏起点 0.15 到分隔竖线 2.9，整栏宽约 2.9，给台词列留出 AVATAR_GUTTER。
+const NAME_HEIGHT = 0.9;
+const NAME_GAP = 0.12;
 const AVATAR_GUTTER = 3.05;
 const LINE_HEIGHT = 1.1;
 const TEXT_PAD = 0.4;
@@ -108,22 +111,20 @@ function avatarFromSource(source) {
   };
 }
 
-// 从「仙子：……」里取说话人。只认白名单 + 本次对话的触发者：
+// 从「仙子：……」里取说话人，并把前缀从台词里剥掉（名字改画到头像上方）。
+// 只认白名单 + 本次对话的触发者：
 // 台词里还有「记住：」「（原版设定：」这类冒号，按正则盲取会造出不存在的说话人。
 // 认不出来就沿用上一句；连上一句都没有（首句只有「……」），那就是触发者在说。
 function parseSpeaker(text, prev, sourceName) {
-  const first = String(text).split("\n")[0];
-  const matched = /^([^：:\s]{1,6})[：:]/.exec(first);
+  const raw = String(text == null ? "" : text);
+  const matched = /^([^：:\s]{1,6})[：:]\s*/.exec(raw);
   if (matched) {
     const name = matched[1];
     if (SPEAKERS[name] || name === sourceName) {
-      return name;
+      return { speaker: name, body: raw.slice(matched[0].length) };
     }
   }
-  if (prev !== null) {
-    return prev;
-  }
-  return sourceName || null;
+  return { speaker: prev !== null ? prev : sourceName || null, body: raw };
 }
 
 // 整段对话一次性排好版：折行结果、每句的说话人与头像、对话框高度。
@@ -135,15 +136,14 @@ function buildLayout(list, screen, source) {
   const sourceAvatar = avatarFromSource(source);
   let prevSpeaker = null;
   const items = list.map((raw) => {
-    const text = String(raw == null ? "" : raw);
-    const speaker = parseSpeaker(text, prevSpeaker, sourceName);
+    const { speaker, body } = parseSpeaker(raw, prevSpeaker, sourceName);
     prevSpeaker = speaker;
     // 说话人是这一格的 NPC 本身时用图块数据（换装/新 NPC 都不用改这张表），
     // 其余（勇士、以及前缀点名的他人）走白名单。
     const avatar = speaker && sourceName === speaker
       ? sourceAvatar
       : SPEAKERS[speaker] || null;
-    return { text, speaker, avatar };
+    return { text: body, speaker, avatar };
   });
 
   const hasAvatar = items.some((item) => item.avatar);
@@ -266,22 +266,25 @@ export default {
     this.$event.off("gotoTitle", this.clearTalk);
   },
 
-  // 头像固定在框内左栏的垂直居中处。早先是按说话人上下交替（左上/左下），
-  // 对话来回时头像上下跳，读着别扭；位置固定、只换人不换位更安静。
-  // 坐标是相对父节点（对话框）的，不是屏幕坐标。
+  // 左栏 = 说话人名字（头像上方）+ 头像，两者作为一组整体垂直居中。
+  // 早先按说话人上下交替（左上/左下），对话来回时头像上下跳，读着别扭；
+  // 现在固定左栏、只换人不换位。坐标相对父节点（对话框），不是屏幕坐标。
   renderAvatar(item, boxHeight) {
     const src = item.avatar;
-    const y = (boxHeight - AVATAR_SIZE) / 2;
+    // 名字 + 间距 + 头像 = 整组高度，整组在框内上下居中
+    const groupHeight = NAME_HEIGHT + NAME_GAP + AVATAR_SIZE;
+    const startY = (boxHeight - groupHeight) / 2;
     return (
-      <view
-        position={{ x: 0.15, y }}
-        size={{ width: AVATAR_SIZE, height: AVATAR_SIZE }}
-        bgColor={PANEL.panel}
-        border={ACTIVE_BORDER}
-      >
+      <view>
+        <view
+          text={item.speaker || ""}
+          position={{ x: 0.15, y: startY }}
+          size={{ width: AVATAR_SIZE, height: NAME_HEIGHT }}
+          style={{ font: DIALOG_FONT, textAlign: "center", fillStyle: PANEL.text }}
+        />
         <view
           image={src.image}
-          position={{ x: 0.06, y: 0.06 }}
+          position={{ x: 0.21, y: startY + NAME_HEIGHT + NAME_GAP + 0.06 }}
           size={{ width: AVATAR_SIZE - 0.12, height: AVATAR_SIZE - 0.12 }}
           sposition={{ sx: src.sx, sy: src.sy }}
           spixelRatio={{ swidth: src.scale, sheight: src.scale }}

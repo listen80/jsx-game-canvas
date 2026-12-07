@@ -75,8 +75,21 @@
       "x": 6,
       "y": 1,
       "value": 87,
-      "when": "flags.mt21Clear:-1&items.wand2:-1",
       "events": [
+        {
+          "type": "requireFlag",
+          "data": {
+            "check": "items.wand2:-1",
+            "message": "楼梯纹丝不动——还差心之灵杖，第二十二层的路打不开。"
+          }
+        },
+        {
+          "type": "requireFlag",
+          "data": {
+            "check": "flags.mt21Clear:-1",
+            "message": "冥灵魔王还活着，先去把它解决掉。"
+          }
+        },
         {
           "type": "setSaveByStr",
           "data": "flags.mt22Entered:1"
