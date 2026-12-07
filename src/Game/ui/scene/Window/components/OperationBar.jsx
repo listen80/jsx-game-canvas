@@ -42,43 +42,47 @@ export default {
       {
         // 怪物图鉴入口：文案改为「洞察」，更贴合"查看情报"的意思
         // icons.dat 已删除与 items 图集重复的金币/钥匙行（sy 7~10），
-        // 下方 UI 图标行序整体上移 4 行。
+        // 下方 UI 图标行序相应前移。
         text: "洞察",
         sposition: { sy: 7 },
         event: "toggleShowEnemyInfo",
       },
       {
+        // 罗盘：图标直接用 items 图集的风之罗盘（9 层道具），
+        // 与地图拾取的道具同帧；icons 图集里的雪花罗盘已删除。
         text: "罗盘",
-        sposition: { sy: 8 },
+        itemName: "compass",
         event: "toggleShowCompass",
       },
       {
         text: "商店",
-        sposition: { sy: 9 },
+        sposition: { sy: 8 },
         event: "toggleShowShopList",
       },
       {
         text: "物品",
-        sposition: { sy: 13 },
+        sposition: { sy: 12 },
         event: "toggleShowInventory",
       },
       {
         text: "读档",
-        sposition: { sy: 11 },
+        sposition: { sy: 10 },
         event: "toggleLoadSlots",
       },
       {
         text: "存档",
-        sposition: { sy: 10 },
+        sposition: { sy: 9 },
         event: "toggleSaveSlots",
       },
       {
         text: "设置",
-        sposition: { sy: 12 },
+        sposition: { sy: 11 },
         event: "toggleShowConfig",
       },
     ];
     const size = { width: 1, height: 1 };
+    // 罗盘行用 items 图集的风之罗盘帧，与地图道具同源
+    const itemsTable = (this.$loader.getResource("sprites") || {}).items || {};
 
     // 与状态栏一致：条目间留 0.2 格间隙，整列在可用高度内垂直居中。
     const { gap, firstY } = centeredColumnLayout(
@@ -88,7 +92,10 @@ export default {
 
     return (
       <view {...this.wrapProps}>
-        {rowProperty.map(({ sposition, text, event, data, fontSize }, index) => {
+        {rowProperty.map(({ sposition, itemName, text, event, data, fontSize }, index) => {
+          const itemSy = itemName
+            ? (itemsTable[itemName] && itemsTable[itemName].sy) || 0
+            : null;
           return (
             <view
               position={{ y: firstY + index * (1 + gap) }}
@@ -97,7 +104,11 @@ export default {
               data={data}
               onClick={this.onClick}
             >
-              <icon image="icons" size={size} sposition={sposition} />
+              {itemSy != null ? (
+                <icon image="items" size={size} sposition={{ sy: itemSy }} />
+              ) : (
+                <icon image="icons" size={size} sposition={sposition} />
+              )}
               <view
                 position={{ x: 1.5 }}
                 size={{ height: 1, width: 2.5 }}
