@@ -25,7 +25,7 @@ import {
 
 const SPEEDS = [
   { label: "慢", stepMs: 220 },
-  { label: "正常", stepMs: 140 },
+  { label: "中", stepMs: 140 },
   { label: "快", stepMs: 90 },
 ];
 
@@ -82,32 +82,19 @@ export default {
     if (key === "quickBattle") {
       this.$event.emit(
         "message",
-        settings.quickBattle ? "快速战斗：开（直接结算）" : "快速战斗：关（显示面板）"
+        settings.quickBattle ? "快速战斗：开" : "快速战斗：关"
       );
     } else if (key === "invincible") {
       this.$event.emit(
         "message",
-        settings.invincible ? "无敌模式：开（战斗不扣血）" : "无敌模式：关"
+        settings.invincible ? "无敌模式：开（一击必杀）" : "无敌模式：关"
       );
     } else {
       this.$event.emit("message", settings[key] ? "已开启" : "已关闭");
     }
   },
 
-  onSpeedSet(e) {
-    e.cancelBubble = true;
-    const stepMs = e.props?.speedMs;
-    if (!stepMs) {
-      return;
-    }
-    const settings = this.getSettings();
-    settings.stepMs = stepMs;
-    save.saveSettings(settings);
-    const speed = SPEEDS.find((item) => item.stepMs === stepMs) || SPEEDS[1];
-    this.$event.emit("message", "行走速度：" + speed.label);
-  },
-
-  // 保留循环切换入口，供外部事件直接调用（面板内已改为三选一按钮）
+  // 单按钮在 慢 / 中 / 快 之间循环切换
   onSpeed(e) {
     if (e) {
       e.cancelBubble = true;
@@ -195,6 +182,7 @@ export default {
   },
 
   renderSpeedRow(y, current) {
+    const speed = SPEEDS.find((item) => item.stepMs === current) || SPEEDS[1];
     return (
       <view
         position={{ x: 0.5, y }}
@@ -207,21 +195,15 @@ export default {
           size={{ width: 4.6, height: 0.72 }}
           style={{ font: SECTION_FONT, textAlign: "left", fillStyle: PANEL.text }}
         />
-        {SPEEDS.map((speed, index) => {
-          const active = speed.stepMs === current;
-          return (
-            <view
-              text={speed.label}
-              speedMs={speed.stepMs}
-              position={{ x: 5.1 + index * 1.95, y: 0.06 }}
-              size={{ width: 1.75, height: 0.6 }}
-              bgColor={active ? PANEL.goldBg : PANEL.offBg}
-              border={active ? ACTIVE_BORDER : BUTTON_BORDER}
-              style={{ font: SMALL_FONT, fillStyle: active ? PANEL.gold : PANEL.muted }}
-              onClick={this.onSpeedSet}
-            />
-          );
-        })}
+        <view
+          text={speed.label}
+          position={{ x: 8.2, y: 0.06 }}
+          size={{ width: 2.5, height: 0.6 }}
+          bgColor={PANEL.goldBg}
+          border={ACTIVE_BORDER}
+          style={{ font: SMALL_FONT, fillStyle: PANEL.gold }}
+          onClick={this.onSpeed}
+        />
       </view>
     );
   },
@@ -268,7 +250,7 @@ export default {
 
   render() {
     const width = 12;
-    const height = 10.85;
+    const height = 11.6;
     // 供 onPanelClick 复算面板矩形（见 isOutsidePanel）
     this.panelSize = { width, height };
     const settings = this.getSettings();
@@ -305,16 +287,18 @@ export default {
 
         {this.renderSection(4.81, "操 作")}
         {this.renderSpeedRow(5.46, settings.stepMs)}
-        {this.renderToggleRow(6.18, "作弊模式（右键瞬移）", "cheatMode", settings.cheatMode !== false)}
-        {this.renderToggleRow(6.9, "快速战斗（跳过战斗面板）", "quickBattle", !!settings.quickBattle)}
-        {this.renderToggleRow(7.62, "无敌模式（战斗不扣血）", "invincible", !!settings.invincible)}
+        {this.renderToggleRow(6.18, "快速战斗", "quickBattle", !!settings.quickBattle)}
 
-        {this.renderSection(8.34, "录 像")}
-        {this.renderRecordRow(8.99)}
+        {this.renderSection(6.9, "测试模块")}
+        {this.renderToggleRow(7.55, "作弊模式", "cheatMode", settings.cheatMode !== false)}
+        {this.renderToggleRow(8.27, "无敌模式", "invincible", !!settings.invincible)}
+
+        {this.renderSection(9.02, "录 像")}
+        {this.renderRecordRow(9.67)}
 
         <view
           text="提示：录像会连起点存档一起保存，回放自动从录制时的状态重演"
-          position={{ x: 0.5, y: 9.85 }}
+          position={{ x: 0.5, y: 10.55 }}
           size={{ width: 11, height: 0.5 }}
           style={{ font: SMALL_FONT, textAlign: "left", fillStyle: PANEL.muted }}
         />

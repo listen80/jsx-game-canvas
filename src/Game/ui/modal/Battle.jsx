@@ -26,7 +26,7 @@ export default {
     // 预估拦过打不过的怪，这里理论上不会再把勇士扣死，仍保留保底判定。
     this.enemySpecial = describeSpecial(this.enemy)
     const hero = this.$state.save.hero
-    // 无敌模式：特性描述照常展示，但战前附加伤害不扣血
+    // 无敌模式：一击必杀，战前附加伤害不扣血，回合内由 calc() 直接秒杀。
     this.invincible = isInvincible(this.$state)
     this.openingDamage = this.enemySpecial && !this.invincible ? getOpeningDamage(hero, this.enemy) : 0
     if (this.openingDamage > 0) {
@@ -117,6 +117,23 @@ export default {
     const save = this.$state.save
     const hero = save.hero
     const tick = 3
+    // 无敌模式（一击必杀）：跳过僵局判定与回合交替，第一出手直接把怪物秒掉，
+    // 勇士不掉血、不吃反击；经验金币照常结算。
+    if (this.invincible && enemy.hp > 0) {
+      this.tick++
+      if (this.tick === tick) {
+        this.$sound && this.$sound.play("se", "attack.mp3");
+        enemy.hp = 0
+        const { exp, money } = enemy
+        hero.exp += exp
+        save.money += money
+        if (save.stats) {
+          save.stats.kills = (save.stats.kills || 0) + 1
+        }
+        this.battleMsg = `一击必杀！获得${money}金币，${exp}经验`
+      }
+      return
+    }
     // 僵局检测：双方攻击都不足以破防时，原逻辑 tick 会无限空转、battleMsg 永不出现，
     // 玩家无法结束战斗。改为直接给出撤退提示，点击后退出且不推进事件链。
     if (hero.atk - enemy.def <= 0 && enemy.atk - hero.def <= 0) {
