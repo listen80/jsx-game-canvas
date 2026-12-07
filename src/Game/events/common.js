@@ -4,7 +4,7 @@ import { clone } from "../utils/object.js";
 import { settingsDefaults } from "../utils/dev.js";
 import { getBlockKey, markDestroyed } from "../utils/block.js";
 import { getFloorName } from "../utils/floorName.js";
-import { isBattleFailed, markBattleKilled, predictBattle, settleBattle } from "../utils/battle.js";
+import { isBattleFailed, isInvincible, markBattleKilled, predictBattle, settleBattle } from "../utils/battle.js";
 import { anyModalOpen, closeAllModals, toggleModal } from "../utils/modals.js";
 
 const getMapId = (data) =>
@@ -152,7 +152,10 @@ const startBattle = (emit, enemy, { $state, $sound, $render }, next) => {
   }
 
   const predict = predictBattle($state.save.hero, enemy);
-  if (!predict.canWin) {
+  // 无敌下不会掉血，「血不够打」不再拦人；破防僵局照常拦，否则进战斗也打不死怪。
+  const invincible = isInvincible($state);
+  const canWin = predict.canWin || (invincible && predict.heroHit > 0);
+  if (!canWin) {
     $sound && $sound.play("se", "sell.mp3");
     const reason = predict.heroHit <= 0
       ? "攻击不足以破防"

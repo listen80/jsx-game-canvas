@@ -43,6 +43,7 @@ export default {
         // dev 模式（本机）默认开启作弊传送；线上默认关闭
         cheatMode: isDev(),
         quickBattle: false,
+        invincible: false,
       };
     }
     // 旧存档没有该字段时：dev 默认开、线上默认关
@@ -52,6 +53,10 @@ export default {
     // 旧存档默认关闭快速战斗，保留原来的战斗面板体验
     if (save.settings.quickBattle === undefined) {
       save.settings.quickBattle = false;
+    }
+    // 无敌是主动开的特权，旧存档一律默认关
+    if (save.settings.invincible === undefined) {
+      save.settings.invincible = false;
     }
     return save.settings;
   },
@@ -76,6 +81,11 @@ export default {
       this.$event.emit(
         "message",
         settings.quickBattle ? "快速战斗：开（直接结算）" : "快速战斗：关（显示面板）"
+      );
+    } else if (key === "invincible") {
+      this.$event.emit(
+        "message",
+        settings.invincible ? "无敌模式：开（战斗不扣血）" : "无敌模式：关"
       );
     } else {
       this.$event.emit("message", settings[key] ? "已开启" : "已关闭");
@@ -245,7 +255,7 @@ export default {
 
   render() {
     const width = 12;
-    const height = 11.6;
+    const height = 12.2;
     const settings = this.getSettings();
 
     return (
@@ -281,20 +291,21 @@ export default {
         {this.renderSpeedRow(5.46, settings.stepMs)}
         {this.renderToggleRow(6.18, "作弊模式（右键瞬移）", "cheatMode", settings.cheatMode !== false)}
         {this.renderToggleRow(6.9, "快速战斗（跳过战斗面板）", "quickBattle", !!settings.quickBattle)}
+        {this.renderToggleRow(7.62, "无敌模式（战斗不扣血）", "invincible", !!settings.invincible)}
 
-        {this.renderSection(7.62, "录 像")}
-        {this.renderRecordRow(8.27)}
+        {this.renderSection(8.34, "录 像")}
+        {this.renderRecordRow(8.99)}
 
         <view
           text="提示：录像会连起点存档一起保存，回放自动从录制时的状态重演"
-          position={{ x: 0.5, y: 9.1 }}
+          position={{ x: 0.5, y: 9.85 }}
           size={{ width: 11, height: 0.5 }}
           style={{ font: SMALL_FONT, textAlign: "left", fillStyle: PANEL.muted }}
         />
-        <view position={{ x: 0.5, y: 9.75 }} size={{ width: 11, height: 0.04 }} bgColor={PANEL.line} />
+        <view position={{ x: 0.5, y: 10.5 }} size={{ width: 11, height: 0.04 }} bgColor={PANEL.line} />
         <view
           text="返 回"
-          position={{ x: 4, y: 10.05 }}
+          position={{ x: 4, y: 10.8 }}
           size={{ width: 4, height: 0.8 }}
           bgColor={PANEL.header}
           border={BUTTON_BORDER}
