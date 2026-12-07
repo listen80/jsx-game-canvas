@@ -2,9 +2,13 @@ import Column from "@/components/Grid/Column";
 import { toggleShowShopList } from "@/events/mota";
 import { openShop } from "@/events/common";
 import { PANEL, PANEL_BORDER, BUTTON_BORDER, TITLE_FONT, SECTION_FONT, BUTTON_FONT } from "./theme";
+import { isOutsidePanel } from "@/utils/modals";
 
 const WIDTH = 11;
-const HEIGHT = 9.3;
+// 列表区从 y=1.85 起，Column 每行占 1 格（条高 0.72），面板高度按条数算。
+const LIST_Y = 1.85;
+const ROW_STEP = 1;
+const ITEM_H = 0.72;
 
 export default {
   onCreate() {
@@ -41,6 +45,17 @@ export default {
     this.$event.emit(openShop, shopId);
   },
 
+  // 面板内部点击不冒泡到遮罩
+  onPanelClick(e) {
+    if (e) {
+      e.cancelBubble = true;
+    }
+    // 命中框可能落在面板外（见 isOutsidePanel 注释），按真实矩形兜底关闭
+    if (isOutsidePanel(e, this.$config.screen, this.panelSize)) {
+      this.$event.emit("toggleShowShopList");
+    }
+  },
+
   onClose(e) {
     e.cancelBubble = true;
     this.$event.emit(toggleShowShopList);
@@ -61,17 +76,23 @@ export default {
 
   render() {
     this.ensureShopData();
+    const shops = this.$state.save.shops || [];
+    // 高度跟着商店条数走：没有底部关闭提示了，不留空白。
+    const rows = Math.max(1, shops.length);
+    const height = LIST_Y + (rows - 1) * ROW_STEP + ITEM_H + 0.5;
+    this.panelSize = { width: WIDTH, height };
     return (
       <view
         position={{
           x: this.$config.screen.width / 2,
           y: this.$config.screen.height / 2,
         }}
-        size={{ width: WIDTH, height: HEIGHT }}
+        size={{ width: WIDTH, height }}
         align="center"
         verticalAlign="middle"
         bgColor={PANEL.panel}
         border={PANEL_BORDER}
+        onClick={this.onPanelClick}
       >
         <view position={{ x: 0, y: 0 }} size={{ width: WIDTH, height: 0.95 }} bgColor={PANEL.header}>
           <view
@@ -85,12 +106,12 @@ export default {
         {this.renderSection(1.12, "可进入的商店")}
 
         <Column
-          position={{ x: 1.5, y: 1.85 }}
-          render={(this.$state.save.shops || []).map((shopId, index) => (
+          position={{ x: 1.5, y: LIST_Y }}
+          render={shops.map((shopId, index) => (
             <view
               text={this.shopName(shopId)}
               shopId={shopId}
-              size={{ height: 0.72, width: 8 }}
+              size={{ height: ITEM_H, width: 8 }}
               style={{ textAlign: "center", textBaseline: "middle", font: BUTTON_FONT, fillStyle: PANEL.gold }}
               bgColor={index % 2 ? PANEL.stripe : undefined}
               border={BUTTON_BORDER}
@@ -98,16 +119,6 @@ export default {
             />
           ))}
         ></Column>
-
-        <view
-          text="返 回"
-          position={{ x: (WIDTH - 4) / 2, y: HEIGHT - 1.1 }}
-          size={{ width: 4, height: 0.8 }}
-          bgColor={PANEL.header}
-          border={BUTTON_BORDER}
-          style={{ font: BUTTON_FONT, fillStyle: PANEL.text }}
-          onClick={this.onClose}
-        />
       </view>
     );
   },

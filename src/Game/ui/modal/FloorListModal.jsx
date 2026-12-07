@@ -2,6 +2,7 @@ import Grid from "@/components/Grid/Grid";
 import { getFloorName, fallbackFloorName } from "@/utils/floorName";
 import { visitedFloors } from "@/utils/unlock";
 import { isDev } from "@/utils/dev";
+import { isOutsidePanel } from "@/utils/modals";
 import {
   PANEL,
   PANEL_BORDER,
@@ -87,12 +88,25 @@ export function createFloorListModal({
         return;
       }
       this.$event.emit(toggleEvent);
-      this.$event.emit("gotoMap", { mapId });
+      // 跳层要落到「从下一层走到这一层时站的楼梯」上，否则主角会留在上一层的坐标，
+      // 有时正好落在新地图的墙里。序章/首层没有下楼梯时按该层现有楼梯兜底。
+      this.$event.emit("gotoMap", { mapId, arriveStair: "down" });
     },
 
     onClose(e) {
       e.cancelBubble = true;
       this.$event.emit(toggleEvent);
+    },
+
+    // 面板内部点击不冒泡到遮罩
+    onPanelClick(e) {
+      if (e) {
+        e.cancelBubble = true;
+      }
+      // 命中框可能落在面板外（见 isOutsidePanel 注释），按真实矩形兜底关闭
+      if (isOutsidePanel(e, this.$config.screen, this.panelSize)) {
+        this.$event.emit(toggleEvent);
+      }
     },
 
     renderSection(y, text) {
@@ -116,6 +130,11 @@ export function createFloorListModal({
       const current = this.$state.mapId;
       // dev 模式列出全部层；正常模式只列到过的层（罗盘是「回到去过的地方」）。
       const floors = this.visibleFloors();
+      // 面板高度跟着楼层数走：底部不再有「点面板外关闭」那一行，不留空白条。
+      const rows = Math.max(1, Math.ceil(floors.length / columns));
+      const panelHeight = gridY + rows * stepY - gap + 0.5;
+      // 供 onPanelClick 复算面板矩形（见 isOutsidePanel）
+      this.panelSize = { width, height: panelHeight };
 
       return (
         <view
@@ -125,9 +144,10 @@ export function createFloorListModal({
             x: this.$config.screen.width / 2,
             y: this.$config.screen.height / 2,
           }}
-          size={{ width, height }}
+          size={{ width, height: panelHeight }}
           bgColor={PANEL.panel}
           border={PANEL_BORDER}
+          onClick={this.onPanelClick}
         >
           <view position={{ x: 0, y: 0 }} size={{ width, height: 0.95 }} bgColor={PANEL.header}>
             <view
@@ -168,16 +188,6 @@ export function createFloorListModal({
                 />
               );
             }}
-          />
-
-          <view
-            text="返 回"
-            position={{ x: (width - 4) / 2, y: height - 1.35 }}
-            size={{ width: 4, height: 0.8 }}
-            bgColor={PANEL.header}
-            border={BUTTON_BORDER}
-            style={{ font: BUTTON_FONT, fillStyle: PANEL.text }}
-            onClick={this.onClose}
           />
         </view>
       );

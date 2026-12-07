@@ -6,11 +6,11 @@ import {
   TITLE_FONT,
   SECTION_FONT,
   BUTTON_FONT,
-  SMALL_FONT,
 } from "./theme";
+import { isOutsidePanel } from "@/utils/modals";
 
 const width = 11;
-const height = 9.2;
+const height = 8.2;
 // 选项框宽度：需容纳最长选项文字（如「购买1把黄钥匙(10)」）。
 const optionWidth = 7;
 
@@ -25,6 +25,17 @@ export default {
   onUpdate(props, prevProps) {
     if (props.shopId !== prevProps.shopId) {
       this.ensureShop();
+    }
+  },
+
+  // 面板内部点击不冒泡到遮罩：按钮自有 onClick，其余空白处不该顺手关窗
+  onPanelClick(e) {
+    if (e) {
+      e.cancelBubble = true;
+    }
+    // 命中框可能落在面板外（见 isOutsidePanel 注释），按真实矩形兜底关闭
+    if (isOutsidePanel(e, this.$config.screen, { width, height })) {
+      this.$event.emit("closeShop");
     }
   },
 
@@ -124,14 +135,6 @@ export default {
         style={{ font: BUTTON_FONT, textAlign: "left", fillStyle: PANEL.text }}
       />
     ));
-    lines.push(
-      <view
-        position={{ y: this.textArr.length * 0.55 + 0.25 }}
-        size={{ width: width - 2, height: 0.5 }}
-        text="可连续兑换，点退出离开"
-        style={{ font: SMALL_FONT, textAlign: "left", fillStyle: PANEL.muted }}
-      />
-    );
     return lines;
   },
 
@@ -151,6 +154,7 @@ export default {
         verticalAlign="middle"
         bgColor={PANEL.panel}
         border={PANEL_BORDER}
+        onClick={this.onPanelClick}
       >
         <view position={{ x: 0, y: 0 }} size={{ width, height: 0.95 }} bgColor={PANEL.header}>
           <view
@@ -171,16 +175,6 @@ export default {
           optionSize={{ width: optionWidth, height: 0.85, font: BUTTON_FONT, border: BUTTON_BORDER, gap: 0.15 }}
           options={this.shopJSON.choices}
           onConfirm={this.onConfirm}
-        />
-
-        <view
-          text="返 回"
-          position={{ x: (width - 4) / 2, y: 8 }}
-          size={{ width: 4, height: 0.8 }}
-          bgColor={PANEL.header}
-          border={BUTTON_BORDER}
-          style={{ font: BUTTON_FONT, fillStyle: PANEL.text }}
-          onClick={this.onExit}
         />
       </view>
     );

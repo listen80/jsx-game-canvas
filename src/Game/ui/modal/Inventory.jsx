@@ -1,4 +1,5 @@
 import { toggleShowInventory } from "@/events/mota";
+import { isOutsidePanel } from "@/utils/modals";
 import {
   PANEL,
   PANEL_BORDER,
@@ -46,6 +47,17 @@ export default {
   onClose(e) {
     e.cancelBubble = true;
     this.$event.emit(toggleShowInventory);
+  },
+
+  // 面板内部点击不冒泡到遮罩
+  onPanelClick(e) {
+    if (e) {
+      e.cancelBubble = true;
+    }
+    // 命中框可能落在面板外（见 isOutsidePanel 注释），按真实矩形兜底关闭
+    if (isOutsidePanel(e, this.$config.screen, this.panelSize)) {
+      this.$event.emit(toggleShowInventory);
+    }
   },
 
   // 每组按列排布，返回占的行数与起始 y（渲染每帧重算，获得道具后自动长高）
@@ -190,8 +202,10 @@ export default {
     const owned = save.items || {};
     const meta = this.$loader.getResource("sprites").items || {};
     const { groups, endY } = this.layoutGroups(meta);
-    // 底部留「收藏统计 + 分隔线 + 返回按钮」，不能让道具区把按钮挤出边框。
-    const height = Math.max(8, Math.min(12.6, endY + 1.75));
+    // 底部只留「收藏统计」一行，不再有分隔线和关闭提示。
+    const height = Math.max(8, Math.min(12.6, endY + 1.15));
+    // 供 onPanelClick 复算面板矩形（见 isOutsidePanel）
+    this.panelSize = { width: WIDTH, height };
     const allItems = groups.reduce((all, group) => all.concat(group.items), []);
     const collected = allItems.filter((item) => (owned[item.id] || 0) > 0).length;
     const countOf = (title) => {
@@ -214,6 +228,7 @@ export default {
         verticalAlign="middle"
         bgColor={PANEL.panel}
         border={PANEL_BORDER}
+        onClick={this.onPanelClick}
       >
         <view position={{ x: 0, y: 0 }} size={{ width: WIDTH, height: 1 }} bgColor={PANEL.header}>
           <view
@@ -241,19 +256,9 @@ export default {
 
         <view
           text={`已收藏 ${collected}/${allItems.length} 件   装备 ${countOf("装备")}/${totalOf("装备")}   特殊 ${countOf("特殊道具")}/${totalOf("特殊道具")}`}
-          position={{ x: 0.75, y: height - 1.45 }}
+          position={{ x: 0.75, y: height - 0.9 }}
           size={{ width: WIDTH - 1.5, height: 0.45 }}
           style={{ font: SMALL_FONT, textAlign: "left", fillStyle: PANEL.muted }}
-        />
-        <view position={{ x: 0.5, y: height - 0.95 }} size={{ width: WIDTH - 1, height: 0.04 }} bgColor={PANEL.line} />
-        <view
-          text="返 回"
-          position={{ x: (WIDTH - 4) / 2, y: height - 0.9 }}
-          size={{ width: 4, height: 0.85 }}
-          bgColor={PANEL.goldBg}
-          border={BUTTON_BORDER}
-          style={{ font: BUTTON_FONT, fillStyle: PANEL.gold }}
-          onClick={this.onClose}
         />
       </view>
     );

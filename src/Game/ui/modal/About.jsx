@@ -1,6 +1,7 @@
 import { toggleShowAbout } from "@/events/mota";
 import { gotoTitle } from "@/events/common";
 import { rankOf } from "@/utils/rank";
+import { isOutsidePanel } from "@/utils/modals";
 import {
   PANEL,
   PANEL_BORDER,
@@ -12,7 +13,7 @@ import {
 } from "./theme";
 
 const WIDTH = 14;
-const HEIGHT = 9.2;
+const HEIGHT = 9.0;
 
 // 简介只写玩法要点，不剧透具体楼层。
 const BRIEF = [
@@ -46,6 +47,17 @@ export default {
   onClose(e) {
     e.cancelBubble = true;
     this.$event.emit(toggleShowAbout);
+  },
+
+  // 面板内部点击不冒泡到遮罩
+  onPanelClick(e) {
+    if (e) {
+      e.cancelBubble = true;
+    }
+    // 命中框可能落在面板外（见 isOutsidePanel 注释），按真实矩形兜底关闭
+    if (isOutsidePanel(e, this.$config.screen, { width: WIDTH, height: HEIGHT })) {
+      this.$event.emit(toggleShowAbout);
+    }
   },
 
   // 返回标题：弹窗清理统一交给 gotoTitle 事件处理，避免各触发点各清一遍漏掉
@@ -130,6 +142,7 @@ export default {
         verticalAlign="middle"
         bgColor={PANEL.panel}
         border={PANEL_BORDER}
+        onClick={this.onPanelClick}
       >
         <view position={{ x: 0, y: 0 }} size={{ width: WIDTH, height: 1 }} bgColor={PANEL.header}>
           <view
@@ -165,8 +178,7 @@ export default {
         />
         <view position={{ x: 0.5, y: 7.4 }} size={{ width: WIDTH - 1, height: 0.04 }} bgColor={PANEL.line} />
 
-        {this.renderButton(3.1, "返回标题", this.onTitle, false)}
-        {this.renderButton(7.3, "返 回", this.onClose, true)}
+        {this.renderButton((WIDTH - 3.6) / 2, "返回标题", this.onTitle, true)}
       </view>
     );
   },

@@ -60,7 +60,7 @@
   "settings": {
     "bgm": true,
     "se": true,
-    "showFps": true,
+    "showFps": false,
     "stepMs": 140,
     "cheatMode": false,
     "quickBattle": false,

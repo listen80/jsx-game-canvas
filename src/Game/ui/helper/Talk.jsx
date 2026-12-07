@@ -39,6 +39,10 @@ const NPC_NAMES = {
   blueShop: "商人",
   princess: "公主",
   magician: "魔法师",
+  martialMaster: "武师",
+  dancer: "舞娘",
+  child: "小孩",
+  sealer: "封印师",
 };
 
 // 触发者的中文名：enemys/boss 已有中文名（cnName），npcs 靠上面的表补。

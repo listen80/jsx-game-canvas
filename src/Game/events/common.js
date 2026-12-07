@@ -6,6 +6,7 @@ import { getBlockKey, markDestroyed } from "../utils/block.js";
 import { getFloorName } from "../utils/floorName.js";
 import { isBattleFailed, isInvincible, markBattleKilled, predictBattle, settleBattle } from "../utils/battle.js";
 import { anyModalOpen, closeAllModals, toggleModal } from "../utils/modals.js";
+import { entryStair, stairBackTo } from "../utils/stairs.js";
 
 const getMapId = (data) =>
   typeof data === "string" ? data : data && (data.mapId || data.map);
@@ -52,10 +53,17 @@ const captureShot = ($render, $config) => {
     }
     const ratio = ($config && $config.screen && $config.screen.pixelRatio) || 32;
     const canvas = document.createElement("canvas");
-    canvas.width = Math.round(8 * ratio);
-    canvas.height = Math.round(4.5 * ratio);
-    canvas.getContext("2d").drawImage($render.canvas, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL("image/jpeg", 0.65);
+    canvas.width = Math.round(16 * ratio);
+    canvas.height = Math.round(9 * ratio);
+    const source = $render.canvas;
+    // 整屏是 2.3:1 的宽画布，直接压进 16:9 会纵向拉伸。
+    // 这里按 16:9 从中间裁一块（略偏左，把左侧状态栏排除掉一点），保持真实比例。
+    const cropW = Math.min(source.width, Math.round((source.height * 16) / 9));
+    const cropX = Math.max(0, Math.min(source.width - cropW, Math.round(source.width * 0.47 - cropW / 2)));
+    canvas
+      .getContext("2d")
+      .drawImage(source, cropX, 0, cropW, source.height, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.7);
   } catch (error) {
     return null;
   }
@@ -171,7 +179,7 @@ const startBattle = (emit, enemy, { $state, $sound, $render }, next) => {
     $sound.play("enemy", `${cryId}.mp3`);
   }
 
-  // 战斗开始前留自动存档：打输了/误触怪物，第 6 位可以取回开打前的状态
+  // 战斗开始前留自动存档：打输了/误触怪物，第 4 位可以取回开打前的状态
   snapshotAuto($state);
 
   if ($state.save.settings && $state.save.settings.quickBattle) {
@@ -270,10 +278,10 @@ export default {
     if (!Number.isInteger(index) || index < 0 || index >= save.SLOT_COUNT) {
       return;
     }
-    // 第 6 位是自动存档（战斗/开门/换层前自动快照），不允许手动覆盖
+    // 第 4 位是自动存档（战斗/开门/换层前自动快照），不允许手动覆盖
     if (index === save.AUTO_SLOT_INDEX) {
       $sound && $sound.play("se", "sell.mp3");
-      this.emit("message", "存档位 6 是自动存档，系统会在战斗/开门/换层前自动更新");
+      this.emit("message", "存档位 4 是自动存档，系统会在战斗/开门/换层前自动更新");
       return;
     }
     try {
@@ -308,7 +316,7 @@ export default {
   },
 
   // 录像回放的起点恢复：把录制时抓下的存档装回游戏。
-  // 与玩家读档的区别是它不该覆盖第 6 位自动存档，用 skipAutoOnce 跳过；
+  // 与玩家读档的区别是它不该覆盖第 4 位自动存档，用 skipAutoOnce 跳过；
   // gotoMap 落地后置 replayReady，回放器轮询这个标记再开始注入输入。
   [restoreSnapshot](data, { $state, $config, $sound }) {
     if (!data || !data.save || typeof data.save !== "object") {
@@ -346,7 +354,7 @@ export default {
     if (!mapId) {
       return;
     }
-    // 换层前留自动存档：进错层/吃错本层道具，第 6 位可以取回换层前的状态。
+    // 换层前留自动存档：进错层/吃错本层道具，第 4 位可以取回换层前的状态。
     // 读档触发的 gotoMap 已用 skipAutoOnce 跳过，不会覆盖快照。
     snapshotAuto($state);
     // 换层先停掉上一层残留的 BGM/音效，避免新旧声音叠加。
@@ -358,11 +366,27 @@ export default {
     const token = ($state.gotoToken || 0) + 1;
     $state.gotoToken = token;
     const position = data && typeof data === "object" && data.position;
+    // 落点：走楼梯换层要落在目标层那段楼梯上，而不是梯子旁边的空地。
+    // arriveStair = "back" 由楼梯的 loadMap 事件传入（指回出发层的那一格），
+    // arriveStair = "down" 由罗盘跳层传入（该层通往上一层的下楼梯）。
+    const arrive = data && typeof data === "object" ? data.arriveStair : null;
+    // 出发层要在覆盖 mapId 之前记下来，stairBackTo 靠它找接续的那一格
+    const fromMapId = $state.mapId;
+    let landing = position;
     return $loader.loadMap(mapId).then((map) => {
       if (token !== $state.gotoToken) {
         return; // 已有更新的换层请求，丢弃这次晚到的旧层数据
       }
       $state.map = map;
+      if (arrive) {
+        const stair =
+          arrive === "back"
+            ? stairBackTo(map, fromMapId)
+            : entryStair(map, { maps: $loader.getResource("maps") || {}, mapId });
+        if (stair) {
+          landing = { ...(position || {}), x: stair.x, y: stair.y };
+        }
+      }
       // 同步存档层号：否则存档永远停留在初始 MT1，读档会回错层
       $state.save.mapId = mapId;
       // 同步换层，不再先置 null 再 setTimeout：过渡帧里 EventBlock 曾按旧 mapId
@@ -385,12 +409,12 @@ export default {
       if (map && $sound) {
         $sound.play("se", "floor.mp3");
       }
-      if (position) {
+      if (landing) {
         // 损坏存档里 position 可能是 null，Object.assign 会抛异常打断整条换层链。
         if (!$state.save.position || typeof $state.save.position !== "object") {
           $state.save.position = {};
         }
-        Object.assign($state.save.position, position);
+        Object.assign($state.save.position, landing);
       }
     })
     .catch(() => {
@@ -441,7 +465,11 @@ export default {
 
   // 地图事件 DSL 用到的处理器
   [loadMap](data, mixin, next) {
-    return this.emit("gotoMap", data, next);
+    // 楼梯换层的落点交给 gotoMap 按「目标层指回本层的楼梯」现算，
+    // 地图 JSON 里写的 position 只作为找不到楼梯时的兜底。
+    const payload =
+      data && typeof data === "object" ? { ...data, arriveStair: "back" } : data;
+    return this.emit("gotoMap", payload, next);
   },
 
   [setSave](data, { $state }, next) {
@@ -531,3 +559,4 @@ export default {
     $state.battleBlockKey = null;
   },
 };
+

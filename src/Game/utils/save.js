@@ -28,17 +28,26 @@ const SETTINGS_KEY = 'gameSettings'
 
 export function loadSettings (defaults) {
   const stored = getStorage(SETTINGS_KEY)
-  return Object.assign({}, defaults, stored && typeof stored === 'object' ? stored : {})
+  const settings = Object.assign({}, defaults, stored && typeof stored === 'object' ? stored : {})
+  // 一次性迁移：FPS 的默认值由「开」改成「关」，而旧版设置面板里任何一次改动
+  // （调速度、关音效）都会把当时的 showFps=true 一起写进 gameSettings，
+  // 于是"默认关"对老玩家不生效。这里按 settingsVersion 判一次：旧存值不带版本号，
+  // 首次读到时强制回到默认（关），之后以玩家自己的开关为准。
+  if (stored && typeof stored === 'object' && stored.settingsVersion === undefined) {
+    settings.showFps = defaults && defaults.showFps === true;
+    settings.settingsVersion = 1
+  }
+  return settings
 }
 
 export function saveSettings (settings) {
+  settings.settingsVersion = 1
   return setStorage(SETTINGS_KEY, settings)
 }
 
-// 六个独立存档位。保留上面的 game 键作为「继续」用的最近存档镜像，
-// 旧存档/旧流程不受影响。
+// 四个存档位：0～2 手动，第 4 位（index 3）留给自动存档。
 const SLOT_KEY = 'gameSlots'
-export const SLOT_COUNT = 6
+export const SLOT_COUNT = 4
 
 // 内存镜像：getStorage 每次都 JSON.parse 整包槽位，快速战斗/连开连关
 // 存档面板时会反复解析。读走缓存、写同时更新缓存并推迟落盘。
@@ -89,8 +98,22 @@ const validSlot = (slot) => (slot && slot.save && typeof slot.save === 'object'
   ? Object.assign(slot, { save: normalizeSave(slot.save) })
   : null)
 
+// 6 槽位时代的自动档在第 6 位（index 5）。槽位收缩到 4 个后，旧自动档如果
+// 还能用、而新的第 4 位是空的，就搬到 index 3，免得老玩家白白丢一份自动存档。
+function migrateAutoSlot (raw) {
+  if (raw[AUTO_SLOT_INDEX] || !raw[5]) {
+    return
+  }
+  if (validSlot(raw[5])) {
+    raw[AUTO_SLOT_INDEX] = raw[5]
+    delete raw[5]
+    scheduleSlotsWrite()
+  }
+}
+
 export function listSlots () {
   const raw = readSlots()
+  migrateAutoSlot(raw)
   return Array.from({ length: SLOT_COUNT }, (_, index) => validSlot(raw[index]))
 }
 
@@ -111,7 +134,7 @@ export function loadSlot (index) {
 }
 
 // 自动存档：战斗开始/开门/换层等"有代价的不可逆操作"前自动快照，
-// 占用第 6 存档位（手动存档只剩 1-5 位），读档弹窗里可随时取回。
+// 占用第 4 存档位（手动存档只剩 1-3 位），读档弹窗里可随时取回。
 export const AUTO_SLOT_INDEX = SLOT_COUNT - 1
 
 export function saveAuto (save) {

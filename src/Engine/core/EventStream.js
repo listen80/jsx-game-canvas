@@ -429,6 +429,11 @@ export default class EventStream {
     if (!props) {
       return;
     }
+    // 只显示不拦事件的节点（如顶层的消息提示）：画在最上层但让点击穿透到下面，
+    // 否则提示条会挡住弹窗里的按钮，玩家点了没反应。
+    if (props.pointerEvents === "none") {
+      return;
+    }
     const ratio = this.pixelRatio;
     const left = rect.x * ratio;
     const top = rect.y * ratio;

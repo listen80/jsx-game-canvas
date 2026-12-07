@@ -9,12 +9,19 @@ import {
 } from "./theme";
 import { listSlots, exportSave, importSave, AUTO_SLOT_INDEX } from "../../utils/save";
 import { getFloorName } from "../../utils/floorName";
+import { isOutsidePanel } from "../../utils/modals";
 import openImportDialog from "../../utils/importDialog";
 
-// 存档 / 读档共用一个弹窗：2 列 × 3 行共 6 个槽位。
-// 每个槽位显示缩略截图、楼层、等级/生命/攻防、金币钥匙与保存时间。
-const THUMB_W = 8;
-const THUMB_H = 4.5;
+// 存档 / 读档共用一个弹窗：2 列 × 2 行共 4 个槽位（前 3 个手动，最后一个是自动）。
+// 每个槽位：首行「存档 N + 保存时间」，左侧大缩略图，右侧四行数值（楼层 / 等级 / 金币 / 经验）。
+const WIDTH = 18.4;
+const CARD_W = 8.5;
+const CARD_H = 3.1;
+const THUMB_W = 4.3;
+const THUMB_H = 2.42;
+const STATS_X = 4.85;
+const ROW_GAP = 0.28;
+const CARDS_Y = 1.66;
 
 export default {
   onCreate() {
@@ -43,8 +50,19 @@ export default {
     this.$event.emit("clearSaveSlot", e.props.index);
   },
 
-  // 导出：镜像 + 6 槽位打包成 JSON。优先下载文件；剪贴板不可用时降级为
-  // 弹出导入对话框把文本放进去方便手动复制。
+  // 面板内部点击不冒泡到遮罩
+  onPanelClick(e) {
+    if (e) {
+      e.cancelBubble = true;
+    }
+    // 命中框可能落在面板外（见 isOutsidePanel 注释），按真实矩形兜底关闭
+    if (isOutsidePanel(e, this.$config.screen, this.panelSize)) {
+      const { mode } = this.props;
+      this.$state[mode === "save" ? "showSaveSlots" : "showLoadSlots"] = false;
+    }
+  },
+
+  // 导出：镜像 + 槽位打包成 JSON。优先下载文件；浏览器限制下载时提示失败。
   onExport(e) {
     e.cancelBubble = true;
     const json = JSON.stringify(exportSave());
@@ -114,7 +132,7 @@ export default {
     }
     const d = new Date(timestamp);
     const pad = (n) => String(n).padStart(2, "0");
-    return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   },
 
   floorName(mapId) {
@@ -122,76 +140,77 @@ export default {
     return getFloorName(mapId, maps[mapId]);
   },
 
-  renderLine(x, y, width, text, color = PANEL.text, font = SECTION_FONT) {
+  renderLine(x, y, width, text, color = PANEL.text, font = SECTION_FONT, height = 0.44) {
     return (
       <view
         text={text}
         position={{ x, y }}
-        size={{ width, height: 0.44 }}
+        size={{ width, height }}
         style={{ font, textAlign: "left", fillStyle: color }}
       />
+    );
+  },
+
+  // 右侧四行数值：只留楼层 / 等级 / 金币 / 经验，避免长文本顶出卡片
+  renderStats(data, hero) {
+    return (
+      <>
+        {this.renderLine(STATS_X, 0.6, 3.4, `楼层　${this.floorName(data.mapId)}`)}
+        {this.renderLine(STATS_X, 1.14, 3.4, `等级　${hero.lv || 0}`)}
+        {this.renderLine(STATS_X, 1.68, 3.4, `金币　${data.money || 0}`)}
+        {this.renderLine(STATS_X, 2.22, 3.4, `经验　${hero.exp || 0}`)}
+      </>
     );
   },
 
   renderCard(index, slot, x, y) {
     const data = slot && slot.save;
     const hero = (data && data.hero) || {};
-    const items = (data && data.items) || {};
     const shotKey = slot && this.ensureShot(index, slot.shot);
-    // 第 6 位是自动存档（战斗/开门/换层前系统自动快照），不可手动覆盖
+    // 第 4 位是自动存档（战斗/开门/换层前系统自动快照），不可手动覆盖
     const isAuto = index === AUTO_SLOT_INDEX;
     const title = isAuto ? "自动存档" : `存档 ${index + 1}`;
 
     return (
       <view
         position={{ x, y }}
-        size={{ width: 8.2, height: 3 }}
+        size={{ width: CARD_W, height: CARD_H }}
         bgColor={slot ? PANEL.stripe : PANEL.emptyBg}
         border={BUTTON_BORDER}
         onClick={this.onSlotClick}
         index={index}
       >
-        {this.renderLine(0.2, 0.08, 3, title, PANEL.gold, BUTTON_FONT)}
-        {slot ? (
-          <view
-            image={shotKey || undefined}
-            bgColor={shotKey ? undefined : PANEL.offBg}
-            position={{ x: 0.2, y: 0.52 }}
-            size={{ width: THUMB_W * 0.4, height: THUMB_H * 0.4 }}
-            spixelRatio={{ swidth: THUMB_W, sheight: THUMB_H }}
-            border={BUTTON_BORDER}
-          >
-            {shotKey ? null : (
-              <view
-                text="无截图"
-                position={{ x: 0, y: 0 }}
-                size={{ width: THUMB_W * 0.4, height: THUMB_H * 0.4 }}
-                style={{ font: SECTION_FONT, fillStyle: PANEL.muted }}
-              />
-            )}
-          </view>
-        ) : (
-          <view
-            text={isAuto ? "暂无自动存档" : "空存档"}
-            position={{ x: 0.2, y: 1.3 }}
-            size={{ width: 3.2, height: 0.5 }}
-            bgColor={PANEL.emptyBg}
-            border={BUTTON_BORDER}
-            style={{ font: SECTION_FONT, fillStyle: PANEL.muted }}
-          />
-        )}
+        {this.renderLine(0.22, 0.1, 2.2, title, isAuto ? PANEL.muted : PANEL.gold, BUTTON_FONT, 0.5)}
+        {slot
+          ? this.renderLine(2.5, 0.16, 3.6, this.formatTime(slot.savedAt), PANEL.muted, SMALL_FONT, 0.42)
+          : null}
+
+        {/* 缩略图：16:9，按真实比例裁好再缩放，不再是压扁的整屏 */}
+        <view
+          image={shotKey || undefined}
+          bgColor={shotKey ? undefined : PANEL.offBg}
+          position={{ x: 0.22, y: 0.64 }}
+          size={{ width: THUMB_W, height: THUMB_H }}
+          spixelRatio={{ swidth: 16, sheight: 9 }}
+          border={BUTTON_BORDER}
+        >
+          {slot && shotKey ? null : (
+            <view
+              text={slot ? "自动记录 · 无截图" : isAuto ? "暂无自动存档" : "空存档"}
+              position={{ x: 0, y: 0 }}
+              size={{ width: THUMB_W, height: THUMB_H }}
+              style={{ font: SMALL_FONT, fillStyle: PANEL.muted }}
+            />
+          )}
+        </view>
 
         {slot ? (
           <>
-            {this.renderLine(3.6, 0.52, 4.4, `楼层：${this.floorName(data.mapId)}`)}
-            {this.renderLine(3.6, 1.02, 4.4, `等级 ${hero.lv || 0} · 生命 ${hero.hp || 0}`)}
-            {this.renderLine(3.6, 1.52, 4.4, `攻击 ${hero.atk || 0} · 防御 ${hero.def || 0}`)}
-            {this.renderLine(3.6, 2.02, 4.4, `金币 ${data.money || 0} · 钥 ${items.yellowKey || 0}/${items.blueKey || 0}/${items.redKey || 0}`, PANEL.text, SMALL_FONT)}
-            {this.renderLine(0.2, 2.55, 6, this.formatTime(slot.savedAt), PANEL.muted, SECTION_FONT)}
+            {this.renderStats(data, hero)}
             <view
               text="清除"
-              position={{ x: 6.6, y: 0.06 }}
-              size={{ width: 1.4, height: 0.45 }}
+              position={{ x: 6.9, y: 0.12 }}
+              size={{ width: 1.4, height: 0.44 }}
               bgColor={PANEL.dangerBg}
               border={BUTTON_BORDER}
               style={{ font: SMALL_FONT, fillStyle: PANEL.danger }}
@@ -199,19 +218,28 @@ export default {
               index={index}
             />
           </>
-        ) : null}
+        ) : (
+          <view
+            text={isAuto ? "每层 / 战斗前自动记录" : "点击保存当前进度"}
+            position={{ x: STATS_X, y: 1.4 }}
+            size={{ width: 3.4, height: 0.5 }}
+            style={{ font: SMALL_FONT, fillStyle: PANEL.muted, textAlign: "left" }}
+          />
+        )}
       </view>
     );
   },
 
   render() {
-    const width = 18;
-    const height = 12.2;
+    const width = WIDTH;
+    const height = CARDS_Y + CARD_H * 2 + ROW_GAP + 1.6;
+    // 供 onPanelClick 复算面板矩形（见 isOutsidePanel）
+    this.panelSize = { width, height };
     const mode = this.isSaveMode() ? "save" : "load";
     const slots = listSlots();
     const hint =
       mode === "save"
-        ? "点击存档位保存当前进度（会覆盖原存档）；第 6 位为自动存档，系统自动更新"
+        ? "点击存档位保存当前进度（覆盖原有记录）；第 4 位为自动存档"
         : "点击存档位读取进度";
 
     return (
@@ -225,50 +253,43 @@ export default {
         size={{ width, height }}
         bgColor={PANEL.panel}
         border={PANEL_BORDER}
+        onClick={this.onPanelClick}
       >
-        <view position={{ x: 0, y: 0 }} size={{ width, height: 1 }} bgColor={PANEL.header}>
+        <view position={{ x: 0, y: 0 }} size={{ width, height: 0.95 }} bgColor={PANEL.header}>
           <view
             text={mode === "save" ? "存档" : "读档"}
             position={{ x: 0, y: 0 }}
-            size={{ width, height: 1 }}
+            size={{ width, height: 0.95 }}
             style={{ font: TITLE_FONT, fillStyle: PANEL.gold }}
           />
         </view>
-        <view position={{ x: 0, y: 1 }} size={{ width, height: 0.04 }} bgColor={PANEL.divider} />
-        {this.renderLine(0.5, 1.12, 17, hint, PANEL.muted, SECTION_FONT)}
+        <view position={{ x: 0, y: 0.95 }} size={{ width, height: 0.04 }} bgColor={PANEL.divider} />
+        {this.renderLine(0.6, 1.08, 17, hint, PANEL.muted, SMALL_FONT, 0.4)}
 
         {slots.map((slot, index) =>
           this.renderCard(
             index,
             slot,
-            index % 2 === 0 ? 0.5 : 9.3,
-            1.6 + Math.floor(index / 2) * (3 + 0.25)
+            index % 2 === 0 ? 0.6 : 0.6 + CARD_W + 0.2,
+            CARDS_Y + Math.floor(index / 2) * (CARD_H + ROW_GAP)
           )
         )}
 
-        <view position={{ x: 0.5, y: 11.25 }} size={{ width: 17, height: 0.04 }} bgColor={PANEL.line} />
+        {/* 分隔线与底部按钮之间留出下边距，不再是按钮压着外框 */}
+        <view position={{ x: 0.6, y: height - 1.5 }} size={{ width: width - 1.2, height: 0.04 }} bgColor={PANEL.line} />
         <view
           text="导 出"
-          position={{ x: 1.2, y: 11.45 }}
-          size={{ width: 3.4, height: 0.7 }}
+          position={{ x: 2.2, y: height - 1.2 }}
+          size={{ width: 3.6, height: 0.7 }}
           bgColor={PANEL.header}
           border={BUTTON_BORDER}
           style={{ font: BUTTON_FONT, fillStyle: PANEL.text }}
           onClick={this.onExport}
         />
         <view
-          text="返 回"
-          position={{ x: 6.5, y: 11.45 }}
-          size={{ width: 5, height: 0.7 }}
-          bgColor={PANEL.header}
-          border={BUTTON_BORDER}
-          style={{ font: BUTTON_FONT, fillStyle: PANEL.text }}
-          onClick={this.onClose}
-        />
-        <view
           text="导 入"
-          position={{ x: 13.4, y: 11.45 }}
-          size={{ width: 3.4, height: 0.7 }}
+          position={{ x: width - 5.8, y: height - 1.2 }}
+          size={{ width: 3.6, height: 0.7 }}
           bgColor={PANEL.header}
           border={BUTTON_BORDER}
           style={{ font: BUTTON_FONT, fillStyle: PANEL.text }}

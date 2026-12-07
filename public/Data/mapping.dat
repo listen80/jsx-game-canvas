@@ -5,8 +5,6 @@ id,type,name
 4,animates,star
 5,animates,lava
 6,terrains,ice
-7,terrains,blueShop-left
-8,terrains,blueShop-right
 
 21,items,yellowKey
 22,items,blueKey
@@ -94,3 +92,7 @@ id,type,name
 247,enemys,blackMagician
 257,boss,magicDragon
 258,boss,octopus
+125,npcs,dancer
+126,npcs,martialMaster
+133,npcs,child
+134,npcs,sealer

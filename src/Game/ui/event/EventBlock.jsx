@@ -261,7 +261,7 @@ export default {
       return false;
     }
     if (this.$state.save.items[key]) {
-      // 开门消耗钥匙不可逆，扣钥匙前先写自动存档（误开错的门可从第 6 位取回）
+      // 开门消耗钥匙不可逆，扣钥匙前先写自动存档（误开错的门可从第 4 位取回）
       saveAuto(this.$state.save);
       this.$state.save.items[key]--;
       this.$sound.play("se", "door.mp3");

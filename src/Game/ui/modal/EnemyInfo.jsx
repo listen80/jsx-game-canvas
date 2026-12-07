@@ -3,13 +3,12 @@ import { toggleShowEnemyInfo } from '@/events/mota'
 import { getBlockKey } from "@/utils/block";
 import { predictBattle } from "@/utils/battle";
 import { forEachMapBlock } from "@/utils/mapBlocks";
+import { isOutsidePanel } from "@/utils/modals";
 import {
   PANEL,
   PANEL_BORDER,
-  BUTTON_BORDER,
   TITLE_FONT,
   SECTION_FONT,
-  BUTTON_FONT,
   LIST_FONT,
   DIALOG_FONT,
 } from "./theme";
@@ -17,9 +16,10 @@ import {
 // 表格所有数据列共用同一套文字风格，只有「损失」列按危险程度覆盖颜色。
 const CELL_STYLE = { font: SECTION_FONT, textAlign: "center", fillStyle: PANEL.text };
 
-const PAGE_SIZE = 10;
+// 全塔单层最多 8 种怪物（1/4/5/6/8/12 层），面板高度按这一上限固定，
+// 一次列完不分页。
 const WIDTH = 11;
-const HEIGHT = 11;
+const HEIGHT = 8.6;
 // enemys 图集每只怪是 2 帧待机动画（sx 0/1），与 EventBlock 的 maxTick 一致。
 const ENEMY_FRAMES = 2;
 
@@ -187,7 +187,6 @@ export default {
         battleResult: checkBattle(enemy, save.hero),
       }));
     this.sourceMapId = mapId;
-    this.page = 0;
   },
 
   onCreate() {
@@ -198,25 +197,20 @@ export default {
     this.spriteFrames = this.createLoop(0, ENEMY_FRAMES - 1, 1, 8);
   },
 
-  turnPage(delta) {
-    const max = Math.max(0, Math.ceil(this.dataSource.length / PAGE_SIZE) - 1);
-    const p = this.page + delta;
-    this.page = p < 0 ? 0 : p > max ? max : p;
-  },
-
-  onPrev(e) {
-    e.cancelBubble = true;
-    this.turnPage(-1);
-  },
-
-  onNext(e) {
-    e.cancelBubble = true;
-    this.turnPage(1);
-  },
-
   onClose(e) {
     e.cancelBubble = true;
     this.$event.emit(toggleShowEnemyInfo);
+  },
+
+  // 面板内部点击不冒泡到遮罩
+  onPanelClick(e) {
+    if (e) {
+      e.cancelBubble = true;
+    }
+    // 命中框可能落在面板外（见 isOutsidePanel 注释），按真实矩形兜底关闭
+    if (isOutsidePanel(e, this.$config.screen, { width: WIDTH, height: HEIGHT })) {
+      this.$event.emit("toggleShowEnemyInfo");
+    }
   },
 
   renderSection(y, title) {
@@ -232,34 +226,18 @@ export default {
     );
   },
 
-  renderButton(x, text, onClick, highlight) {
-    return (
-      <view
-        text={text}
-        position={{ x, y: 9.72 }}
-        size={{ width: 2.8, height: 0.78 }}
-        bgColor={PANEL.header}
-        border={BUTTON_BORDER}
-        style={{ font: BUTTON_FONT, fillStyle: highlight ? PANEL.gold : PANEL.text }}
-        onClick={onClick}
-      />
-    );
-  },
-
   render() {
     // 组件实例可能被 diff 复用，换层后必须重建数据源，否则还显示上一层的怪
     if (this.sourceMapId !== this.$state.mapId) {
       this.rebuild();
     }
-    const start = this.page * PAGE_SIZE;
-    const pageData = this.dataSource.slice(start, start + PAGE_SIZE).map((row, i) => ({
+    const rowData = this.dataSource.map((row, i) => ({
       ...row,
-      sy: row.sy != null ? row.sy : start + i,
+      sy: row.sy != null ? row.sy : i,
     }));
-    const max = Math.max(0, Math.ceil(this.dataSource.length / PAGE_SIZE) - 1);
     // 每帧推进一次共享帧号：表内所有图标同步呼吸，和地图上的怪物一致。
     const sx = this.spriteFrames ? this.spriteFrames() : 0;
-    const pagedColumns = columns.map((col) => {
+    const tableColumns = columns.map((col) => {
       if (col.title === null) {
         return {
           ...col,
@@ -282,6 +260,7 @@ export default {
         verticalAlign="middle"
         bgColor={PANEL.panel}
         border={PANEL_BORDER}
+        onClick={this.onPanelClick}
       >
         <view position={{ x: 0, y: 0 }} size={{ width: WIDTH, height: 0.95 }} bgColor={PANEL.header}>
           <view
@@ -291,7 +270,7 @@ export default {
             style={{ font: TITLE_FONT, fillStyle: PANEL.gold }}
           />
           <view
-            text={`第${this.page + 1}/${max + 1}页`}
+            text={`${this.dataSource.length} 种`}
             // 引擎的 textAlign:right 以 position.x 为文字右边缘（向左延伸）
             position={{ x: 10.4, y: 0 }}
             size={{ width: 3, height: 0.95 }}
@@ -304,8 +283,8 @@ export default {
         {this.dataSource.length ? (
           <view position={{ x: 0.25, y: 1.72 }}>
             <Table
-              dataSource={pageData}
-              columns={pagedColumns}
+              dataSource={rowData}
+              columns={tableColumns}
               showHeader
               headerStep={0.65}
               rowStep={0.72}
@@ -315,15 +294,11 @@ export default {
         ) : (
           <view
             text="本层没有怪物"
-            position={{ x: 2.5, y: 4.5 }}
+            position={{ x: 2.5, y: 4.0 }}
             size={{ width: 6, height: 1 }}
             style={{ font: DIALOG_FONT, textAlign: "center", fillStyle: PANEL.muted }}
           ></view>
         )}
-
-        {this.renderButton(0.5, "上一页", this.onPrev, false)}
-        {this.renderButton(4.1, "返 回", this.onClose, true)}
-        {this.renderButton(7.7, "下一页", this.onNext, false)}
       </view>
     );
   },
