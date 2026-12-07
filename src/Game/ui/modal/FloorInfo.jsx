@@ -1,4 +1,4 @@
-import { toggleShowFloorInfo, toggleShowEnemyInfo } from "@/events/mota";
+import { toggleShowFloorInfo } from "@/events/mota";
 import { getFloorName } from "@/utils/floorName";
 import { getBlockKey } from "@/utils/block";
 import { forEachMapBlock } from "@/utils/mapBlocks";
@@ -6,17 +6,14 @@ import {
   PANEL,
   PANEL_BORDER,
   BUTTON_BORDER,
-  ACTIVE_BORDER,
   TITLE_FONT,
   SECTION_FONT,
   BUTTON_FONT,
-  SMALL_FONT,
   HUD_FONT,
-  DIALOG_FONT,
 } from "./theme";
 
 const WIDTH = 13;
-const HEIGHT = 11;
+const HEIGHT = 8.5;
 
 // 剩余图块存活判定：被 removeBlock 摘掉（destroyed）或怪物已击杀（killed）都不算。
 // 情报与评分都按「这一层还剩什么」算，否则搜完一层仍显示「怪 8 种」、评分也不掉。
@@ -73,7 +70,7 @@ const ITEM_VALUE = {
 };
 const DEFAULT_ITEM_VALUE = 1;
 
-// 达到第 i 个阈值就多一颗星，最终 1~5 星
+// 达到第 i 个阈值就多一颗星，1~5 星。只用于算评分，不再显示星级。
 function starOf(value, thresholds) {
   let star = 1;
   thresholds.forEach((threshold) => {
@@ -84,20 +81,7 @@ function starOf(value, thresholds) {
   return star;
 }
 
-// 星级用实心/空心圆点：楷体没有 ★ 的字形，画出来是缺字方框
-const starBar = (star) => "●".repeat(star) + "○".repeat(Math.max(0, 5 - star));
-
-// 评级表：分数段 → 字母 + 颜色 + 一句评语（评语即原来的「冒险提示」）
-const GRADE_TABLE = [
-  { min: 90, grade: "S", color: PANEL.gold, comment: "肥得流油，务必搜干净再走" },
-  { min: 75, grade: "A", color: PANEL.on, comment: "值得一探，该拿的都拿掉" },
-  { min: 60, grade: "B", color: PANEL.text, comment: "中规中矩，别在本层恋战" },
-  { min: 45, grade: "C", color: PANEL.muted, comment: "费力不讨好，量力而行" },
-  { min: 0, grade: "D", color: PANEL.danger, comment: "硬骨头，别硬拼，带足补给" },
-];
-
-// 本层评分：把「剩余怪物威胁」「剩余道具价值」「剩余阻塞」折成三星，
-// 再加权成一个 0~100 的分。
+// 本层评分：把剩余怪物威胁 / 道具价值 / 阻塞折成星级再加权成 5~99 分。
 // 危险低 + 收益高 + 门少 → 高分，含义是「这一层清场的性价比」。
 function rateFloor(map, mapping, spriteEnemys, $state, alive) {
   let threat = 0;
@@ -133,9 +117,7 @@ function rateFloor(map, mapping, spriteEnemys, $state, alive) {
   // 通路星多 = 阻碍多，和另外两项方向相反，权重也压得最低
   const access = starOf(block, [4, 9, 15, 25]);
   const raw = 50 + (profit - 3) * 10 - (danger - 3) * 10 - (access - 3) * 5;
-  const score = Math.max(5, Math.min(99, Math.round(raw)));
-  const rating = GRADE_TABLE.find((row) => score >= row.min) || GRADE_TABLE[GRADE_TABLE.length - 1];
-  return { score, danger, profit, access, ...rating };
+  return Math.max(5, Math.min(99, Math.round(raw)));
 }
 
 export default {
@@ -161,13 +143,6 @@ export default {
   onClose(e) {
     e.cancelBubble = true;
     this.$event.emit(toggleShowFloorInfo);
-  },
-
-  // 直接跳到本层怪物图鉴
-  onEnemyInfo(e) {
-    e.cancelBubble = true;
-    this.$state.showFloorInfo = false;
-    this.$event.emit(toggleShowEnemyInfo);
   },
 
   renderSection(y, title) {
@@ -203,60 +178,6 @@ export default {
     );
   },
 
-  // 评分主行：大号分数 + 评级方框 + 难度星，下接收益/通路与评语
-  renderRating(rating) {
-    return (
-      <view position={{ x: 0.5, y: 1.8 }} size={{ width: WIDTH - 1, height: 1.05 }}>
-        <view
-          text={String(rating.score)}
-          // textAlign:right 时 position.x 就是文字右边缘，size 不参与定位
-          position={{ x: 1.7, y: 0 }}
-          size={{ width: 1.5, height: 1.15 }}
-          style={{
-            font: HUD_FONT,
-            textAlign: "right",
-            textBaseline: "middle",
-            fillStyle: PANEL.gold,
-          }}
-        />
-        <view
-          text="分"
-          position={{ x: 1.82, y: 0.25 }}
-          size={{ width: 0.6, height: 0.6 }}
-          style={{
-            font: SMALL_FONT,
-            textAlign: "left",
-            textBaseline: "middle",
-            fillStyle: PANEL.muted,
-          }}
-        />
-        <view
-          position={{ x: 2.55, y: 0.15 }}
-          size={{ width: 1.1, height: 0.85 }}
-          bgColor={PANEL.goldBg}
-          border={ACTIVE_BORDER}
-        >
-          <view
-            text={rating.grade}
-            size={{ width: 1.1, height: 0.85 }}
-            style={{ font: DIALOG_FONT, textBaseline: "middle", fillStyle: rating.color }}
-          />
-        </view>
-        <view
-          text={`难度 ${starBar(rating.danger)}`}
-          position={{ x: 4, y: 0.15 }}
-          size={{ width: 8, height: 0.85 }}
-          style={{
-            font: SECTION_FONT,
-            textAlign: "left",
-            textBaseline: "middle",
-            fillStyle: PANEL.text,
-          }}
-        />
-      </view>
-    );
-  },
-
   render() {
     this.ensureShopData();
     const { mapId, save } = this.$state;
@@ -274,7 +195,7 @@ export default {
     const localShops = (save.shops || [])
       .map((id) => shops[id] && shops[id].title)
       .filter((title) => title && title.indexOf(floorNo + "楼") === 0);
-    const rating = rateFloor(map, mapping, spriteEnemys, this.$state, alive);
+    const score = rateFloor(map, mapping, spriteEnemys, this.$state, alive);
 
     return (
       <view
@@ -298,58 +219,34 @@ export default {
         </view>
         <view position={{ x: 0, y: 1 }} size={{ width: WIDTH, height: 0.04 }} bgColor={PANEL.divider} />
 
+        {/* 本层评分只留一个数字，与标题同一行 */}
         {this.renderSection(1.15, "本层评分")}
         <view
-          text="按剩余怪物 / 道具 / 门评估"
-          position={{ x: WIDTH - 1.2, y: 1.15 }}
-          size={{ width: 6, height: 0.55 }}
-          style={{ font: SMALL_FONT, textAlign: "right", fillStyle: PANEL.muted }}
-        />
-        {this.renderRating(rating)}
-        <view position={{ x: 0.5, y: 2.9 }} size={{ width: WIDTH - 1, height: 0.58 }}>
-          <view
-            text={`收益 ${starBar(rating.profit)}`}
-            position={{ x: 0.35, y: 0 }}
-            size={{ width: 5.2, height: 0.6 }}
-            style={{ font: SECTION_FONT, textAlign: "left", fillStyle: PANEL.text }}
-          />
-          <view
-            text={`通路 ${starBar(rating.access)}`}
-            position={{ x: 5.9, y: 0 }}
-            size={{ width: 5.2, height: 0.6 }}
-            style={{ font: SECTION_FONT, textAlign: "left", fillStyle: PANEL.text }}
-          />
-        </view>
-        <view
-          text={rating.comment}
-          position={{ x: 0.75, y: 3.58 }}
-          size={{ width: WIDTH - 1.5, height: 0.55 }}
-          style={{ font: SECTION_FONT, textAlign: "left", fillStyle: PANEL.muted }}
+          text={String(score)}
+          position={{ x: WIDTH - 1.1, y: 1.15 }}
+          size={{ width: 1.6, height: 0.55 }}
+          style={{
+            font: HUD_FONT,
+            textAlign: "right",
+            textBaseline: "middle",
+            fillStyle: PANEL.gold,
+          }}
         />
 
-        {this.renderSection(4.3, "本层情报")}
-        {this.renderStat(5, "地图编号", mapId || "-")}
-        {this.renderStat(5.62, "当前坐标", `(${pos.x || 0}, ${pos.y || 0})`)}
-        {this.renderStat(6.24, "地图尺寸", `${map.width || "-"} × ${map.height || "-"}`)}
+        {this.renderSection(2.1, "本层情报")}
+        {this.renderStat(2.65, "地图编号", mapId || "-")}
+        {this.renderStat(3.27, "当前坐标", `(${pos.x || 0}, ${pos.y || 0})`)}
+        {this.renderStat(3.89, "地图尺寸", `${map.width || "-"} × ${map.height || "-"}`)}
 
-        {this.renderSection(6.9, "资源分布")}
-        {this.renderStat(7.6, "怪物种类", `${monsters} 种`)}
-        {this.renderStat(8.22, "道具种类", `${items} 种`)}
-        {this.renderStat(8.84, "本层商店", localShops.length ? localShops.join("、") : "无")}
+        {this.renderSection(4.55, "资源分布")}
+        {this.renderStat(5.15, "怪物种类", `${monsters} 种`)}
+        {this.renderStat(5.77, "道具种类", `${items} 种`)}
+        {this.renderStat(6.39, "本层商店", localShops.length ? localShops.join("、") : "无")}
 
-        <view position={{ x: 0.5, y: 9.55 }} size={{ width: WIDTH - 1, height: 0.04 }} bgColor={PANEL.line} />
-        <view
-          text="查看怪物"
-          position={{ x: 1.2, y: 9.9 }}
-          size={{ width: 4, height: 0.85 }}
-          bgColor={PANEL.header}
-          border={BUTTON_BORDER}
-          style={{ font: BUTTON_FONT, fillStyle: PANEL.text }}
-          onClick={this.onEnemyInfo}
-        />
+        <view position={{ x: 0.5, y: 7.05 }} size={{ width: WIDTH - 1, height: 0.04 }} bgColor={PANEL.line} />
         <view
           text="返 回"
-          position={{ x: 7.8, y: 9.9 }}
+          position={{ x: (WIDTH - 4) / 2, y: 7.3 }}
           size={{ width: 4, height: 0.85 }}
           bgColor={PANEL.goldBg}
           border={BUTTON_BORDER}
