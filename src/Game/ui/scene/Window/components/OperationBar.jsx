@@ -41,38 +41,40 @@ export default {
       },
       {
         // 怪物图鉴入口：文案改为「洞察」，更贴合"查看情报"的意思
+        // icons.dat 已删除与 items 图集重复的金币/钥匙行（sy 7~10），
+        // 下方 UI 图标行序整体上移 4 行。
         text: "洞察",
-        sposition: { sy: 11 },
+        sposition: { sy: 7 },
         event: "toggleShowEnemyInfo",
       },
       {
         text: "罗盘",
-        sposition: { sy: 12 },
+        sposition: { sy: 8 },
         event: "toggleShowCompass",
       },
       {
         text: "商店",
-        sposition: { sy: 13 },
+        sposition: { sy: 9 },
         event: "toggleShowShopList",
       },
       {
         text: "物品",
-        sposition: { sy: 17 },
+        sposition: { sy: 13 },
         event: "toggleShowInventory",
       },
       {
         text: "读档",
-        sposition: { sy: 15 },
+        sposition: { sy: 11 },
         event: "toggleLoadSlots",
       },
       {
         text: "存档",
-        sposition: { sy: 14 },
+        sposition: { sy: 10 },
         event: "toggleSaveSlots",
       },
       {
         text: "设置",
-        sposition: { sy: 16 },
+        sposition: { sy: 12 },
         event: "toggleShowConfig",
       },
     ];
