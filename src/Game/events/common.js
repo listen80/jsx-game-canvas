@@ -20,13 +20,26 @@ const LEGACY_DEFAULT_SHOPS = [
   "keyShop2",
 ];
 
-// 存档里的声音开关在开局/读档后同步到 Audio 控制器
+// 存档里的声音开关在开局/读档后同步到 Audio 控制器。
+// 静音模式：URL 带 ?mute=1（或 all）时强制全静音，供自动化测试/E2E 使用，
+// 优先于存档偏好；?mute=bgm / ?mute=se 只关对应一类。
 const applySoundSettings = ($sound, settings) => {
   if (!$sound || !settings) {
     return;
   }
-  $sound.setEnabled("bgm", settings.bgm !== false);
-  $sound.setEnabled("se", settings.se !== false);
+  let urlMute = null;
+  try {
+    urlMute = new URLSearchParams(window.location.search).get("mute");
+  } catch (error) {
+    urlMute = null;
+  }
+  if (urlMute === "1" || urlMute === "all") {
+    $sound.setEnabled("bgm", false);
+    $sound.setEnabled("se", false);
+    return;
+  }
+  $sound.setEnabled("bgm", settings.bgm !== false && urlMute !== "bgm");
+  $sound.setEnabled("se", settings.se !== false && urlMute !== "se");
 };
 
 // 打开存档弹窗之前同步抓一张当前游戏画面的缩略图。
