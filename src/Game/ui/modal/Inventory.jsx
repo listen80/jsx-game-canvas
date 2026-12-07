@@ -208,14 +208,9 @@ export default {
     this.panelSize = { width: WIDTH, height };
     const allItems = groups.reduce((all, group) => all.concat(group.items), []);
     const collected = allItems.filter((item) => (owned[item.id] || 0) > 0).length;
-    const countOf = (title) => {
-      const group = groups.find((item) => item.title === title);
-      return group ? this.ownedCount(group, owned) : 0;
-    };
-    const totalOf = (title) => {
-      const group = groups.find((item) => item.title === title);
-      return group ? group.items.length : 0;
-    };
+    // 底栏只留总进度条：各分组的 x/y 已经写在分组标题右侧，不再重复一遍
+    const BAR_W = 7.2;
+    const progress = allItems.length ? collected / allItems.length : 0;
 
     return (
       <view
@@ -255,11 +250,23 @@ export default {
         {groups.reduce((all, group) => all.concat(this.renderGroup(group, owned)), [])}
 
         <view
-          text={`已收藏 ${collected}/${allItems.length} 件   装备 ${countOf("装备")}/${totalOf("装备")}   特殊 ${countOf("特殊道具")}/${totalOf("特殊道具")}`}
-          position={{ x: 0.75, y: height - 0.9 }}
-          size={{ width: WIDTH - 1.5, height: 0.45 }}
+          text={`已收藏 ${collected} / ${allItems.length} 件`}
+          position={{ x: 0.75, y: height - 0.88 }}
+          size={{ width: 4.6, height: 0.42 }}
           style={{ font: SMALL_FONT, textAlign: "left", fillStyle: PANEL.muted }}
         />
+        <view
+          position={{ x: 5.6, y: height - 0.78 }}
+          size={{ width: BAR_W, height: 0.22 }}
+          bgColor={PANEL.offBg}
+          border={BUTTON_BORDER}
+        >
+          <view
+            position={{ x: 0.04, y: 0.04 }}
+            size={{ width: Math.max(0, (BAR_W - 0.08) * progress), height: 0.14 }}
+            bgColor={PANEL.gold}
+          />
+        </view>
       </view>
     );
   },

@@ -6,6 +6,7 @@ import {
   SECTION_FONT,
   BUTTON_FONT,
   SMALL_FONT,
+  MINI_FONT,
 } from "./theme";
 import { listSlots, exportSave, importSave, AUTO_SLOT_INDEX } from "../../utils/save";
 import { getFloorName } from "../../utils/floorName";
@@ -126,13 +127,18 @@ export default {
     return entry.ready ? key : null;
   },
 
+  // 卡片首行只放得下 11 个字（13px 字体、8.5 格宽），完整年月日会顶出卡片
+  // 盖住右上角的「清除」按钮，所以这里用紧凑格式：今年只显示「月-日 时:分」。
   formatTime(timestamp) {
     if (!timestamp) {
       return "";
     }
     const d = new Date(timestamp);
     const pad = (n) => String(n).padStart(2, "0");
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const md = `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    return d.getFullYear() === new Date().getFullYear()
+      ? md
+      : `${String(d.getFullYear()).slice(2)}/${md}`;
   },
 
   floorName(mapId) {
@@ -151,13 +157,14 @@ export default {
     );
   },
 
-  // 右侧四行数值：只留楼层 / 等级 / 金币 / 经验，避免长文本顶出卡片
+  // 右侧四行数值：只留楼层 / 等级 / 金币 / 经验，避免长文本顶出卡片。
+  // 起始 y 从 0.66 起（而不是 0.6），与右上角「清除」按钮之间留一条缝。
   renderStats(data, hero) {
     return (
       <>
-        {this.renderLine(STATS_X, 0.6, 3.4, `楼层　${this.floorName(data.mapId)}`)}
-        {this.renderLine(STATS_X, 1.14, 3.4, `等级　${hero.lv || 0}`)}
-        {this.renderLine(STATS_X, 1.68, 3.4, `金币　${data.money || 0}`)}
+        {this.renderLine(STATS_X, 0.66, 3.4, `楼层　${this.floorName(data.mapId)}`)}
+        {this.renderLine(STATS_X, 1.18, 3.4, `等级　${hero.lv || 0}`)}
+        {this.renderLine(STATS_X, 1.7, 3.4, `金币　${data.money || 0}`)}
         {this.renderLine(STATS_X, 2.22, 3.4, `经验　${hero.exp || 0}`)}
       </>
     );
@@ -181,8 +188,9 @@ export default {
         index={index}
       >
         {this.renderLine(0.22, 0.1, 2.2, title, isAuto ? PANEL.muted : PANEL.gold, BUTTON_FONT, 0.5)}
+        {/* 时间紧跟在标题右侧、右上留给「清除」：12px 字体约 0.38 格/字，11 字≈4.2 格 */}
         {slot
-          ? this.renderLine(2.5, 0.16, 3.6, this.formatTime(slot.savedAt), PANEL.muted, SMALL_FONT, 0.42)
+          ? this.renderLine(2.35, 0.16, 4.2, this.formatTime(slot.savedAt), PANEL.muted, MINI_FONT, 0.4)
           : null}
 
         {/* 缩略图：16:9，按真实比例裁好再缩放，不再是压扁的整屏 */}
@@ -209,8 +217,8 @@ export default {
             {this.renderStats(data, hero)}
             <view
               text="清除"
-              position={{ x: 6.9, y: 0.12 }}
-              size={{ width: 1.4, height: 0.44 }}
+              position={{ x: 6.9, y: 0.08 }}
+              size={{ width: 1.4, height: 0.42 }}
               bgColor={PANEL.dangerBg}
               border={BUTTON_BORDER}
               style={{ font: SMALL_FONT, fillStyle: PANEL.danger }}

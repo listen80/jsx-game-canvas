@@ -1,4 +1,4 @@
-import { PANEL, BUTTON_BORDER, ACTIVE_BORDER, BUTTON_FONT } from "../../ui/modal/theme";
+import { PANEL, BUTTON_BORDER, ACTIVE_BORDER, BUTTON_FONT, MINI_FONT } from "../../ui/modal/theme";
 
 export default {
   onCreate() {
@@ -65,9 +65,46 @@ export default {
     const baseStyle = { textAlign: "center", textBaseline: "middle", font: font || BUTTON_FONT };
     // 行距 = 框高 + 额外空隙。gap 为 0 时等价于旧的「每项占 1 格」。
     const rowHeight = height + gap;
-    const selects = this.props.options.map(({ text }, index) => {
+    const selects = this.props.options.map(({ text, price, disabled }, index) => {
       const active = index === this.activeIndex;
       const y = index * rowHeight;
+      // 带价签的行（商店）：文字左对齐、价格右对齐，买不起时整行置灰。
+      if (price) {
+        return (
+          <view
+            position={{ x: 0, y }}
+            size={{ height, width }}
+            border={active && !disabled ? activeBorder : border}
+            bgColor={disabled ? PANEL.emptyBg : active ? PANEL.goldBg : PANEL.offBg}
+            index={index}
+            onClick={this.onClick}
+          >
+            <view
+              text={text}
+              position={{ x: 0.3, y: 0 }}
+              size={{ width: width - 2.7, height }}
+              style={{
+                font: font || BUTTON_FONT,
+                textAlign: "left",
+                textBaseline: "middle",
+                fillStyle: disabled ? PANEL.muted : active ? PANEL.gold : PANEL.text,
+              }}
+            />
+            <view
+              text={price.text}
+              // textAlign:right 以 position.x 为右边缘
+              position={{ x: width - 0.2, y: 0 }}
+              size={{ width: 2.3, height }}
+              style={{
+                font: MINI_FONT,
+                textAlign: "right",
+                textBaseline: "middle",
+                fillStyle: disabled ? PANEL.muted : price.kind === "gain" ? PANEL.on : PANEL.gold,
+              }}
+            />
+          </view>
+        );
+      }
       // 命中判定是像素级的（EventStream.calcEvent 按画布坐标比对矩形），
       // 所以小数行距既能精确点到，也不会出现「看得见点不到」。
       const select = (

@@ -130,12 +130,14 @@ const restoreSnapshot = "restoreSnapshot";
 // 自动存档点：战斗开始/开门/换层等"有代价的不可逆操作"前快照到第 6 存档位。
 // 读档触发的 gotoMap 会重拍，用 skipAutoOnce 跳过这次重拍，保住快照本身
 // （例如战败换层时不让战败后的状态覆盖掉开打前的自动存档）。
-const snapshotAuto = ($state) => {
+const snapshotAuto = ($state, $render, $config) => {
   if ($state.skipAutoOnce) {
     $state.skipAutoOnce = false;
     return;
   }
-  save.saveAuto($state.save);
+  // 顺手抓当前画面做缩略图：读档弹窗里自动存档也能看到「当时在哪儿」，
+  // 不再是灰底「自动记录 · 无截图」。抓不到（无渲染器）就退化成无图。
+  save.saveAuto($state.save, captureShot($render, $config));
 };
 
 const battle = "battle";
@@ -150,7 +152,7 @@ const ENEMY_CRIES = ["blackMagician", "brownWizard", "redWizard", "whiteKing"];
 
 // 战斗入口共用流程：战败怪物拦截 → 打不过则提示并拒绝进入 → 快速战斗直接结算。
 // 返回 false 时 EventBlock 会让主角停在原地，事件链不再往下走。
-const startBattle = (emit, enemy, { $state, $sound, $render }, next) => {
+const startBattle = (emit, enemy, { $state, $sound, $render, $config }, next) => {
   const blockKey = $state.battleBlockKey;
   if (isBattleFailed($state, blockKey)) {
     // 失败/受阻统一音效：与全局失败提示共用 sell.mp3
@@ -180,7 +182,7 @@ const startBattle = (emit, enemy, { $state, $sound, $render }, next) => {
   }
 
   // 战斗开始前留自动存档：打输了/误触怪物，第 4 位可以取回开打前的状态
-  snapshotAuto($state);
+  snapshotAuto($state, $render, $config);
 
   if ($state.save.settings && $state.save.settings.quickBattle) {
     // 快速战斗不弹面板，结算后直接续接后续事件（如 removeBlock 清掉怪物格）。
@@ -349,14 +351,14 @@ export default {
     }
   },
 
-  [gotoMap](data, { $state, $loader, $sound }) {
+  [gotoMap](data, { $state, $loader, $sound, $render, $config }) {
     const mapId = getMapId(data);
     if (!mapId) {
       return;
     }
     // 换层前留自动存档：进错层/吃错本层道具，第 4 位可以取回换层前的状态。
     // 读档触发的 gotoMap 已用 skipAutoOnce 跳过，不会覆盖快照。
-    snapshotAuto($state);
+    snapshotAuto($state, $render, $config);
     // 换层先停掉上一层残留的 BGM/音效，避免新旧声音叠加。
     // 放在这里统一处理，而不是依赖各场景 onDestroy 里各自 pause：
     // Sound 的 canplay 回调异步触发，组件销毁时的 pause 可能被随后回调覆盖。

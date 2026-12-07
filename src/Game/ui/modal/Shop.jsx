@@ -11,8 +11,36 @@ import { isOutsidePanel } from "@/utils/modals";
 
 const width = 11;
 const height = 8.2;
-// 选项框宽度：需容纳最长选项文字（如「购买1把黄钥匙(10)」）。
+// 选项框宽度：需容纳最长选项文字（如「购买1把黄钥匙」）+ 右侧价签。
 const optionWidth = 7;
+
+// 选项文字里原本把价格写在括号里（「提升一级(100)」），金币商店则只写在台词里。
+// 统一改成「文字 + 右侧价签」，价签由 need/effect 算出来，买不买得起一眼可见。
+const TRAILING_PRICE = /\(\s*\d+\s*\)\s*$/;
+const KEY_NAMES = { yellowKey: "黄钥匙", blueKey: "蓝钥匙", redKey: "红钥匙" };
+
+const stripPrice = (text) => (text || "").replace(TRAILING_PRICE, "").trim();
+
+// 价签规则：卖出类（effect 里进金币）标 +N 金；其余按 need 里扣的金币/经验/钥匙标负数。
+const priceOf = (option) => {
+  const need = String(option.need || "");
+  const gain = String(option.effect || "").match(/money:(\d+)/);
+  if (gain) {
+    return { text: `+${Number(gain[1])} 金`, kind: "gain" };
+  }
+  const spend = need.match(/^(money|hero\.exp|items\.([A-Za-z0-9_]+)):-(\d+)$/);
+  if (spend) {
+    const amount = Number(spend[3]);
+    if (spend[1] === "money") {
+      return { text: `-${amount} 金`, kind: "cost" };
+    }
+    if (spend[1] === "hero.exp") {
+      return { text: `-${amount} 经验`, kind: "cost" };
+    }
+    return { text: `-${amount} ${KEY_NAMES[spend[2]] || "钥匙"}`, kind: "cost" };
+  }
+  return null;
+};
 
 // 六个商店（3楼/11楼商店、5楼/13楼老人、钥匙买卖）共用这一个组件：
 // 只按 $state.shopId 读取对应 JSON，不按 shopId 复制弹窗。
@@ -138,6 +166,21 @@ export default {
     return lines;
   },
 
+  // 供 Select 渲染的选项：去掉文字里的括号价格，补上价签与「买不起」状态。
+  // 条件判断复用 checkSaveByStr，保证置灰逻辑和点击时的拦截完全一致。
+  shopOptions() {
+    return (this.shopJSON.choices || []).map((option) => {
+      const price = priceOf(option);
+      let disabled = false;
+      if (option.need) {
+        const ok = this.$event.emit("checkSaveByStr", option.need);
+        // 没有注册校验事件时（异常情况）不置灰，避免整排都灰掉没法买
+        disabled = ok === false;
+      }
+      return { ...option, text: stripPrice(option.text), price, disabled };
+    });
+  },
+
   render() {
     // shopId 变化由 onUpdate 统一处理，render 不再做副作用轮询
     if (!this.shopJSON) {
@@ -173,7 +216,7 @@ export default {
         <Select
           position={{ x: (width - optionWidth) / 2, y: 4.9 }}
           optionSize={{ width: optionWidth, height: 0.85, font: BUTTON_FONT, border: BUTTON_BORDER, gap: 0.15 }}
-          options={this.shopJSON.choices}
+          options={this.shopOptions()}
           onConfirm={this.onConfirm}
         />
       </view>

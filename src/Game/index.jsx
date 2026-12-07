@@ -17,7 +17,7 @@ import Shop from "@/ui/modal/Shop"; // 商店
 import Battle from "@/ui/modal/Battle"; // 战斗画面
 import EnemyInfo from "@/ui/modal/EnemyInfo"; // 敌人信息
 import Config from "@/ui/modal/Config"; // 配置信息
-import SaveSlots from "@/ui/modal/SaveSlots"; // 存档 / 读档（6 槽位）
+import SaveSlots from "@/ui/modal/SaveSlots"; // 存档 / 读档（4 槽位：3 手动 + 1 自动）
 import About from "@/ui/modal/About"; // 关于魔塔（简介 + 冒险概况）
 import FloorInfo from "@/ui/modal/FloorInfo"; // 本层情报（点地图名）
 import Inventory from "@/ui/modal/Inventory"; // 随身物品（宝石/武器/盾牌/道具）

@@ -1,4 +1,4 @@
-import { PANEL, HUD_FONT } from "../../../modal/theme";
+import { PANEL, HUD_FONT, HUD_FONT_SM } from "../../../modal/theme";
 import { centeredColumnLayout } from "../../../../utils/layout";
 
 // 状态栏各条目仅取值与图标帧不同，其余布局/事件完全一致。
@@ -12,7 +12,9 @@ const STATUS_ROWS = [
   { sy: 3, value: (save) => hero(save).hp || 0, describe: (v) => `当前生命：${v} 点` },
   { sy: 4, value: (save) => hero(save).atk || 0, describe: (v) => `当前攻击力：${v} 点` },
   { sy: 5, value: (save) => hero(save).def || 0, describe: (v) => `当前防御力：${v} 点` },
-  { sy: 6, value: (save) => hero(save).exp || 0, describe: (v) => `当前经验：${v} 点` },
+  // 经验原来用 icons 第 6 行（绿色上箭头），和楼梯/出口图标撞脸，
+  // 直接写成「EXP」两个字母，一眼区分于等级/生命/攻防。
+  { label: "EXP", value: (save) => hero(save).exp || 0, describe: (v) => `当前经验：${v} 点` },
   // 金币与钥匙直接复用地图事件同款 items 精灵（钱袋/三色钥匙），
   // 不再维护 icons 图集里的重复副本。
   {
@@ -69,7 +71,7 @@ export default {
 
     return (
       <view {...wrapProps}>
-        {STATUS_ROWS.map(({ sy, item, value, describe }, index) => {
+        {STATUS_ROWS.map(({ sy, item, label, value, describe }, index) => {
           const itemSy = item ? (itemsTable[item] && itemsTable[item].sy) || 0 : null;
           return (
             <view
@@ -79,7 +81,14 @@ export default {
               data={describe(value(save))}
               onClick={this.onClick}
             >
-              {itemSy != null ? (
+              {label ? (
+                <view
+                  text={label}
+                  position={{ x: 0, y: 0 }}
+                  size={size}
+                  style={{ font: HUD_FONT_SM, textAlign: "center", textBaseline: "middle", fillStyle: PANEL.text }}
+                />
+              ) : itemSy != null ? (
                 <view image="items" size={size} sposition={{ sy: itemSy }} />
               ) : (
                 <view image="icons" size={size} sposition={{ sy }} />
