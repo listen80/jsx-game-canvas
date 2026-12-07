@@ -122,6 +122,12 @@ export default class Render extends Draw {
       this.paintNode(node, offsetX, offsetY, offsetParent);
     } finally {
       context.restore();
+      // restore 会回滚块内的样式赋值，影子缓存却仍记着「已写入」；
+      // 不清空的话下一帧同款样式被误判为未变化而跳过赋值，实际画出来的
+      // 是回滚后的旧状态（FPS 文字 textBaseline=top 因此失效，按 middle
+      // 画在 y=0 只露出下半截）。清空让下一个样式块全量重写，每帧多几十
+      // 次字符串赋值，可忽略。
+      this.$styleCache && this.$styleCache.clear();
     }
   }
 
