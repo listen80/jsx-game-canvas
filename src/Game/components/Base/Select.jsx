@@ -19,7 +19,19 @@ export default {
       // 商店选项原本是 0.85 高的框配 1 格行距（等价 gap 0.15）。
       gap: optionSize.gap ?? 0,
     };
+    // 只有弹窗里的 Select（商店）把自己挂给键盘导航；标题页走自己的 titleRef。
+    this.registerRef = !!this.props.registerRef;
+    if (this.registerRef) {
+      this.$state.modalSelectRef = this;
+    }
   },
+
+  onDestroy() {
+    if (this.registerRef && this.$state.modalSelectRef === this) {
+      this.$state.modalSelectRef = null;
+    }
+  },
+
   // 选中项可以被外部受控：props.activeIndex 变化时同步内部状态。
   // 标题页据此在「有存档 → 高亮继续 / 无存档 → 高亮开始」之间切换。
   onUpdate(props, prevProps) {
@@ -43,6 +55,37 @@ export default {
     if (option) {
       this.props.onConfirm?.(option, this.activeIndex);
     }
+  },
+
+  // 键盘导航：在可选项里循环移动，自动跳过买不起（disabled）的行。
+  // delta = 1 向下，-1 向上；全 disabled 时保持原位。
+  moveSelection(delta) {
+    const options = this.props.options || [];
+    const total = options.length;
+    if (!total) {
+      return this.activeIndex;
+    }
+    const enabled = [];
+    options.forEach((option, index) => {
+      if (!option.disabled) {
+        enabled.push(index);
+      }
+    });
+    if (!enabled.length) {
+      return this.activeIndex;
+    }
+    let pos = enabled.indexOf(this.activeIndex);
+    if (pos < 0) {
+      pos = 0; // 当前项被置灰时落到第一个可选项
+    }
+    this.activeIndex = enabled[(pos + delta + enabled.length) % enabled.length];
+    this.onChange();
+    return this.activeIndex;
+  },
+
+  // 键盘确认（Enter / 空格），与点击当前行等价。
+  confirm() {
+    this.onConfirm();
   },
 
   onClick(e) {

@@ -1,4 +1,5 @@
-// 键盘控制：方向键/WASD 逐格移动，Enter/空格 朝面前交互，Esc 关闭弹窗（无弹窗时打开关于）。
+// 键盘控制：方向键/WASD 逐格移动，Enter/空格 朝面前交互；弹窗打开时地图冻结，
+// 方向键/回车在弹窗的 Select 上导航；Esc 关闭弹窗（无弹窗时打开关于）。
 // 处理器由 Game 根 view 的 onKeyDown 调用，走引擎事件派发链；不再单独挂
 // window 监听，避免引擎与游戏各一套全局键盘监听。
 
@@ -93,8 +94,24 @@ export function handleKeyDown(e, { $state, $event }) {
     }
   }
 
+  // 弹窗（商店/各面板）打开时地图冻结：方向键/回车交给弹窗里的 Select 导航，
+  // 不再驱动勇士走动。战斗面板除外——战斗必须先结算，键盘不插手。
+  const modalOpen = !$state.showBattle && !!(floor && floor.modalOpen());
+  const modalSelect = $state.modalSelectRef;
+
   if (dir) {
-    // 移动：Floor 内部已互斥（弹窗/补间中直接忽略）
+    if (modalOpen) {
+      // 商店选项是纵向列表：只接 ↑/↓（W/S），←/→（A/D）在弹窗里不导航。
+      let delta = 0;
+      if (code === "ArrowUp" || code === "KeyW") delta = -1;
+      else if (code === "ArrowDown" || code === "KeyS") delta = 1;
+      if (delta && modalSelect) {
+        e.preventDefault();
+        modalSelect.moveSelection(delta);
+      }
+      return;
+    }
+    // 移动：Floor.tryMove 入口已按 modalOpen 兜底拦截
     e.preventDefault();
     if (floor) {
       floor.tryMove(dir[0], dir[1]);
@@ -126,6 +143,14 @@ export function handleKeyDown(e, { $state, $event }) {
   }
 
   if (INTERACT_KEYS[code]) {
+    // 弹窗打开时：回车/空格确认当前选中的购买项，不再朝面前走一步。
+    if (modalOpen) {
+      e.preventDefault();
+      if (modalSelect) {
+        modalSelect.confirm();
+      }
+      return;
+    }
     e.preventDefault();
     if (!floor || floor.modalOpen()) {
       return;
