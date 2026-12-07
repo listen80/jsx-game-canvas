@@ -137,6 +137,33 @@ export default {
     this.$event.emit("registerBlock", { key: this.key, block: this });
   },
 
+  // 同格候选图块按 when / unless 切换（16 层封印师 ↔ 普通方块、24 层魔龙 ↔ 血影）
+  // 时 diff 会按同一个 key 复用实例，onCreate 不会重跑。这里按新 value 重建
+  // data / 抽帧 / 渲染缓存，否则实例一直画旧图元、事件链也停在旧的那一套。
+  onUpdate(props, prevProps) {
+    const nextValue = props.value;
+    const nextEvent = props.event || props.events;
+    if (nextValue === prevProps.value && nextEvent === (prevProps.event || prevProps.events)) {
+      return;
+    }
+    this.value = nextValue;
+    this.key = getBlockKey(this.$state.mapId, props.x, props.y);
+    this.data = nextValue ? transform(nextValue, this.$loader) : null;
+    this.event = nextEvent;
+    this.spriteFrames = this.data && this.data.maxTick > 1
+      ? this.createLoop(0, this.data.maxTick - 1, 1, 8)
+      : null;
+    // 换图元时开门动画/缓存都要作废，否则会画上一套图集切出来的帧
+    if (this.doorTimer) {
+      clearTimeout(this.doorTimer);
+      this.doorTimer = null;
+    }
+    this.doorAnim = null;
+    this.$renderCache = null;
+    this.$renderCacheKey = null;
+    this.$event.emit("registerBlock", { key: this.key, block: this });
+  },
+
   onDestroy() {
     // 开门动画期间换层：立刻完成开门（钥匙已扣，门必须真的消失），
     // 否则玩家回来会发现门还在、钥匙却没了。

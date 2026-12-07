@@ -9,7 +9,13 @@ export default {
     const screenWidth = this.$config.screen.width;
     const screenHeight = this.$config.screen.height;
 
-    this.scrollSpeed = 1;
+    // render() 每帧调用一次，这个值就是「每帧滚动多少格」。原来写 1，等于
+    // 60 格/秒——序章 17 行、结局 6 行的长文本 0.4 秒就整段划过去了，
+    // 玩家根本来不及读。改成每秒约 0.3 格（一行 1.5 格停留 5 秒），
+    // 并允许点击直接跳到结尾。
+    this.screenWidth = screenWidth;
+    this.screenHeight = screenHeight;
+    this.scrollSpeed = 0.005;
     this.lineHeight = 1.5;
 
     this.scrollText = {
@@ -108,13 +114,29 @@ export default {
     );
   },
 
+  // 滚动中的点击 = 直接跳到结尾（长文本不必干等），落点在「点击继续」上。
+  skipScroll() {
+    if (this.ready) {
+      return;
+    }
+    this.scrollText.position.y = -this.max;
+    this.ready = true;
+  },
+
   renderScrollText() {
     const { lineHeight } = this;
+    // 文字节点自身没有 size，点不中；外面套一层满屏透明 view 承载「点击跳过」。
     return (
-      <view {...this.scrollText}>
-        {this.textArr.map((text, index) => (
-          <view position={{ y: index * lineHeight }} text={text}></view>
-        ))}
+      <view
+        position={{ x: 0, y: 0 }}
+        size={{ width: this.screenWidth, height: this.screenHeight }}
+        onClick={this.skipScroll}
+      >
+        <view {...this.scrollText}>
+          {this.textArr.map((text, index) => (
+            <view position={{ y: index * lineHeight }} text={text}></view>
+          ))}
+        </view>
       </view>
     );
   },
