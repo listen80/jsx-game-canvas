@@ -58,6 +58,26 @@ export function handleKeyDown(e, { $state, $event }) {
   const dir = KEY_DIRS[code];
   const floor = $state.floorRef;
 
+  // 标题页没有 Floor，方向键/回车交给标题菜单（选择 + 确认）。
+  // 放在 dir 判断之前，否则方向键会被当成「走一格」但没地图可走，静默吞掉。
+  if (!floor && !$state.mapId && $state.titleRef) {
+    if (code === "ArrowUp" || code === "KeyW") {
+      e.preventDefault();
+      $state.titleRef.moveSelection(-1);
+      return;
+    }
+    if (code === "ArrowDown" || code === "KeyS") {
+      e.preventDefault();
+      $state.titleRef.moveSelection(1);
+      return;
+    }
+    if (INTERACT_KEYS[code]) {
+      e.preventDefault();
+      $state.titleRef.confirm();
+      return;
+    }
+  }
+
   // 对话中：空格/回车翻页，Esc/X 跳过整段（与对话框右上「跳过」、右键等价）
   // 对话期间地图是冻结的，这些键不会和移动/交互抢语义。
   if ($state.talking) {
