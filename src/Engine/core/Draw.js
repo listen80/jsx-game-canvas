@@ -85,6 +85,15 @@ export default class Draw {
           let pattern = this.$patternCache.get(image);
           if (!pattern) {
             pattern = context.createPattern(image, "repeat");
+            // 矢量背景按 rasterScale 倍栅格化（如 3x 后单格 96px），而这里的
+            // 绘制坐标系是「设计坐标」（1 格 = pixelRatio 单位）。不缩回去的话
+            // 瓦片在设计坐标系里占 rasterScale×rasterScale 格，背景砖纹既不按
+            // 格子对齐，1 格高的 BlueWall 边条也只能露出瓦片顶部的一截。
+            // 缩回 1/rasterScale 后瓦片正好 1 格；节点原点全是整数格，天然对齐。
+            const rasterScale = image.$rasterScale || 1;
+            if (rasterScale !== 1) {
+              pattern.setTransform(new DOMMatrix().scale(1 / rasterScale));
+            }
             this.$patternCache.set(image, pattern);
           }
           context.fillStyle = pattern;
