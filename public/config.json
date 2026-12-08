@@ -89,9 +89,9 @@
   "resource": {
     "init": ["save", "shops", "resource"],
     "fonts": {
-      "name": "华文行楷",
-      "url": "华文行楷.ttf",
-      "load": false
+      "name": "站酷快乐体",
+      "url": "站酷快乐体.ttf",
+      "load": true
     },
     "preloadMaps": ["MT_START", "MT_END"],
     "images": [

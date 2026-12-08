@@ -1,11 +1,11 @@
-import { fontFamily } from './fonts'
+import { FONT_FAMILY } from './fonts'
 
 export const baseStyle = {
   direction: 'ltr',
   fillStyle: '#fff',
   // filter: 'grayscale(.9)',
   filter: 'none',
-  font: '16px ' + fontFamily,
+  font: '16px ' + FONT_FAMILY,
   globalAlpha: 1,
   globalCompositeOperation: 'source-over',
   // imageSmoothingEnabled: true,

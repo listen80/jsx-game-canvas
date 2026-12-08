@@ -1,4 +1,5 @@
 import { PANEL, MINI_FONT } from "../../modal/theme";
+import { FONT_FAMILY } from "../../../../Engine/const/fonts";
 
 // 加载进度条：金色填充 + 右端一点高光 + 右上方百分比。
 // 宽度/高度都按格算，由 config.screen 决定，不写死像素。
@@ -49,7 +50,7 @@ export default {
     this.capStone = {
       size: { width: 0.4, height: 0.4 },
       text: "◆",
-      style: { ...TEXT_CENTER, font: "11px 楷体", fillStyle: "rgba(255,209,102,0.55)" },
+      style: { ...TEXT_CENTER, font: `11px ${FONT_FAMILY}`, fillStyle: "rgba(255,209,102,0.55)" },
     };
   },
 

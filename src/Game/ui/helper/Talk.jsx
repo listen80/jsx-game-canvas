@@ -62,8 +62,8 @@ const AVATAR_GUTTER = 3.05;
 const LINE_HEIGHT = 1.1;
 const TEXT_PAD = 0.4;
 
-// Canvas 不自动折行。按像素实测宽度切行（楷体可能缺失，measureText 用的
-// 是同一套回退字体，因此与绘制宽度一致）。
+// Canvas 不自动折行。按像素实测宽度切行（主字体未就绪时回退到兜底字体，
+// measureText 用的是同一套回退字体，因此与绘制宽度一致）。
 let measureCtx = null;
 function textWidth(text) {
   if (!measureCtx) {

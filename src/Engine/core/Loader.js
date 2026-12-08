@@ -1,4 +1,5 @@
 import { loadJSON, loadText, loadImage } from "../utils/http";
+import { FONT_FAMILY_NAME } from "../const/fonts";
 
 // 缺图重试冷却：绘制时会对缺图每帧调用 loadImageByName，若失败后立刻放行
 // 重试就会变成每帧一次 404。冷却期内直接 reject（调用方已有 catch），
@@ -54,6 +55,7 @@ export default class Loader {
     this.loadImage(gen);
     this.loadSprite(gen);
     this.loadSound(gen);
+    this.loadFont(gen);
     // 地图与商店 JSON 一并计入首屏进度：外网请求 RTT 高，若是后台悄悄下，
     // 进度条先到 100% 而进层时再卡一次，观感就是「进游戏还转圈」。
     // 计入 total/loaded 后，进度条读完即代表全部资源就绪。
@@ -387,6 +389,41 @@ export default class Loader {
       .preload(list)
       .then(() => list.forEach(finish))
       .catch(() => list.forEach(finish));
+  }
+
+  // 主字体（站酷快乐体完整 TTF）：fetch 成 ArrayBuffer 交给 FontFace 注册，
+  // 首屏等它就绪再进游戏；失败走兜底字体并推进进度，不让加载页卡死。
+  // 老 WebView 没有 document.fonts / FontFace 时同样降级跳过。
+  loadFont(gen) {
+    const cfg = this.config.resource && this.config.resource.fonts;
+    if (!cfg || cfg.load === false || !cfg.url) {
+      return;
+    }
+    const unsupported =
+      typeof document === "undefined" || !document.fonts || typeof FontFace === "undefined";
+    if (unsupported) {
+      this.fail(gen, `Fonts/${cfg.url}`, new Error("FontFace unsupported"));
+      return;
+    }
+    this.total++;
+    fetch(`Fonts/${cfg.url}`)
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error(`font http ${res.status}`);
+        }
+        return res.arrayBuffer();
+      })
+      .then((buffer) => {
+        const face = new FontFace(FONT_FAMILY_NAME, buffer);
+        return face.load().then(() => document.fonts.add(face));
+      })
+      .then(() => {
+        if (this.isCurrent(gen)) {
+          this.loaded++;
+          this.checkStatus();
+        }
+      })
+      .catch((error) => this.fail(gen, `Fonts/${cfg.url}`, error));
   }
 
   loadMap(id) {

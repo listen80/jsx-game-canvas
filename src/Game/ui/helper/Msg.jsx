@@ -1,5 +1,6 @@
 import { calcLength } from "../../utils/string";
 import { PANEL } from "../modal/theme";
+import { FONT_FAMILY } from "../../../Engine/const/fonts";
 
 // 提示存活时长与最多同屏条数。
 // 用毫秒计时而非帧数：帧率变化时提示时长保持稳定。
@@ -52,7 +53,7 @@ export default {
       bornAt: Date.now(),
       messageStyle: {
         width: boxWidth,
-        font: `${fontPx}px 楷体`,
+        font: `${fontPx}px ${FONT_FAMILY}`,
         border: { width: 1, color: PANEL.toastBorder },
       },
     };
