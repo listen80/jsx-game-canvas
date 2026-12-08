@@ -47,7 +47,7 @@
           "type": "requireFlag",
           "data": {
             "check": "flags.crossGiven:-1",
-            "message": "禁止入内——问问仙子，有没有办法消除这道障碍。"
+            "message": "禁止入内。去问问仙子，有没有办法消除这道障碍。"
           }
         }
       ]
@@ -87,7 +87,7 @@
               "yes": [
                 {
                   "type": "message",
-                  "data": "获得心之灵杖——这灵杖有什么用？去找仙子问问吧"
+                  "data": "获得心之灵杖。这灵杖有什么用处？去找仙子问问吧。"
                 },
                 {
                   "type": "getItems",
@@ -149,7 +149,7 @@
       "y": 1,
       "unless": "flags.fairyGone:-1",
       "key": "mt21-stair-away",
-      "text": "楼梯还没出现——先回序章问问仙子。"
+      "text": "楼梯还没出现，先回序章问问仙子。"
     }
   ]
 }

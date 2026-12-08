@@ -11,6 +11,9 @@ import {
   isUndefined,
 } from "../utils/type";
 
+// 离屏节点缓存的键数量上限，超了按插入顺序淘汰最老的
+const MAX_NODE_CACHE = 160;
+
 export default class Render extends Draw {
   constructor(config, $loader) {
     super();
@@ -221,6 +224,12 @@ export default class Render extends Draw {
       }
       entry = canvas;
       this.$nodeCache.set(key, entry);
+      // 缓存按「cacheKey|尺寸|图是否就绪」分键，楼层/场景切多了键会一直涨，
+      // 每份都是一张离屏 canvas。超过上限就丢最早插入的（Map 保持插入顺序），
+      // 误删的代价只是下一帧重画一次。
+      if (this.$nodeCache.size > MAX_NODE_CACHE) {
+        this.$nodeCache.delete(this.$nodeCache.keys().next().value);
+      }
     }
     this.context.drawImage(entry, offsetX * pixelRatio, offsetY * pixelRatio);
     return true;

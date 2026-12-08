@@ -3,6 +3,7 @@ import Hero from "@/ui/event/Hero";
 
 import { findPath } from "@/utils/physics";
 import { getBlockKey, isSolidBlock, isDarkWallBlock, arrowDirOf, blockName } from "@/utils/block";
+import { ruleText, terrainRule } from "@/utils/rules";
 import { eventVisible } from "@/utils/mapBlocks";
 
 // 每格行走补间默认时长（毫秒），可在设置面板里调整。逻辑坐标 save.position
@@ -77,6 +78,10 @@ export default {
 
   // 屏幕提示，带节流避免连续撞墙时刷屏
   tip(msg) {
+    // 空文案 = 该图元在规则表里配成静默，直接不弹（也别播失败音效）
+    if (!msg) {
+      return;
+    }
     const now = Date.now();
     if (now - (this.lastTipTime || 0) < 800) {
       return;
@@ -85,6 +90,16 @@ export default {
     // 失败/受阻统一音效：与商店"条件不足"共用 sell.mp3
     this.$sound && this.$sound.play("se", "sell.mp3");
     this.$event.emit("message", msg);
+  },
+
+  // 撞上过不去的图块时的统一出口：文案由 Data/rules.json 按图元配置，
+  // blockedMessage 为空串就不说话（原版撞装饰块没有反馈），
+  // 没配的图元走通用模板「前面是{name}，无法通过」。
+  blockedTip(block) {
+    const d = block && block.data;
+    const rule = terrainRule(d && d.name, this.mapJSON && this.mapJSON.rules);
+    const message = rule.blockedMessage === undefined ? "blocked" : rule.blockedMessage;
+    this.tip(ruleText(message, { name: blockName(block) }));
   },
 
   getKey(mapId, x, y) {
@@ -268,7 +283,7 @@ export default {
     const path = this.findPathTo(tx, ty);
     const pos = this.$state.save.position;
     if (!path.length && (tx !== pos.x || ty !== pos.y)) {
-      this.tip("无法到达那里");
+      this.tip(ruleText("outOfBounds"));
       return;
     }
     if (path.length) {
@@ -350,7 +365,7 @@ export default {
         }
         return;
       }
-      this.tip("无法到达那里");
+      this.tip(ruleText("outOfBounds"));
       return;
     }
     // 记录落格后要触发的图块坐标；走到终点时由 updateTween 调用
@@ -469,7 +484,7 @@ export default {
     const tx = pos.x + dx;
     const ty = pos.y + dy;
     if (tx < 0 || ty < 0 || tx >= map.width || ty >= map.height) {
-      this.tip("无法到达那里");
+      this.tip(ruleText("outOfBounds"));
       return false;
     }
 
@@ -493,7 +508,7 @@ export default {
     const arrowDir = arrowDirOf(block);
     if (arrowDir && !wasDestroyed) {
       if (dx !== arrowDir[0] || dy !== arrowDir[1]) {
-        this.tip("单向通行，只能沿箭头方向前进");
+        this.tip(ruleText("arrowBlocked"));
         return false;
       }
       this.pendingInteract = null;
@@ -508,13 +523,13 @@ export default {
       if (!save.revealedDarkWalls[key]) {
         save.revealedDarkWalls[key] = true;
         block.revealAsWall();
-        this.tip("发现暗墙！");
+        this.tip(ruleText("darkWallFound"));
       }
       return false;
     }
     // 墙：不可进入，弹 tips（点名具体是哪种墙）
     if (type === "terrains" && /Wall$/.test(name || "")) {
-      this.tip(`前面是${blockName(block)}，无法通过`);
+      this.blockedTip(block);
       return false;
     }
     // 实心交互块（NPC / 门）：撞上去人物不移动，停在当前格（相邻格），
@@ -545,7 +560,7 @@ export default {
     // 被四周实心块围死后点哪都提示「无法到达那里」。
     // 走到这里还没被处理的，只有怪物/道具/带事件链的图块（楼梯等）可踩上触发。
     if (!block.event && !["enemys", "boss", "items"].includes(type)) {
-      this.tip(`前面是${blockName(block)}，无法通过`);
+      this.blockedTip(block);
       return false;
     }
     // 道具/敌人/楼梯：先走上去，落格后再触发事件。

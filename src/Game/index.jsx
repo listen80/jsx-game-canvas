@@ -29,10 +29,16 @@ import soundEvent from "@/events/sound"; // 全局声音事件
 import motaEvent from "@/events/mota"; // 全局魔塔
 import itemEvent from "@/events/item"; // 道具拾取（getItem/getItems）
 import { handleKeyDown } from "@/utils/keyboard"; // 键盘操作（方向键/WASD/Esc），走引擎 onKeyDown 派发
+import { installRules } from "@/utils/rules"; // 图元交互规则表（Data/rules.json）
 
 export default {
   onCreate() {
     this.$event.registry(commonEvent, motaEvent, soundEvent, itemEvent);
+
+    // 图元交互规则（撞击提示文案、哪些块实心、钥匙叫什么）全部放在
+    // Data/rules.json，加载完成后自动接替代码内置兜底；文件缺失或解析失败
+    // 时继续用兜底，游戏行为与旧版一致。
+    this.$loader.loadJSON("rules").then(installRules).catch(() => {});
 
     // 地图图块注册表：EventBlock 挂载/销毁时登记，供点按交互复用事件逻辑
     this.$state.blockRegistry = Object.create(null);
