@@ -8,6 +8,8 @@ export const toggleShowConfig = "toggleShowConfig";
 export const toggleShowAbout = "toggleShowAbout";
 export const toggleShowFloorInfo = "toggleShowFloorInfo";
 export const toggleShowInventory = "toggleShowInventory";
+export const toggleShowEnemyCodex = "toggleShowEnemyCodex";
+export const toggleShowItemCodex = "toggleShowItemCodex";
 
 // 带解锁条件的面板：没解锁时只弹提示、不打开。
 // 已经开着的照常关闭——否则玩家会被自己打开的弹窗困住（按钮变成提示音）。
@@ -43,5 +45,13 @@ export default {
   },
   [toggleShowInventory](data, { $state, $event }) {
     toggleModal($state, $event, "showInventory");
+  },
+  // 全塔怪物图鉴：从洞察面板内进入，与本层怪物情报互斥。
+  [toggleShowEnemyCodex](data, { $state, $event }) {
+    toggleModal($state, $event, "showEnemyCodex");
+  },
+  // 全量物品图鉴：从随身物品面板内进入。
+  [toggleShowItemCodex](data, { $state, $event }) {
+    toggleModal($state, $event, "showItemCodex");
   },
 };

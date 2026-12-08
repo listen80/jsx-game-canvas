@@ -21,6 +21,8 @@ import SaveSlots from "@/ui/modal/SaveSlots"; // 存档 / 读档（4 槽位：3 
 import About from "@/ui/modal/About"; // 关于魔塔（简介 + 冒险概况）
 import FloorInfo from "@/ui/modal/FloorInfo"; // 本层情报（点地图名）
 import Inventory from "@/ui/modal/Inventory"; // 随身物品（宝石/武器/盾牌/道具）
+import EnemyCodex from "@/ui/modal/EnemyCodex"; // 全塔怪物图鉴（从洞察进入）
+import ItemCodex from "@/ui/modal/ItemCodex"; // 全量物品图鉴（从随身物品进入）
 
 import commonEvent from "@/events/common"; // 全局事件
 import soundEvent from "@/events/sound"; // 全局声音事件
@@ -81,6 +83,8 @@ export default {
       showAbout,
       showFloorInfo,
       showInventory,
+      showEnemyCodex,
+      showItemCodex,
     } = $state || {};
     return (
       <>
@@ -89,6 +93,13 @@ export default {
           onClose={() => ($state.showEnemyInfo = false)}
         >
           <EnemyInfo />
+        </Modal>
+
+        <Modal
+          show={showEnemyCodex}
+          onClose={() => ($state.showEnemyCodex = false)}
+        >
+          <EnemyCodex />
         </Modal>
 
         <Modal show={showCompass} onClose={() => ($state.showCompass = false)}>
@@ -128,6 +139,10 @@ export default {
 
         <Modal show={showInventory} onClose={() => ($state.showInventory = false)}>
           <Inventory />
+        </Modal>
+
+        <Modal show={showItemCodex} onClose={() => ($state.showItemCodex = false)}>
+          <ItemCodex />
         </Modal>
       </>
     );
