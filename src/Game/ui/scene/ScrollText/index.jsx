@@ -1,4 +1,4 @@
-import { PANEL, PANEL_BORDER, SECTION_FONT, SCENE_FONT } from "../../modal/theme";
+import { PANEL, PANEL_BORDER, SECTION_FONT, BUTTON_FONT } from "../../modal/theme";
 
 export default {
   onCreate() {
@@ -25,6 +25,12 @@ export default {
     this.scrollSpeed = 0.005;
     this.lineHeight = 1.5;
 
+    // 继续/确认按钮：作为滚动内容排在最后一行文本下方，随文本一起上滚，
+    // 不替换、不隐藏滚动组件。按钮高 20px（设计坐标 1 格 = 32px）。
+    this.btnH = 20 / 32;
+    this.btnW = 4;
+    this.btnGap = 0.5;
+
     this.scrollText = {
       position: {
         x: 1,
@@ -39,21 +45,14 @@ export default {
     };
 
     this.continueMessage = {
-      align: "center",
-      verticalAlign: "middle",
       style: {
-        font: SCENE_FONT,
+        font: BUTTON_FONT,
+        textAlign: "center",
         fillStyle: PANEL.gold,
       },
-      // 命中判定按 size 的宽高计算；原来注释掉导致宽高为 0，
-      // 「点击继续」永远无法命中，通关/序章卡死。给足按钮尺寸。
       size: {
-        width: 8,
-        height: 2,
-      },
-      position: {
-        x: screenWidth / 2,
-        y: screenHeight / 2,
+        width: this.btnW,
+        height: this.btnH,
       },
       bgColor: PANEL.panel,
       border: PANEL_BORDER,
@@ -115,9 +114,11 @@ export default {
     return (
       <view
         {...this.continueMessage}
+        position={{ x: (this.screenWidth - this.btnW) / 2, y: this.max + this.btnGap }}
+        verticalAlign="middle"
         onClick={this.onClick}
         text={this.isEnding ? "确 认" : "点击继续"}
-      ></view>
+      />
     );
   },
 
@@ -127,14 +128,25 @@ export default {
     if (this.ready || this.isEnding) {
       return;
     }
-    this.scrollText.position.y = -this.max;
+    this.scrollText.position.y = this.targetY();
     this.ready = true;
+  },
+
+  // 内容总高：文本 + 按钮间距 + 按钮高。
+  contentHeight() {
+    return this.max + this.btnGap + this.btnH;
+  },
+
+  // 滚到底的停点：内容底部距屏幕底边留 1 格，最后一行文本与按钮都落在
+  // 下半屏可见区，而不是被顶出屏幕。
+  targetY() {
+    return this.screenHeight - 1 - this.contentHeight();
   },
 
   renderScrollText() {
     const { lineHeight } = this;
     // 文字节点自身没有 size，点不中；外面套一层满屏透明 view 承载「点击跳过」。
-    // 结局不绑点击，满屏点按不做任何事。
+    // 结局不绑点击，满屏点按不做任何事。按钮排在文本末尾，随滚动一起移动。
     return (
       <view
         position={{ x: 0, y: 0 }}
@@ -145,6 +157,7 @@ export default {
           {this.textArr.map((text, index) => (
             <view position={{ y: index * lineHeight }} text={text}></view>
           ))}
+          {this.renderContinue()}
         </view>
       </view>
     );
@@ -152,13 +165,15 @@ export default {
 
   render() {
     const scrollTextStyle = this.scrollText.position;
+    const target = this.targetY();
 
-    if (scrollTextStyle.y + this.max > 0) {
+    if (scrollTextStyle.y > target) {
       scrollTextStyle.y -= this.scrollSpeed;
     } else {
+      scrollTextStyle.y = target;
       this.ready = true;
     }
 
-    return this.ready ? this.renderContinue() : this.renderScrollText();
+    return this.renderScrollText();
   },
 };
