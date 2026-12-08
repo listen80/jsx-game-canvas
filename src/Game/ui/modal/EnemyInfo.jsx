@@ -278,11 +278,13 @@ export default {
             style={{ font: TITLE_FONT, fillStyle: PANEL.gold }}
           />
           <view
-            text={`${this.dataSource.length} 种`}
-            // 引擎的 textAlign:right 以 position.x 为文字右边缘（向左延伸）
-            position={{ x: 10.4, y: 0 }}
-            size={{ width: 3, height: 0.95 }}
-            style={{ font: LIST_FONT, textAlign: "right", fillStyle: PANEL.muted }}
+            text="图鉴"
+            position={{ x: WIDTH - 2.0, y: 0.18 }}
+            size={{ width: 1.6, height: 0.6 }}
+            bgColor={PANEL.goldBg}
+            border={BUTTON_BORDER}
+            style={{ font: BUTTON_FONT, textAlign: "center", fillStyle: PANEL.gold }}
+            onClick={this.onOpenCodex}
           />
         </view>
         <view position={{ x: 0, y: 0.95 }} size={{ width: WIDTH, height: 0.04 }} bgColor={PANEL.divider} />
@@ -307,16 +309,7 @@ export default {
             style={{ font: DIALOG_FONT, textAlign: "center", fillStyle: PANEL.muted }}
           ></view>
         )}
-
-        <view
-          text="全塔怪物图鉴"
-          position={{ x: 3.7, y: 7.6 }}
-          size={{ width: 3.6, height: 0.7 }}
-          bgColor={PANEL.goldBg}
-          border={BUTTON_BORDER}
-          style={{ font: BUTTON_FONT, textAlign: "center", fillStyle: PANEL.gold }}
-          onClick={this.onOpenCodex}
-        />
+        
       </view>
     );
   },

@@ -274,6 +274,10 @@ export default {
   // 开门动画：animates 图集里每种门都有 4 帧（列 0→3，门逐渐收窄变透明）。
   // 第一帧与 terrains 里的静态门像素完全一致，切过去没有跳变。
   openDoor() {
+    // 已开过的门不再重复开门：removeBlock 播完动画后的二次回调靠这个标记放行，
+    // 直接走持久化摘除，避免被门类分支再次 openDoor 形成死循环。
+    if (this.doorOpened) return;
+    this.doorOpened = true;
     const animates = (this.$loader.getResource("sprites") || {}).animates || {};
     const info = animates[this.data.name];
     this.doorAnim = {
