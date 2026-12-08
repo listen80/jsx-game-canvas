@@ -54,6 +54,20 @@ export default class Loader {
     this.loadImage(gen);
     this.loadSprite(gen);
     this.loadSound(gen);
+    // 地图与商店 JSON 一并计入首屏进度：外网请求 RTT 高，若是后台悄悄下，
+    // 进度条先到 100% 而进层时再卡一次，观感就是「进游戏还转圈」。
+    // 计入 total/loaded 后，进度条读完即代表全部资源就绪。
+    this.loadMaps(this.preloadMapIds(), gen);
+    this.loadShops(undefined, gen);
+  }
+
+  // 首屏要预读的地图：楼层清单（罗盘/楼层列表用，不含特殊地图）
+  // + config 里额外声明的过场地图（序章、结局等不参与罗盘的地图）。
+  preloadMapIds() {
+    const floors = (this.config && this.config.save && this.config.save.floors) || [];
+    const extra =
+      (this.config && this.config.resource && this.config.resource.preloadMaps) || [];
+    return floors.concat(extra.filter((id) => floors.indexOf(id) === -1));
   }
 
   attachSound(sound) {
@@ -298,38 +312,60 @@ export default class Loader {
   // 批量预加载全部楼层地图：把 Maps/<id>.json 一次性拉取，合并进 maps 缓存表
   // （按楼层 id 索引）。之后切层 / 楼层列表直接读缓存，不再逐层按需请求。
   // 已在缓存里的层跳过；单张失败只告警，不阻断其余地图（与 loadMapMeta 一致）。
-  // 地图清单默认取 config.save.floors，也可传入 ids 覆盖。
-  loadMaps(ids) {
-    const list = Array.isArray(ids) && ids.length
-      ? ids
-      : (this.config && this.config.save && this.config.save.floors) || [];
+  // 传 gen 时把这批请求计入首屏进度（每落地一张 +1），不传则纯后台预热。
+  loadMaps(ids, gen) {
+    const list = Array.isArray(ids) && ids.length ? ids : this.preloadMapIds();
     const maps = this.#resource.maps;
+    const counted = gen !== undefined && this.isCurrent(gen);
     const pending = list
       .filter((id) => id && !maps[id])
-      .map((id) =>
-        this.fetchInto("maps", id, `Maps/${id}.json`).catch((error) => {
-          this.fail(undefined, `Maps/${id}.json`, error);
-        })
-      );
+      .map((id) => {
+        if (counted) {
+          this.total++;
+        }
+        return this.fetchInto("maps", id, `Maps/${id}.json`)
+          .then((data) => {
+            if (counted && this.isCurrent(gen)) {
+              this.loaded++;
+              this.checkStatus();
+            }
+            return data;
+          })
+          .catch((error) => {
+            this.fail(counted ? gen : undefined, `Maps/${id}.json`, error);
+          });
+      });
     return Promise.all(pending).then(() => maps);
   }
 
   // 批量预加载全部商店：把 Shops/<id>.json 一次性拉取，合并进 shops 缓存表
   // （按商店 id 索引）。之后打开商店 / 商店列表直接读缓存，不再逐间按需请求。
   // 已在缓存里的跳过；单张失败只告警，不阻断其余商店。清单默认取
-  // config.save.allShops，也可传入 ids 覆盖。
-  loadShops(ids) {
+  // config.save.allShops，也可传入 ids 覆盖。gen 语义同 loadMaps。
+  loadShops(ids, gen) {
     const list = Array.isArray(ids) && ids.length
       ? ids
       : (this.config && this.config.save && this.config.save.allShops) || [];
     const shops = this.#resource.shops;
+    const counted = gen !== undefined && this.isCurrent(gen);
     const pending = list
       .filter((id) => id && !shops[id])
-      .map((id) =>
-        this.fetchInto("shops", id, `Shops/${id}.json`).catch((error) => {
-          this.fail(undefined, `Shops/${id}.json`, error);
-        })
-      );
+      .map((id) => {
+        if (counted) {
+          this.total++;
+        }
+        return this.fetchInto("shops", id, `Shops/${id}.json`)
+          .then((data) => {
+            if (counted && this.isCurrent(gen)) {
+              this.loaded++;
+              this.checkStatus();
+            }
+            return data;
+          })
+          .catch((error) => {
+            this.fail(counted ? gen : undefined, `Shops/${id}.json`, error);
+          });
+      });
     return Promise.all(pending).then(() => shops);
   }
 
@@ -354,6 +390,12 @@ export default class Loader {
   }
 
   loadMap(id) {
+    // 首屏已批量预读过整张表时直接命中缓存：外网 RTT 下每次上下楼都重发一次
+    // JSON 请求并无意义（地图是静态资源，同一局内不会变）。
+    const cached = this.#resource.maps[id];
+    if (cached) {
+      return Promise.resolve(cached);
+    }
     const gen = this.beginLoad();
     const request = this.startRequest("maps", id);
     this.total++;

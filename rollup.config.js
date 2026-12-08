@@ -47,5 +47,7 @@ export default {
   },
   output: {
     dir: "public/Bundle",
+    // 生产包不带 sourcemap：.map 一共近 700KB，部署后既拖慢首屏又暴露源码。
+    sourcemap: false,
   },
 };

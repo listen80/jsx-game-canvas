@@ -51,13 +51,9 @@ export default class Engine {
 
     this.$sound = new Sound(config); // 音频控制器
     this.$loader.attachSound(this.$sound); // 首屏进度条纳入声音批量预加载
+    // init 内部已把地图 / 商店 JSON 一起计入首屏进度（见 Loader.init），
+    // 这里不再重复发起，避免同一批请求各走一次。
     this.$loader.init(config); // 资源加载器
-
-    // 后台批量预加载全部楼层地图：合并进 maps 缓存表，之后切层 / 楼层列表
-    // 直接读缓存，不再逐层按需请求。不阻塞首屏，单张失败由 Loader 内部消化。
-    this.$loader.loadMaps();
-    // 后台批量预加载全部商店 JSON：合并进 shops 缓存表，打开商店 / 列表直接读缓存。
-    this.$loader.loadShops();
 
     this.$render = new Render(config, this.$loader); // 渲染器 + 事件控制器
 

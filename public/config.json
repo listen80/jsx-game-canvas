@@ -6,7 +6,7 @@
     "pixelRatio": 32
   },
   "save": {
-    "mapId": "MT_MOVIE",
+    "mapId": "MT_START",
     "position": {
       "x": 6,
       "y": 10
@@ -93,6 +93,7 @@
       "url": "华文行楷.ttf",
       "load": false
     },
+    "preloadMaps": ["MT_START", "MT_END"],
     "images": [
       "Characters/hero",
       "Background/ground",
