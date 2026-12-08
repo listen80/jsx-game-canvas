@@ -81,7 +81,7 @@ export function handleKeyDown(e, { $state, $event }) {
     }
   }
 
-  // 对话中：空格/回车翻页，Esc/X 跳过整段（与对话框右上「跳过」、右键等价）
+  // 对话中：空格/回车翻页，Esc/X 跳过整段（与右键等价）。
   // 对话期间地图是冻结的，这些键不会和移动/交互抢语义。
   if ($state.talking) {
     if (INTERACT_KEYS[code]) {

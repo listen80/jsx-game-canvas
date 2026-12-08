@@ -1,5 +1,4 @@
 import {
-  BUTTON_BORDER,
   DIALOG_FONT,
   PANEL,
   PANEL_BORDER,
@@ -380,17 +379,6 @@ export default {
           size={{ width: 2.8, height: 0.9 }}
           style={{ font: DIALOG_FONT, textAlign: "center", fillStyle: PANEL.gold }}
         />
-        {/* 跳过：单句对白也留着（原来只在还有下一句时才出现，短对话上
-            看不到这个按钮，很容易以为没有跳过）。右键框内、Esc/X 等价 */}
-        <view
-          text="跳过"
-          position={{ x: boxWidth - 2.7, y: 0.14 }}
-          size={{ width: 2.4, height: 0.95 }}
-          bgColor={PANEL.header}
-          border={BUTTON_BORDER}
-          style={{ font: DIALOG_FONT, textAlign: "center", fillStyle: PANEL.gold }}
-          onClick={this.onSkip}
-        ></view>
       </view>
     );
   },
