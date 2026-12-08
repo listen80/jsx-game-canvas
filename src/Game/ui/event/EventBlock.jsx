@@ -6,7 +6,7 @@ import { saveAuto } from "@/utils/save";
 import { TITLE_FONT } from "../modal/theme";
 
 // 属性中文名：拾取红宝石/血瓶等 update 类道具时拼「攻击+3」这类反馈。
-// 与 Data/propertyNames.json 保持一致，但内联常量避免运行时加载依赖。
+// 内联常量，避免运行时再拉一份配置 JSON。
 const PROPERTY_NAMES = {
   hero: "勇士",
   lv: "等级",

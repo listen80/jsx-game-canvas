@@ -448,7 +448,7 @@ export default class Loader {
     return this.fetchInto("maps", id, `Maps/${id}.json`);
   }
 
-  // Data 目录的配置 JSON（如 propertyNames）。用独立 "data" 桶，
+  // Data 目录的配置 JSON（如 rules.json）。用独立 "data" 桶，
   // 与地图请求彻底隔离。
   loadJSON(id) {
     return this.fetchInto("data", id, `Data/${id}.json`);
