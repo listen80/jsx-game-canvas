@@ -5,6 +5,48 @@
   "ground": "ground",
   "bgm": "terror.mp3",
   "entry": { "x": 6, "y": 11 },
+  "onEnter": [
+    {
+      "unless": "flags.mt24Briefed:-1",
+      "events": [
+        {
+          "type": "if",
+          "condition": "flags.sealOpen:-1",
+          "yes": [
+            {
+              "type": "talk",
+              "data": [
+                "（花形门无声地合上——身后，再无退路。）",
+                "勇士：封印解开了，殿里的气息果然轻了许多。",
+                "（三把灵之杖归位，血影的力量被削去大半。）",
+                "勇士：公主就在前面，上！"
+              ]
+            },
+            {
+              "type": "setSaveByStr",
+              "data": "flags.mt24Briefed:1"
+            }
+          ],
+          "no": [
+            {
+              "type": "talk",
+              "data": [
+                "（花形门无声地合上——身后，再无退路。）",
+                "勇士：封印……还是没能解开。",
+                "（灵之杖没能送到仙子手中，血影仍是全盛之姿。）",
+                "（这一战，你没有胜算。）",
+                "勇士：既然退不回去，那就战到底。"
+              ]
+            },
+            {
+              "type": "setSaveByStr",
+              "data": "flags.mt24Briefed:1"
+            }
+          ]
+        }
+      ]
+    }
+  ],
   "mapTerrains": [
     [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
     [3, 5, 5, 5, 86, 86, 86, 86, 86, 5, 5, 5, 3],

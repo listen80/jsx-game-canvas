@@ -7,6 +7,7 @@ import { getFloorName } from "../utils/floorName.js";
 import { isBattleFailed, isInvincible, markBattleKilled, predictBattle, settleBattle } from "../utils/battle.js";
 import { anyModalOpen, closeAllModals, toggleModal } from "../utils/modals.js";
 import { entryStair, stairBackTo } from "../utils/stairs.js";
+import { pickEnterEvents, runEnterEvents } from "../utils/enterEvents.js";
 
 const getMapId = (data) =>
   typeof data === "string" ? data : data && (data.mapId || data.map);
@@ -441,6 +442,13 @@ export default {
             return;
           }
           snapshotAuto($state, $render, $config);
+          // 进层自动剧情（地图 JSON 的 onEnter）放在快照之后：自动存档的缩略图
+          // 里不该混进对话框。是否重放由数据自己用 flag 兜——这里不做去重，
+          // 否则读档进同一层时那句「封印没解开」就再也看不到了。
+          const enter = pickEnterEvents(map, $state);
+          if (enter) {
+            runEnterEvents(this, enter);
+          }
         });
       };
       snapshotWhenPainted();
