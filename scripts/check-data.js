@@ -94,6 +94,9 @@ function isWalkable(value, mappingById, x, y, removable) {
     // 暗墙揭示后是黄墙，永远不可通；单向箭头单独在 reachSet 里判方向。
     if (/Wall$/.test(info.name) || info.name === 'darkWall') return false;
     if (SOLID_TERRAINS.has(info.name) && !removable.has(`${x},${y}`)) return false;
+    // 塌方路面（rubble）：引擎里是非实心的 terrains 装饰，撞上去挡住并提示；
+    // 有 removeMapBlock 拆它的（MT4 小偷用榔头修 18 层路面）算事后可通。
+    if (info.name === 'rubble' && !removable.has(`${x},${y}`)) return false;
     return true;
   }
   // 星星/熔岩这类动画装饰平时不可踩；被 removeMapBlock 清掉后就是通路

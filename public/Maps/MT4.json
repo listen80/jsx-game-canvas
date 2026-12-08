@@ -95,6 +95,14 @@
                       "y": 10
                     }
                   }
+                },
+                {
+                  "type": "setSaveByStr",
+                  "data": "flags.mt18Road:1"
+                },
+                {
+                  "type": "message",
+                  "data": "第十八层的路面已经修通了。"
                 }
               ],
               "false": [
