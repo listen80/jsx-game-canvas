@@ -5,11 +5,11 @@
     {
       "type": "loadMap",
       "data": {
-        "map": "MT1",
-        "x": 6,
-        "y": 11,
-        "sx": 0,
-        "sy": 0
+        "mapId": "MT1",
+        "position": {
+          "x": 6,
+          "y": 11
+        }
       }
     }
   ]
