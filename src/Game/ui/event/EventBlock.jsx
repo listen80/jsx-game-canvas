@@ -61,6 +61,10 @@ const FRAME_SCALE = { boss: 3 };
 
 function transform(value, $loader) {
   const mapInfo = $loader.getResource("mapping")[value];
+  // 数据竞态 / 脏格值在 mapping 里查不到时，先按空图元返回，不能直接解构崩溃。
+  if (!mapInfo) {
+    return { type: "terrains", name: null, image: null, sy: 0, cnName: "", maxTick: 1 };
+  }
   const { type, name } = mapInfo;
   // 暗墙/单向箭头没有图集数据（sprites.terrains 里查不到，直接解构会崩）：
   // 暗墙渲染为空（隐形障碍，撞上后揭示为黄墙），箭头用文字符号绘制。
@@ -74,7 +78,12 @@ function transform(value, $loader) {
       maxTick: 1,
     };
   }
-  const spritesInfo = $loader.getResource("sprites")[type][name];
+  const spriteTable = $loader.getResource("sprites")[type];
+  const spritesInfo = spriteTable && spriteTable[name];
+  // 图集表里缺该条目（竞态/未收录）时同样按空图元兜底，避免展开与取值崩溃。
+  if (!spritesInfo) {
+    return { type, name, image: null, sy: 0, cnName: name, maxTick: 1 };
+  }
 
   const typeToMaxTick = {
     animates: 4,
