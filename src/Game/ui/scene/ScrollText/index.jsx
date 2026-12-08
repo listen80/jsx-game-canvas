@@ -6,6 +6,13 @@ export default {
 
     this.textArr = text.split("\n");
 
+    // 结局场景（事件链是 gotoTitle）：不允许点击跳过，必须等文本自然滚到
+    // 最底部才出确认按钮；序章仍保留点击直达结尾。
+    const events = Array.isArray(this.$state.map && this.$state.map.events)
+      ? this.$state.map.events
+      : [];
+    this.isEnding = events.some((e) => e.type === "gotoTitle");
+
     const screenWidth = this.$config.screen.width;
     const screenHeight = this.$config.screen.height;
 
@@ -109,14 +116,15 @@ export default {
       <view
         {...this.continueMessage}
         onClick={this.onClick}
-        text="点击继续"
+        text={this.isEnding ? "确 认" : "点击继续"}
       ></view>
     );
   },
 
   // 滚动中的点击 = 直接跳到结尾（长文本不必干等），落点在「点击继续」上。
+  // 结局禁用：必须自然滚到底，不能跳过剧情。
   skipScroll() {
-    if (this.ready) {
+    if (this.ready || this.isEnding) {
       return;
     }
     this.scrollText.position.y = -this.max;
@@ -126,11 +134,12 @@ export default {
   renderScrollText() {
     const { lineHeight } = this;
     // 文字节点自身没有 size，点不中；外面套一层满屏透明 view 承载「点击跳过」。
+    // 结局不绑点击，满屏点按不做任何事。
     return (
       <view
         position={{ x: 0, y: 0 }}
         size={{ width: this.screenWidth, height: this.screenHeight }}
-        onClick={this.skipScroll}
+        onClick={this.isEnding ? undefined : this.skipScroll}
       >
         <view {...this.scrollText}>
           {this.textArr.map((text, index) => (
