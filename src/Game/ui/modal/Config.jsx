@@ -1,5 +1,4 @@
 import * as save from "../../utils/save";
-import { isDev } from "../../utils/dev";
 import { isOutsidePanel } from "../../utils/modals";
 import {
   isRecording,
@@ -42,15 +41,20 @@ export default {
         // FPS 默认不显示：只有玩家在设置里主动打开才画右上角数字
         showFps: false,
         stepMs: 140,
-        // dev 模式（本机）默认开启作弊传送；线上默认关闭
-        cheatMode: isDev(),
+        // 任意飞翔：右键直接瞬移到目标格（原作弊传送），默认关闭
+        cheatMode: false,
+        // 全图开放：洞察/罗盘/商店免门槛，罗盘列全部楼层、商店列全部店铺
+        freeAccess: false,
         quickBattle: false,
         invincible: false,
       };
     }
-    // 旧存档没有该字段时：dev 默认开、线上默认关
+    // 旧存档没有该字段时一律默认关闭，不再按本机/线上环境区分
     if (save.settings.cheatMode === undefined) {
-      save.settings.cheatMode = isDev();
+      save.settings.cheatMode = false;
+    }
+    if (save.settings.freeAccess === undefined) {
+      save.settings.freeAccess = false;
     }
     // 旧存档默认关闭快速战斗，保留原来的战斗面板体验
     if (save.settings.quickBattle === undefined) {
@@ -289,16 +293,17 @@ export default {
         {this.renderSpeedRow(5.46, settings.stepMs)}
         {this.renderToggleRow(6.18, "快速战斗", "quickBattle", !!settings.quickBattle)}
 
-        {this.renderSection(6.9, "测试模块")}
-        {this.renderToggleRow(7.55, "作弊模式", "cheatMode", settings.cheatMode !== false)}
-        {this.renderToggleRow(8.27, "无敌模式", "invincible", !!settings.invincible)}
+        {this.renderSection(6.7, "测 试")}
+        {this.renderToggleRow(7.32, "任意飞翔", "cheatMode", settings.cheatMode !== false)}
+        {this.renderToggleRow(8.04, "全图开放", "freeAccess", !!settings.freeAccess)}
+        {this.renderToggleRow(8.76, "无敌模式", "invincible", !!settings.invincible)}
 
-        {this.renderSection(9.02, "录 像")}
-        {this.renderRecordRow(9.67)}
+        {this.renderSection(9.48, "录 像")}
+        {this.renderRecordRow(10.13)}
 
         <view
           text="提示：录像会连起点存档一起保存，回放自动从录制时的状态重演"
-          position={{ x: 0.5, y: 10.55 }}
+          position={{ x: 0.5, y: 10.95 }}
           size={{ width: 12, height: 0.5 }}
           style={{ font: SMALL_FONT, textAlign: "left", fillStyle: PANEL.muted }}
         />

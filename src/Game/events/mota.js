@@ -22,11 +22,11 @@ const toggleUnlocked = ($state, $event, flag, unlocked, message) => {
 };
 
 export default {
-  // 洞察要圣光徽（dev 模式免道具）
+  // 洞察要圣光徽（「全图开放」免道具）
   [toggleShowEnemyInfo](data, { $state, $event }) {
     toggleUnlocked($state, $event, "showEnemyInfo", hasAbility($state, "book"), LOCK_MESSAGES.insight);
   },
-  // 罗盘要风之罗盘（dev 模式免道具）
+  // 罗盘要风之罗盘（「全图开放」免道具）
   [toggleShowCompass](data, { $state, $event }) {
     toggleUnlocked($state, $event, "showCompass", hasAbility($state, "compass"), LOCK_MESSAGES.compass);
   },
