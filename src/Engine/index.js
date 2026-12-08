@@ -108,7 +108,12 @@ export default class Engine {
         // rAF 循环断掉：next() 不执行则游戏永久停帧，而 $running 仍为 true
         // 又让 gameStart() 的重入保护拒绝重启，只能刷新页面。
         try {
-          this.gameKeyFrame();
+          // 页面切到后台时不渲染：rAF 自身会降频，但整棵树每帧重建 + 重绘
+          // 仍是纯浪费。游戏内计时都用绝对时间戳，跳过帧不会让剧情/限时走样，
+          // 回到前台第一帧立刻补上。
+          if (typeof document === "undefined" || !document.hidden) {
+            this.gameKeyFrame();
+          }
           // 正常帧清零；同一错误只在首次出现时打印，恢复后再次出错还能再报。
           this.$frameErrors = 0;
           this.$lastFrameError = null;

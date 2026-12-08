@@ -7,18 +7,27 @@ import {
   MINI_FONT,
 } from "../../modal/theme";
 
-// 背景石墙铺满整屏；金色外框 + 内细线做「古堡大门」的感觉，
-// 中间是标题、菜单，左右各站一个角色做构图，下方一条道具带做点缀。
-// 坐标全部按 config.screen 的格数换算，换分辨率不用重排。
-// 注意：position 只放 x/y，宽高一律走 size —— 引擎的居中（align=center /
-// textBaseline=middle）是按 size 的宽高偏移的，写进 position 会被直接忽略。
+// 标题页按「一张海报」的思路排：顶部小字 → 巨大标题 → 副标题 → 菜单
+// → 中缝分隔线 → 道具带 → 底部操作提示。
+// 左右两名角色做对角构图（勇者左下、魔龙右上），中间留白给标题与菜单，
+// 视觉重心落在中轴，不再两边都挤在菜单高度上。
+//
+// 文本对齐约定（引擎行为）：getNodeOffset 只在 align/verticalAlign 上偏移，
+// drawTextAt 又只在 textAlign/textBaseline 上偏移，两边同时设置会偏移两次。
+// 因此这里统一「position 给矩形左上角 + size 给矩形尺寸 + style 里显式写
+// textAlign/textBaseline」，不再叠 align，避免居中算两遍。
+const TEXT_CENTER = {
+  textAlign: "center",
+  textBaseline: "middle",
+};
+
 export default {
   onCreate() {
     const { width, height } = this.$config.screen;
     this.w = width;
     this.h = height;
 
-    // 左右装饰：主角站在左、魔龙站在右，都是游戏内真实图元
+    // 左右装饰：主角站在左、魔龙悬在右，都是游戏内真实图元
     const sprites = this.$loader.getResource("sprites") || {};
     this.dragon = sprites.boss && sprites.boss.magicDragon;
     // 道具带只挑有图元的，缺图元时自动跳过，不会出现空格子
@@ -26,12 +35,23 @@ export default {
       .map((id) => ({ id, sprite: sprites.items && sprites.items[id] }))
       .filter((item) => item.sprite);
 
+    // 菜单：比旧版更宽更高（7 格 × 1 格），20px 楷体，和巨大标题配得上
+    this.menuW = 7;
+    this.menuH = 1;
+    this.menuGap = 0.42;
+    // verticalAlign middle 会把整个菜单块以 menuY 为中线，所以给的是块中心
+    this.menuY = 7.2;
     this.menu = {
-      position: { x: width / 2, y: 7.35 },
-      size: { width: 5.6, height: 3.2 },
+      position: { x: width / 2, y: this.menuY },
+      size: { width: this.menuW, height: this.menuH * 2 + this.menuGap },
       align: "center",
       verticalAlign: "middle",
-      optionSize: { width: 5.6, height: 1.15, gap: 0.42 },
+      optionSize: {
+        width: this.menuW,
+        height: this.menuH,
+        gap: this.menuGap,
+        font: "20px 楷体",
+      },
       options: [
         { text: "开 始 冒 险", event: "startGame" },
         { text: "继 续 前 进", event: "loadGame" },
@@ -91,37 +111,81 @@ export default {
     }
   },
 
+  // 单行置中文字的公共属性：整屏宽一行，垂直中线落在 y + height/2
+  centeredLine(y, height) {
+    return {
+      position: { x: 0, y },
+      size: { width: this.w, height },
+    };
+  },
+
+  // 标题两侧的短饰线：只延到字外侧，不压「魔塔」两个字
+  renderTitleFlourish() {
+    const y = 4.62;
+    const diamond = (x, dy) => (
+      <view
+        text="◆"
+        position={{ x, y: y + dy }}
+        size={{ width: 0.4, height: 0.4 }}
+        style={{ ...TEXT_CENTER, font: "11px 楷体", fillStyle: "rgba(255,209,102,0.75)" }}
+      ></view>
+    );
+    return (
+      <>
+        <view
+          position={{ x: 6.5, y }}
+          size={{ width: 2.1, height: 0.05 }}
+          bgColor="rgba(255,209,102,0.42)"
+        ></view>
+        <view
+          position={{ x: 14.4, y }}
+          size={{ width: 2.1, height: 0.05 }}
+          bgColor="rgba(255,209,102,0.42)"
+        ></view>
+        {diamond(6.05, -0.18)}
+        {diamond(16.55, -0.18)}
+      </>
+    );
+  },
+
   renderDecor() {
     const { dragon, items } = this;
-    // 道具带：0.75 格图标，间距 1.15，整体居中在 y=9.9
-    const icon = 0.75;
-    const step = 1.15;
+    // 道具带：1 格图标，间距 1.5，整体居中在 y=9.8
+    const icon = 1;
+    const step = 1.5;
     const total = items.length * icon + (items.length - 1) * (step - icon);
     const startX = this.w / 2 - total / 2;
     return (
       <>
-        {/* 主角：2 格，底座一条金线，像站在台阶上 */}
+        {/* 勇者：站在左下，脚下一块淡金台面 */}
         <view
           image="Characters/hero"
-          position={{ x: 4.55, y: 5.95 }}
-          size={{ width: 2, height: 2 }}
+          position={{ x: 2.3, y: 5.05 }}
+          size={{ width: 2.3, height: 2.3 }}
           sposition={{ sx: 0, sy: 0 }}
           spixelRatio={{ swidth: 1, sheight: 1 }}
         ></view>
         <view
-          position={{ x: 4.2, y: 8.03 }}
-          size={{ width: 2.7, height: 0.05 }}
-          bgColor="rgba(255,209,102,0.45)"
+          position={{ x: 1.95, y: 7.25 }}
+          size={{ width: 3, height: 0.06 }}
+          bgColor="rgba(255,209,102,0.5)"
+        ></view>
+        {/* 魔龙脚下的一点暗红光晕：压住构图右下角，不抢标题 */}
+        <view
+          position={{ x: 15.8, y: 6.5 }}
+          size={{ width: 3.4, height: 0.7 }}
+          bgColor="rgba(150,40,40,0.10)"
         ></view>
 
-        {/* 魔龙：图集里一帧 3×3 格，按原生尺寸摆，别再放大 */}
+        {/* 魔龙：图集里一帧 3×3 格，按原生尺寸摆 */}
         {dragon ? (
           <view
             image="boss"
-            position={{ x: 16.4, y: 5.9 }}
+            position={{ x: 16.2, y: 3.85 }}
             size={{ width: 3, height: 3 }}
             sposition={{ sx: dragon.sx || 0, sy: dragon.sy || 0 }}
             spixelRatio={{ swidth: 3, sheight: 3 }}
+            style={{ globalAlpha: 0.92 }}
           ></view>
         ) : null}
 
@@ -129,7 +193,7 @@ export default {
           <view
             key={item.id}
             image="items"
-            position={{ x: startX + index * step, y: 9.9 }}
+            position={{ x: startX + index * step, y: 9.62 }}
             size={{ width: icon, height: icon }}
             sposition={{ sx: 0, sy: item.sprite.sy || 0 }}
             spixelRatio={{ swidth: 1, sheight: 1 }}
@@ -147,77 +211,103 @@ export default {
 
     return (
       <>
-        {/* 底：近黑的夜空 + 石墙纹理（压一层黑，只留暗纹） */}
+        {/* 底：近黑夜空 + 石墙暗纹 + 上下渐隐，做出「从塔底往上望」的纵深 */}
         <view size={{ width: w, height: h }} bgColor="#04060a"></view>
         <view size={{ width: w, height: h }} bgImage="Background/blueWall"></view>
-        <view size={{ width: w, height: h }} bgColor="rgba(4,6,10,0.80)"></view>
+        <view size={{ width: w, height: h }} bgColor="rgba(4,6,10,0.78)"></view>
+        <view
+          position={{ x: 0, y: 0 }}
+          size={{ width: w, height: 3.2 }}
+          bgColor="rgba(0,0,0,0.55)"
+        ></view>
+        <view
+          position={{ x: 0, y: h - 2.6 }}
+          size={{ width: w, height: 2.6 }}
+          bgColor="rgba(0,0,0,0.45)"
+        ></view>
 
-        {/* 外框 + 内细线 + 四角金钉 */}
+        {/* 外框 + 内细线 */}
         <view
-          position={{ x: 1.2, y: 0.5 }}
-          size={{ width: w - 2.4, height: h - 1 }}
-          border={{ width: 2, color: "rgba(255,209,102,0.36)" }}
-          bgColor="rgba(8,11,17,0.55)"
+          position={{ x: 1.0, y: 0.45 }}
+          size={{ width: w - 2, height: h - 0.9 }}
+          border={{ width: 2, color: "rgba(255,209,102,0.34)" }}
+          bgColor="rgba(8,11,17,0.5)"
         ></view>
         <view
-          position={{ x: 1.55, y: 0.85 }}
-          size={{ width: w - 3.1, height: h - 1.7 }}
-          border={{ width: 1, color: "rgba(255,255,255,0.09)" }}
+          position={{ x: 1.3, y: 0.72 }}
+          size={{ width: w - 2.6, height: h - 1.44 }}
+          border={{ width: 1, color: "rgba(255,255,255,0.08)" }}
         ></view>
+        {/* 四角菱形：比小方点更像古籍书页的压角 */}
         {[
-          { x: 1.34, y: 0.64 },
-          { x: w - 1.54, y: 0.64 },
-          { x: 1.34, y: h - 0.84 },
-          { x: w - 1.54, y: h - 0.84 },
+          { x: 0.62, y: 0.08 },
+          { x: w - 1.02, y: 0.08 },
+          { x: 0.62, y: h - 0.48 },
+          { x: w - 1.02, y: h - 0.48 },
         ].map((corner, index) => (
           <view
             key={index}
+            text="◆"
             position={corner}
-            size={{ width: 0.16, height: 0.16 }}
-            bgColor="rgba(255,209,102,0.75)"
+            size={{ width: 0.4, height: 0.4 }}
+            style={{ ...TEXT_CENTER, font: "11px 楷体", fillStyle: "rgba(255,209,102,0.8)" }}
           ></view>
         ))}
 
-        {/* 标题：112px 行楷 + 暖色外发光。行楷字脚会比字号再往下探一点，
-            所以下面不再压通栏金线，改用「── 副标题 ──」的短饰线，避免穿字 */}
+        {/* 顶部小字：先给一个「这是哪款游戏」的横向标识 */}
         <view
-          text={this.$config.title}
-          position={{ x: 5.5, y: 0.8 }}
-          size={{ width: 12, height: 3.5 }}
+          {...this.centeredLine(0.92, 0.45)}
+          text="T H E   T O W E R   O F   M O T A"
           style={{
-            font: "112px 楷体",
+            ...TEXT_CENTER,
+            font: MINI_FONT,
+            fillStyle: "rgba(255,209,102,0.55)",
+          }}
+        ></view>
+
+        {/* 大标题：整屏宽居中；84px 让字脚不压到下面的饰线与副标题 */}
+        <view
+          {...this.centeredLine(1.45, 3)}
+          text={this.$config.title}
+          style={{
+            ...TEXT_CENTER,
+            font: "84px 楷体",
             fillStyle: PANEL.gold,
-            shadowColor: "rgba(255,150,50,0.55)",
+            shadowColor: "rgba(255,150,50,0.6)",
             shadowBlur: 26,
             shadowOffsetY: 3,
           }}
         ></view>
 
-        {/* 副标题：上面一颗小菱形做分隔。不画通栏读线/两侧饰线——
-            楷体的字距比字号宽，横线很容易压在字上，反而难看 */}
+        {this.renderTitleFlourish()}
+
+        {/* 副标题：与标题拉开一层呼吸 */}
         <view
-          text="◆"
-          position={{ x: 11.0, y: 4.58 }}
-          size={{ width: 1, height: 0.36 }}
-          style={{ font: "14px 楷体", fillStyle: "rgba(255,209,102,0.85)" }}
-        ></view>
-        <view
+          {...this.centeredLine(5.15, 0.5)}
           text="二十四层 · 复刻版"
-          position={{ x: 5.5, y: 4.92 }}
-          size={{ width: 12, height: 0.5 }}
-          style={{ font: SMALL_FONT, fillStyle: PANEL.muted }}
+          style={{ ...TEXT_CENTER, font: SMALL_FONT, fillStyle: PANEL.muted }}
         ></view>
 
         {this.renderDecor()}
 
         <Select {...this.menu} style={this.style} onConfirm={this.onConfirm}></Select>
 
+        {/* 中缝分隔线：把菜单 / 道具带 / 提示压到下半部 */}
+        <view
+          position={{ x: 1.6, y: 9.18 }}
+          size={{ width: w - 3.2, height: 0.04 }}
+          bgColor="rgba(255,209,102,0.22)"
+        ></view>
+
         {/* 底部操作提示 */}
         <view
-          text="↑ ↓ 选择 · 回车确认 · 点击亦可"
-          position={{ x: 5.5, y: 11.1 }}
-          size={{ width: 12, height: 0.45 }}
-          style={{ font: MINI_FONT, fillStyle: PANEL.muted }}
+          {...this.centeredLine(11.15, 0.45)}
+          text="方向键 / 点击选择 · 回车确认"
+          style={{
+            ...TEXT_CENTER,
+            font: MINI_FONT,
+            fillStyle: "rgba(154,165,177,0.9)",
+          }}
         ></view>
       </>
     );

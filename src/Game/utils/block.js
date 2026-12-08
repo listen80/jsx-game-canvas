@@ -1,3 +1,5 @@
+import { blockDisplayName, getRules, terrainRule } from "./rules";
+
 // 图块/障碍在 mapsDestroyTerrains 与 blockRegistry 里的唯一键格式。
 // 历史上有 String([mapId,x,y]) 与 [mapId,x,y].join(",") 两种写法，
 // 结果相同但容易在新增代码时写偏，统一走这里。
@@ -13,14 +15,20 @@ export function markDestroyed($state, key, next) {
   next && next();
 }
 
-// 需要钥匙才能开的门（门本身是实心块：撞门时站在门前，不会踩上门格）
+// 需要钥匙才能开的门。图元级配置（哪把钥匙、钥匙叫什么、缺钥匙说什么）
+// 全部在 Data/rules.json 的 terrains 里，这里只保留「哪些是钥匙门」这一结构，
+// 供渲染/命中判定复用（真正的交互文案由规则表提供）。
 export const KEY_DOORS = ["yellowDoor", "redDoor", "blueDoor"];
 
 // 纯障碍门：钢门在原版里是堵死的隔断，撞上去只该停在门前，不能踩上去。
 // 特殊门（花形门）同样不该踩穿：MT2 那扇要等小偷来开，MT23s 那扇要三杖齐备。
 // 早先只把黄/红/蓝门算实心，它们落到 Floor 的「/Door$/ 撞门后可进入」分支，
 // 撞一下就走上去了 —— MT22 的钢门墙、MT2 的小偷门因此形同虚设。
-export const SOLID_TERRAINS = ["steelDoor", "specialDoor"];
+// 现在「是否实心」也由图元规则（terrains.<name>.solid）决定，代码不再点名。
+export function isSolidTerrain(name) {
+  const rule = terrainRule(name);
+  return rule.solid === true;
+}
 
 // 暗墙：外观与空地相同的隐形墙。首次撞上揭示为黄墙（写入 save.revealedDarkWalls
 // 永久记录，读档/换层回来仍是墙），BFS 与实心判定都把它当障碍。
@@ -42,38 +50,11 @@ export const ARROW_GLYPHS = {
   arrowRight: "→",
 };
 
-// 图块英文 name → 中文名，用于撞上障碍时的屏幕提示（「前面是岩浆，无法通过」）。
-// mapping.dat 只有英文 id，没有中文列；这里覆盖所有会挡路或值得点名的图元。
-// 没收录的走兜底「障碍物」，避免提示里冒出英文或空白。
-const BLOCK_NAMES = {
-  yellowWall: "黄墙",
-  whiteWall: "白墙",
-  blueWall: "蓝墙",
-  darkWall: "暗墙",
-  star: "星星",
-  lava: "岩浆",
-  ice: "冰面",
-  steelDoor: "钢门",
-  specialDoor: "花形门",
-  rubble: "塌方路面",
-  yellowDoor: "黄门",
-  redDoor: "红门",
-  blueDoor: "蓝门",
-  arrowUp: "向上箭头",
-  arrowDown: "向下箭头",
-  arrowLeft: "向左箭头",
-  arrowRight: "向右箭头",
-  upFloor: "上楼楼梯",
-  downFloor: "下楼楼梯",
-};
-
-// 取一个图块的中文名；非图块（怪物/道具/NPC）或没收录的给兜底文案。
+// 取一个图块的中文名。名称表在 Data/rules.json 的 blockNames；
+// 未收录的（怪物/道具/NPC）走 unknownBlock 兜底文案。
 export function blockName(block) {
   const d = block && block.data;
-  if (!d) {
-    return "障碍物";
-  }
-  return BLOCK_NAMES[d.name] || "障碍物";
+  return blockDisplayName(d && d.name);
 }
 
 export const isDarkWallBlock = (block) =>
@@ -88,6 +69,7 @@ export const arrowDirOf = (block) => {
 // 主角撞上去不能踩上该格，只能停在相邻格触发它的交互。
 // - NPC（仙子/商人/老爷爷…）：撞上触发对话，人物不移动到 NPC 身上
 // - 门：撞上先判钥匙，有钥匙开门、无钥匙弹提示，人物同样不移动到门格
+// 规则表里标了 solid 的图元（钥匙门、钢门、花形门）都算实心。
 export function isSolidBlock(block) {
   if (!block || !block.data) {
     return false;
@@ -96,8 +78,14 @@ export function isSolidBlock(block) {
   if (type === "npcs") {
     return true;
   }
-  if (type === "terrains" && (KEY_DOORS.includes(name) || SOLID_TERRAINS.includes(name))) {
+  if (type === "terrains" && isSolidTerrain(name)) {
     return true;
   }
   return false;
 }
+
+// 规则表里配了 keyItem 的图元就是钥匙门，撞上时走「先扣钥匙、再开门」。
+export const isKeyDoor = (name) => KEY_DOORS.includes(name) || !!terrainRule(name).keyItem;
+
+// 供调试面板/校验脚本取当前生效的规则快照。
+export const currentRules = () => getRules();

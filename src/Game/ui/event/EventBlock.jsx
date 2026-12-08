@@ -1,4 +1,5 @@
-import { getBlockKey, isSolidBlock, KEY_DOORS, SOLID_TERRAINS, DARK_WALL, ARROW_DIRS, ARROW_GLYPHS } from "@/utils/block";
+import { getBlockKey, isSolidBlock, isKeyDoor, isSolidTerrain, DARK_WALL, ARROW_DIRS, ARROW_GLYPHS } from "@/utils/block";
+import { blockDisplayName, ruleText, terrainRule } from "@/utils/rules";
 import { isBattleFailed } from "@/utils/battle";
 import { convertPropertyStr, isMultiply } from "@/utils/format";
 import { saveAuto } from "@/utils/save";
@@ -287,11 +288,20 @@ export default {
     }, DOOR_FRAME_COUNT * DOOR_FRAME_MS);
   },
 
+  // 当前地图自带的规则覆盖（地图 JSON 的 rules 字段），没有就交给全局规则表。
+  mapRules() {
+    const maps = this.$loader.getResource("maps") || {};
+    return (maps[this.$state.mapId] && maps[this.$state.mapId].rules) || null;
+  },
+
   // 撞门时的钥匙判定：有钥匙就开门（播动画），没钥匙弹提示。
+  // 需要哪把钥匙、钥匙的中文名、缺钥匙时说什么，全部取自 Data/rules.json
+  // 的 terrains.<门名>，代码只按配置执行。
   // 返回 true = 事件已受理（门会打开），false = 拒绝（没有钥匙）。
   tryOpenDoor() {
     const { name } = this.data;
-    const key = name.slice(0, -4) + "Key";
+    const rule = terrainRule(name, this.mapRules());
+    const key = rule.keyItem || `${name.slice(0, -4)}Key`;
     if (this.doorAnim) {
       // 开门动画进行中：不再重复扣钥匙，也不重复触发
       return false;
@@ -304,10 +314,12 @@ export default {
       this.openDoor();
       return true;
     }
-    const i18n = ["黄色钥匙", "红色钥匙", "蓝色钥匙"];
     // 开门失败（缺钥匙）：与全局失败提示统一用 sell.mp3
     this.$sound && this.$sound.play("se", "sell.mp3");
-    this.$event.emit("message", `你没有${i18n[KEY_DOORS.indexOf(name)]}`);
+    this.$event.emit(
+      "message",
+      ruleText(rule.blockedMessage || "keyDoorLocked", { key: rule.keyName || "钥匙" })
+    );
     return false;
   },
 
@@ -393,15 +405,17 @@ export default {
     } else if (type === "terrains") {
       // 黄/红/蓝门：撞门时先判钥匙。有钥匙就扣钥匙 + 播开门动画（门在动画
       // 播完后才消失，期间门仍然实心）；没钥匙弹提示，人物停在门前。
-      if (KEY_DOORS.includes(name)) {
+      if (isKeyDoor(name)) {
         return this.tryOpenDoor();
       }
       // 实心门：不带钥匙逻辑，就是一面墙。带事件链的（MT10 可撞开的钢门、
       // MT23s 校验三杖的花形门）在上面 `if (this.event)` 已处理过，
       // 走到这里说明它真的挡死了（如 MT2 等小偷来开的那扇）。
-      if (SOLID_TERRAINS.includes(name)) {
-        const tip = name === "specialDoor" ? "这扇门打不开，得找人帮忙" : "这扇钢门打不开";
-        this.$event.emit("message", tip);
+      // 说什么由规则表 terrains.<name>.blockedMessage 决定（空串则不吭声）。
+      if (isSolidTerrain(name)) {
+        const rule = terrainRule(name, this.mapRules());
+        const message = rule.blockedMessage === undefined ? "blocked" : rule.blockedMessage;
+        this.$event.emit("message", ruleText(message, { name: blockDisplayName(name) }));
         return false;
       }
     }

@@ -46,7 +46,7 @@
           "type": "requireFlag",
           "data": {
             "check": "items.wand0:-1&items.wand1:-1&items.wand2:-1",
-            "message": "花形门上还压着封印——冰、炎、心三把灵之杖缺一不可。"
+            "message": "花形门上还压着封印，冰、炎、心三把灵之杖缺一不可。"
           }
         },
         {
