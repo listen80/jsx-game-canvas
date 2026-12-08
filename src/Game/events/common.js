@@ -8,6 +8,7 @@ import { isBattleFailed, isInvincible, markBattleKilled, predictBattle, settleBa
 import { anyModalOpen, closeAllModals, toggleModal } from "../utils/modals.js";
 import { entryStair, stairBackTo } from "../utils/stairs.js";
 import { pickEnterEvents, runEnterEvents } from "../utils/enterEvents.js";
+import { ruleText } from "../utils/rules.js";
 
 const getMapId = (data) =>
   typeof data === "string" ? data : data && (data.mapId || data.map);
@@ -146,7 +147,8 @@ const battle = "battle";
 const enemy = "enemy";
 const closeBattle = "closeBattle";
 
-const enemyName = (enemy) => (enemy && (enemy.cnName || enemy.name)) || "这只怪物";
+const enemyName = (enemy) =>
+  (enemy && (enemy.cnName || enemy.name)) || ruleText("enemyFallback");
 
 // 有专属叫声资源的怪物（public/Sound/enemy/，文件名 = mapping.dat 的怪物 id）。
 // 其余怪物没有录音，不存在对应文件就不播，避免无谓的 404 下载。
@@ -159,7 +161,7 @@ const startBattle = (emit, enemy, { $state, $sound, $render, $config }, next) =>
   if (isBattleFailed($state, blockKey)) {
     // 失败/受阻统一音效：与全局失败提示共用 sell.mp3
     $sound && $sound.play("se", "sell.mp3");
-    emit("message", `「${enemyName(enemy)}」曾让你战败，无法再次攻击`);
+    emit("message", ruleText("battleLost", { enemy: enemyName(enemy) }));
     return false;
   }
 
@@ -170,9 +172,9 @@ const startBattle = (emit, enemy, { $state, $sound, $render, $config }, next) =>
   if (!canWin) {
     $sound && $sound.play("se", "sell.mp3");
     const reason = predict.heroHit <= 0
-      ? "攻击不足以破防"
-      : `预计损失 ${predict.damage} 点生命，你只有 ${$state.save.hero.hp} 点`;
-    emit("message", `「${enemyName(enemy)}」打不过：${reason}`);
+      ? ruleText("battleNoBreak")
+      : ruleText("battleCantWin", { damage: predict.damage, hp: $state.save.hero.hp });
+    emit("message", ruleText("battleBlocked", { enemy: enemyName(enemy), reason }));
     return false;
   }
 
@@ -208,7 +210,11 @@ const startBattle = (emit, enemy, { $state, $sound, $render, $config }, next) =>
     $state.battleBlockKey = null;
     $state.battleCallback = null;
     $state.enemy = null;
-    emit("message", `快速战斗：击败${enemyName(enemy)}，获得${result.money}金币、${result.exp}经验`);
+    emit("message", ruleText("quickBattle", {
+      enemy: enemyName(enemy),
+      money: result.money,
+      exp: result.exp,
+    }));
     next && next();
     return true;
   }
@@ -248,7 +254,7 @@ export default {
     const stored = save.loadGame() || (slot && slot.save);
     if (!stored) {
       $sound && $sound.play("se", "sell.mp3");
-      this.emit("message", "没有找到存档");
+      this.emit("message", ruleText("saveMissing"));
       return;
     }
     applyStoredSave($state, $config, $sound, stored);
@@ -256,14 +262,14 @@ export default {
     // 读档音效放在 gotoMap 之后：gotoMap 一进来会 stopAll，先播会被清掉
     $sound && $sound.play("se", "load.mp3");
     const floorName = getFloorName($state.save.mapId, $state.map);
-    this.emit("message", `已回到${floorName}`);
+    this.emit("message", ruleText("backToFloor", { floor: floorName }));
   },
 
   [saveGame](data, { $state, $sound }) {
     save.saveGame($state.save);
     // 存读档一族统一用 load.mp3（读档成功同款）
     $sound && $sound.play("se", "load.mp3");
-    this.emit("message", "存档成功");
+    this.emit("message", ruleText("saveOk"));
   },
 
   // 存档/读档弹窗：开存档前先截当前画面，避免截到弹窗遮罩。
@@ -285,7 +291,7 @@ export default {
     // 第 4 位是自动存档（战斗/开门/换层前自动快照），不允许手动覆盖
     if (index === save.AUTO_SLOT_INDEX) {
       $sound && $sound.play("se", "sell.mp3");
-      this.emit("message", "存档位 4 是自动存档，系统会在战斗/开门/换层前自动更新");
+      this.emit("message", ruleText("saveAutoSlot", { index: save.AUTO_SLOT_INDEX + 1 }));
       return;
     }
     try {
@@ -295,10 +301,10 @@ export default {
       $state.showSaveSlots = false;
       // 存读档一族统一用 load.mp3
       $sound && $sound.play("se", "load.mp3");
-      this.emit("message", `已存入存档位 ${index + 1}`);
+      this.emit("message", ruleText("saveDone", { index: index + 1 }));
     } catch (error) {
       $sound && $sound.play("se", "sell.mp3");
-      this.emit("message", "存档失败，存储空间可能已满");
+      this.emit("message", ruleText("saveFail"));
     }
   },
 
@@ -308,7 +314,7 @@ export default {
     }
     const slot = save.loadSlot(index);
     if (!slot || !slot.save) {
-      this.emit("message", `存档位 ${index + 1} 是空的`);
+      this.emit("message", ruleText("saveEmpty", { index: index + 1 }));
       return;
     }
     applyStoredSave($state, $config, $sound, slot.save);
@@ -319,7 +325,7 @@ export default {
     this.emit("gotoMap", $state.save.mapId);
     // 读档音效放在 gotoMap 之后：gotoMap 一进来会 stopAll，先播会被清掉
     $sound && $sound.play("se", "load.mp3");
-    this.emit("message", `已读取存档位 ${index + 1}`);
+    this.emit("message", ruleText("loadDone", { index: index + 1 }));
   },
 
   // 录像回放的起点恢复：把录制时抓下的存档装回游戏。
@@ -350,9 +356,9 @@ export default {
     }
     try {
       save.clearSlot(index);
-      this.emit("message", `已清除存档位 ${index + 1}`);
+      this.emit("message", ruleText("clearDone", { index: index + 1 }));
     } catch (error) {
-      this.emit("message", "清除存档失败");
+      this.emit("message", ruleText("clearFail"));
     }
   },
 
@@ -462,7 +468,7 @@ export default {
       // 并消化 Promise 避免 unhandled rejection 把控制台刷红。
       // 进层快照没拍成，就别把 skipAutoOnce 留到下一次战斗去吞快照。
       $state.skipAutoOnce = false;
-      this.emit("message", "地图加载失败，请稍后重试");
+      this.emit("message", ruleText("mapLoadFail"));
     });
   },
 
@@ -551,7 +557,7 @@ export default {
       return true;
     }
     $sound && $sound.play("se", "sell.mp3");
-    this.emit("message", (data && data.message) || "这里还被封印着，暂时过不去。");
+    this.emit("message", ruleText((data && data.message) || "sealedBlocked"));
     return false;
   },
 
