@@ -2,11 +2,40 @@ import { PANEL, BUTTON_FONT, MOVIE_FONT } from "../../modal/theme";
 
 const DEFAULT_DURATION = 2600;
 
-// 数据驱动的过场场景：地图 JSON 里写 movie 数组即可，每帧可配 image / text / duration。
-// 自动按 duration 播放，点击可提前推进；最后一帧结束后跳到 nextMapId（默认 MT0）。
+// 拼接视频地址：支持绝对 URL，否则按 videoBase 目录 + 文件名组合。
+function joinUrl(base, name) {
+  if (!name) {
+    return "";
+  }
+  if (/^https?:\/\//.test(name)) {
+    return name;
+  }
+  const b = (base || "").replace(/\/+$/, "");
+  return b ? `${b}/${name}` : name;
+}
+
+// 数据驱动的过场场景：
+// - 视频模式：地图 JSON 配 `video`（文件名）+ `videoBase`（目录，默认 Movies），
+//   自动播放，播完点击画面跳到 nextMapId；
+// - 帧模式（兜底）：`movie` 数组逐帧配 image / text / duration，点击推进。
 export default {
   onCreate() {
     const map = this.$state.map || {};
+    this.nextMapId = map.nextMapId || "MT0";
+    this.fired = false;
+    this.finished = false;
+
+    // 视频模式：地图配 video 文件名 + videoBase 目录。
+    this.videoName = map.video || "";
+    this.videoBase = map.videoBase || "Movies";
+    this.videoEl = null;
+
+    if (this.videoName) {
+      this.setupVideo();
+      return;
+    }
+
+    // 帧模式（原有兜底）
     this.frames = Array.isArray(map.movie)
       ? map.movie.map((frame) =>
           typeof frame === "string" ? { text: frame } : frame || {}
@@ -15,12 +44,79 @@ export default {
     this.nextMapId = map.nextMapId || "MT0";
     this.index = 0;
     this.startedAt = Date.now();
-    // 空 movie 数组在 Game/index.jsx 里仍会走本场景。旧实现直接 finished=true
-    // 且 render 返回 null，既无可点击节点也不会推进，玩家卡在纯黑屏。
-    // 改成渲染一个可点击的兜底出口，点一下就去 nextMapId。
     this.empty = this.frames.length === 0;
-    this.finished = false;
   },
+
+  setupVideo() {
+    const container =
+      (this.$render && this.$render.canvas && this.$render.canvas.parentNode) ||
+      document.body;
+    const video = document.createElement("video");
+    video.src = joinUrl(this.videoBase, this.videoName);
+    video.playsInline = true;
+    video.preload = "auto";
+    video.controls = false;
+    video.style.position = "absolute";
+    video.style.inset = "0";
+    video.style.width = "100%";
+    video.style.height = "100%";
+    video.style.objectFit = "contain";
+    video.style.background = "#000";
+    video.style.zIndex = "5";
+    video.addEventListener("ended", this.onVideoEnded);
+    video.addEventListener("error", this.onVideoError);
+    video.addEventListener("click", this.onVideoTap);
+    this.videoEl = video;
+    container.appendChild(video);
+    const p = video.play();
+    if (p && p.catch) {
+      p.catch(() => {
+        // 自动播放被浏览器拦截时静默：不抛异常打断帧循环，留在首帧等待点击兜底。
+      });
+    }
+  },
+
+  onVideoEnded() {
+    this.finished = true;
+  },
+
+  onVideoError() {
+    // 视频尚在生成 / 加载失败：不卡死，标记为可离开，走点击兜底出口。
+    this.videoError = true;
+    this.finished = true;
+  },
+
+  onVideoTap() {
+    this.leave();
+  },
+
+  leave() {
+    if (this.fired) {
+      return;
+    }
+    // 视频播完（或出错兜底）才允许离开；播放中点击不跳转。
+    if (!this.finished) {
+      return;
+    }
+    this.fired = true;
+    this.$event.emit("gotoMap", { mapId: this.nextMapId });
+  },
+
+  onDestroy() {
+    if (this.videoEl) {
+      const video = this.videoEl;
+      video.pause();
+      video.removeEventListener("ended", this.onVideoEnded);
+      video.removeEventListener("error", this.onVideoError);
+      video.removeEventListener("click", this.onVideoTap);
+      if (video.parentNode) {
+        video.parentNode.removeChild(video);
+      }
+      this.videoEl = null;
+    }
+  },
+
+  // ---- 帧模式（原有逻辑，视频未配置时兜底） ----
 
   currentDuration() {
     const frame = this.frames[this.index] || {};
@@ -89,7 +185,32 @@ export default {
     );
   },
 
+  renderVideo() {
+    const screen = this.$config.screen;
+    return (
+      <view
+        position={{ x: 0, y: 0 }}
+        size={{ width: screen.width, height: screen.height }}
+        bgColor={PANEL.panel}
+        onClick={this.leave}
+      >
+        {this.finished && (
+          <view
+            align="center"
+            verticalAlign="middle"
+            position={{ x: screen.width / 2, y: screen.height - 1.6 }}
+            text="点击继续"
+            style={{ font: BUTTON_FONT, fillStyle: PANEL.gold }}
+          />
+        )}
+      </view>
+    );
+  },
+
   render() {
+    if (this.videoName) {
+      return this.renderVideo();
+    }
     if (this.empty) {
       return this.renderEmpty();
     }

@@ -54,10 +54,10 @@ export default {
     const { mapId } = $state;
     const map = this.$loader.getResource("maps")[mapId];
     if (map) {
-      const { text, movie } = map;
+      const { text, movie, video } = map;
       if (text) {
         return <ScrollText />;
-      } else if (movie) {
+      } else if (movie || video) {
         return <Movie />;
       } else {
         // key 带递增 epoch：换层（包括同层重进）时强制重建 Window→Floor 子树，
