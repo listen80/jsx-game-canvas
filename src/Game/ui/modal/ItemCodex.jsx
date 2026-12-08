@@ -16,10 +16,13 @@ const WIDTH = 14;
 const COLS = 2;
 const ROWS = 4;
 const PAGE_SIZE = COLS * ROWS;
-const CARD_W = 6.15;
-const COL_GAP = 0.2;
+// 左右边距与列间距同宽（三等分）：2 张卡片 + 3 个间距撑满面板宽。
+const GAP = 0.5;
+const CARD_W = (WIDTH - 3 * GAP) / COLS;
 const ROW_H = 0.8;
 const ICON = 0.62;
+// 翻页按钮三等分：3 个按钮 + 2 个间距撑满内容宽。
+const PAGER_BTN = (WIDTH - 1 - 2 * GAP) / 3;
 // 翻页动画时长（ms）：内容淡入并向翻页方向轻微滑入。
 const PAGE_ANIM_MS = 180;
 
@@ -181,7 +184,7 @@ export default {
             const col = index % COLS;
             const row = Math.floor(index / COLS);
             return this.renderItem(
-              col * (CARD_W + COL_GAP),
+              col * (CARD_W + GAP),
               row * ROW_H,
               item,
               owned[item.id] || 0,
@@ -189,13 +192,13 @@ export default {
           })}
         </view>
 
-        {/* 翻页导航：左右按钮 + 中间页码 */}
+        {/* 翻页导航：左右按钮 + 中间页码，三等分对齐 */}
         <view position={{ x: 0.5, y: 5.15 }} size={{ width: WIDTH - 1, height: 0.7 }}>
           <view
             text="‹ 上一页"
             pageDir={-1}
             position={{ x: 0, y: 0.05 }}
-            size={{ width: 2.6, height: 0.6 }}
+            size={{ width: PAGER_BTN, height: 0.6 }}
             bgColor={canPrev ? PANEL.goldBg : PANEL.offBg}
             border={canPrev ? ACTIVE_BORDER : BUTTON_BORDER}
             style={{ font: SMALL_FONT, textAlign: "center", fillStyle: canPrev ? PANEL.gold : PANEL.muted }}
@@ -203,15 +206,15 @@ export default {
           />
           <view
             text={`第 ${this.page + 1} / ${pages} 页`}
-            position={{ x: (WIDTH - 1 - 2.6) / 2, y: 0.05 }}
-            size={{ width: 2.6, height: 0.6 }}
+            position={{ x: PAGER_BTN + GAP, y: 0.05 }}
+            size={{ width: PAGER_BTN, height: 0.6 }}
             style={{ font: LIST_FONT, textAlign: "center", fillStyle: PANEL.muted }}
           />
           <view
             text="下一页 ›"
             pageDir={1}
-            position={{ x: WIDTH - 3.1, y: 0.05 }}
-            size={{ width: 2.6, height: 0.6 }}
+            position={{ x: 2 * (PAGER_BTN + GAP), y: 0.05 }}
+            size={{ width: PAGER_BTN, height: 0.6 }}
             bgColor={canNext ? PANEL.goldBg : PANEL.offBg}
             border={canNext ? ACTIVE_BORDER : BUTTON_BORDER}
             style={{ font: SMALL_FONT, textAlign: "center", fillStyle: canNext ? PANEL.gold : PANEL.muted }}
