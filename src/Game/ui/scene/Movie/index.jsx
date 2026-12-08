@@ -80,10 +80,32 @@ export default {
 
   onVideoEnded() {
     this.finished = true;
-    // 播完后把视频层藏掉，露出画布上的入口按钮（视频元素原本压在画布之上）。
-    if (this.videoEl) {
-      this.videoEl.pause();
-      this.videoEl.style.display = "none";
+    if (!this.videoEl) {
+      return;
+    }
+    // 播完不停在视频队里当「一面黑墙」，也不隐藏：视频保留显示，画面停在最后一帧。
+    // 想让画布上的按钮浮在最后一帧之上，只能把层级反过来：视频压到画布下面
+    // （DOM 顺序调整，不依赖 z-index），画布本身每帧只 clearRect、是透明的，
+    // 透明处露出视频末帧，按钮画在画布上就自然叠在画面上。
+    this.videoEl.pause();
+    // ended 时 currentTime 正好等于 duration，个别浏览器在这个点位显示黑帧；
+    // 回退一小步再停，画面稳定停在末尾那一格。
+    const duration = this.videoEl.duration;
+    if (Number.isFinite(duration) && duration > 0) {
+      this.videoEl.currentTime = Math.max(0, duration - 0.04);
+    }
+    const canvas = this.$render && this.$render.canvas;
+    // setupVideo 把 video 抬到 z-index 5，是为了播放时盖住画布。
+    // 播完后要让按钮浮在这一帧上，就得反过来：video 降到 0（仍在容器背景之上，
+    // 不会像负值那样被容器背景吃掉），把画布提成定位元素给 1，画布在上、
+    // 透明处露出视频末帧，按钮就是压在画面上的那一层。
+    this.videoEl.style.zIndex = "0";
+    if (canvas) {
+      canvas.style.position = "relative";
+      canvas.style.zIndex = "1";
+    }
+    if (canvas && canvas.parentNode && canvas.parentNode === this.videoEl.parentNode) {
+      canvas.parentNode.insertBefore(this.videoEl, canvas);
     }
   },
 
@@ -110,6 +132,13 @@ export default {
   },
 
   onDestroy() {
+    // 画布的定位/层级是播完后临时提上去的，离开这个场景要还原，
+    // 否则后续场景的 canvas 仍带着 relative + z-index:1。
+    const canvas = this.$render && this.$render.canvas;
+    if (canvas) {
+      canvas.style.position = "";
+      canvas.style.zIndex = "";
+    }
     if (this.videoEl) {
       const video = this.videoEl;
       video.pause();
@@ -201,7 +230,9 @@ export default {
       <view
         position={{ x: 0, y: 0 }}
         size={{ width: screen.width, height: screen.height }}
-        bgColor={PANEL.panel}
+        // 播放期间这层底色被视频盖住，看不见；播完后视频沉到画布下面，
+        // 画布必须保持透明，才能让停留的最后一帧透出来，按钮才浮在画面上。
+        bgColor={this.finished ? undefined : PANEL.panel}
         onClick={this.leave}
       >
         {this.finished && (
