@@ -257,7 +257,7 @@ export default {
             style={{ font: TITLE_FONT, textAlign: 'center', fillStyle: PANEL.gold }}
           />
           <view
-            image="Characters/hero.png"
+            image="Characters/hero"
             position={{ x: 6.7, y: 0.1 }}
             size={{ width: 2.3, height: 2.3 }}
             // sy=0 为朝下（正面朝向玩家），sx 0→3 交替站立/迈步

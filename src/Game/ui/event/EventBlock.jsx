@@ -54,7 +54,7 @@ function describeProperty(property) {
 const DOOR_FRAME_COUNT = 4;
 const DOOR_FRAME_MS = 90;
 
-// 图集抽帧尺寸（单位：格）。绝大多数图集是 32px/格，boss.png 例外：
+// 图集抽帧尺寸（单位：格）。绝大多数图集是 32px/格，boss 例外：
 // 192x192 里排着 2 帧 × 2 只（魔龙/血影），每帧 96px（3x3 格）。
 // 按 32px 抽 boss 帧只能切到左上角一小块，MT24 的魔龙就显示成一个红斑。
 const FRAME_SCALE = { boss: 3 };

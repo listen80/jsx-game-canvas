@@ -46,7 +46,7 @@ export default {
         {/* 与标题页同一套夜空 + 石墙底；石墙图要到中途才加载完，
             外面先套一圈细金框，最早那几帧也不会是一块纯黑 */}
         <view size={{ width: w, height: h }} bgColor="#04060a"></view>
-        <view size={{ width: w, height: h }} bgImage="Background/blueWall.png"></view>
+        <view size={{ width: w, height: h }} bgImage="Background/blueWall"></view>
         <view size={{ width: w, height: h }} bgColor="rgba(4,6,10,0.84)"></view>
         <view
           position={{ x: 1.2, y: 0.5 }}

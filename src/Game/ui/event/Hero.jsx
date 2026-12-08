@@ -4,7 +4,7 @@ export default {
     const sy = save.position.sy || 0;
     return (
       <view
-        image="Characters/hero.png"
+        image="Characters/hero"
         position={heroView || save.position}
         sposition={{ sx: heroFrame, sy }}
         size={{ width: 1, height: 1 }}

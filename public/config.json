@@ -85,10 +85,10 @@
       "load": false
     },
     "images": [
-      "Characters/hero.png",
-      "Background/ground.png",
-      "Background/blueWall.png",
-      "Battlebacks/mota.jpg"
+      "Characters/hero",
+      "Background/ground",
+      "Background/blueWall",
+      "Battlebacks/mota"
     ],
     "sounds": [
       "bgm/area1.mp3",
@@ -121,17 +121,7 @@
       "terrains",
       "boss"
     ],
-    "vectorSprites": [
-      "enemys",
-      "items",
-      "animates",
-      "icons",
-      "npcs",
-      "terrains",
-      "boss"
-    ],
     "vectorRasterScale": 3,
-    "vectorImages": ["Characters/hero", "Background/ground", "Background/blueWall", "Battlebacks/mota"],
     "mapping": ["mapping.dat"]
   }
 }

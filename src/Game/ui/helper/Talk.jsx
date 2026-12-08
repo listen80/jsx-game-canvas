@@ -6,13 +6,13 @@ import {
 } from "../modal/theme";
 
 // 台词前缀「勇士：」→ 头像图源。
-// npcs.png 一行一个 NPC、每行两帧横排（32px/帧），所以 sposition.sy 就是
-// npcs.dat 里的行序；hero.png 是 4x4（4 朝向 x 4 帧），sy=0 为正面。
-// boss.png 例外：3x3 格一帧，魔龙 sy=0、血影 sy=3，靠 scale 告诉引擎帧尺寸。
+// npcs 图集一行一个 NPC、每行两帧横排（32px/帧），所以 sposition.sy 就是
+// npcs.dat 里的行序；hero 是 4x4（4 朝向 x 4 帧），sy=0 为正面。
+// boss 例外：3x3 格一帧，魔龙 sy=0、血影 sy=3，靠 scale 告诉引擎帧尺寸。
 // 这份表只用于「前缀点名、但没有图块来源」的场合（过场对白、纯文字事件）；
 // 地图上跟 NPC 说话时，头像直接取触发那一格的图集数据，比这里准。
 const SPEAKERS = {
-  勇士: { image: "Characters/hero.png", sx: 0, sy: 0, scale: 1 },
+  勇士: { image: "Characters/hero", sx: 0, sy: 0, scale: 1 },
   仙子: { image: "npcs", sx: 0, sy: 3, scale: 1 },
   老人: { image: "npcs", sx: 0, sy: 0, scale: 1 },
   商人: { image: "npcs", sx: 0, sy: 1, scale: 1 },

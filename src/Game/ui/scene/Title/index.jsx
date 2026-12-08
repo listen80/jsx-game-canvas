@@ -102,7 +102,7 @@ export default {
       <>
         {/* 主角：2 格，底座一条金线，像站在台阶上 */}
         <view
-          image="Characters/hero.png"
+          image="Characters/hero"
           position={{ x: 4.55, y: 5.95 }}
           size={{ width: 2, height: 2 }}
           sposition={{ sx: 0, sy: 0 }}
@@ -149,7 +149,7 @@ export default {
       <>
         {/* 底：近黑的夜空 + 石墙纹理（压一层黑，只留暗纹） */}
         <view size={{ width: w, height: h }} bgColor="#04060a"></view>
-        <view size={{ width: w, height: h }} bgImage="Background/blueWall.png"></view>
+        <view size={{ width: w, height: h }} bgImage="Background/blueWall"></view>
         <view size={{ width: w, height: h }} bgColor="rgba(4,6,10,0.80)"></view>
 
         {/* 外框 + 内细线 + 四角金钉 */}
