@@ -117,7 +117,10 @@ export default class Loader {
       return Promise.reject(new Error(`图片 ${base}/${name} 加载失败，冷却中`));
     }
     if (!this.#pendingImages[cacheKey]) {
-      this.#pendingImages[cacheKey] = loadImage(`${base}/${name}`)
+      // 与预加载路径一致：引用名保留 .png/.jpg，实际取矢量 .svg；否则缺图兜底
+      // 会按 .png 直接请求，静态目录只有 SVG，必然 404。
+      const vectorName = name.replace(/\.(png|jpe?g)$/i, ".svg");
+      this.#pendingImages[cacheKey] = loadImage(`${base}/${vectorName}`)
         .then((img) => {
           this.#resource.image[cacheKey] = img;
           delete this.#pendingImages[cacheKey];
