@@ -41,13 +41,12 @@
       "x": 6,
       "y": 8,
       "value": 87,
-      "when": "flags.crossGiven:-1",
       "events": [
         {
           "type": "requireFlag",
           "data": {
             "check": "flags.crossGiven:-1",
-            "message": "第二十一层的阶梯还没有出现……先把第7层的十字架交给序章的仙子吧。"
+            "message": "阶梯被封印着——先把灵之十字架交给序章的仙子，再来找我问问吧。"
           }
         },
         {
