@@ -4,16 +4,19 @@ const FADE_MS = 180;
 
 export default {
   onCreate() {
-    const { text, buttonText } = this.$state.map;
+    const { text, buttonText, allowSkip } = this.$state.map;
 
     this.textArr = text.split("\n");
 
-    // 结局场景（事件链是 gotoTitle）：不允许点击跳过，必须等文本自然滚到
-    // 最底部才出确认按钮；序章仍保留点击直达结尾。
+    // 结局场景（事件链是 gotoTitle）：用于按钮文案兜底。
     const events = Array.isArray(this.$state.map && this.$state.map.events)
       ? this.$state.map.events
       : [];
     this.isEnding = events.some((e) => e.type === "gotoTitle");
+
+    // 默认滚动文本必须自然滚到底，满屏点击不能直达结尾；只有地图 JSON 显式
+    // 配 `allowSkip: true` 才允许点击跳尾。
+    this.allowSkip = allowSkip === true;
 
     const screenWidth = this.$config.screen.width;
     const screenHeight = this.$config.screen.height;
@@ -100,10 +103,10 @@ export default {
     next();
   },
 
-  // 滚动中的点击 = 直接跳到结尾（长文本不必干等），落点在「继续」按钮上。
-  // 结局禁用：必须自然滚到底，不能跳过剧情。
+  // 滚动中的点击 = 直接跳到结尾（长文本不必干等）。默认关闭：只有地图配了
+  // allowSkip 才允许；未配置时必须自然滚到底。
   skipScroll() {
-    if (this.ready || this.isEnding) {
+    if (this.ready || !this.allowSkip) {
       return;
     }
     this.scrollText.position.y = this.targetY();
@@ -156,12 +159,12 @@ export default {
   renderScrollText() {
     const { lineHeight } = this;
     // 文字节点自身没有 size，点不中；外面套一层满屏透明 view 承载「点击跳过」。
-    // 结局不绑点击，满屏点按不做任何事。滚动文本与按钮是平级兄弟。
+    // 只有配了 allowSkip 才绑跳尾动作，否则满屏点按不做任何事。滚动文本与按钮是平级兄弟。
     return (
       <view
         position={{ x: 0, y: 0 }}
         size={{ width: this.screenWidth, height: this.screenHeight }}
-        onClick={this.isEnding ? undefined : this.skipScroll}
+        onClick={this.allowSkip ? this.skipScroll : undefined}
       >
         <view {...this.scrollText}>
           {this.textArr.map((text, index) => (
