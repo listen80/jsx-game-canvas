@@ -28,6 +28,11 @@ const SPEEDS = [
   { label: "快", stepMs: 90 },
 ];
 
+// 排版度量：分区条高、行高、分区/行之间的纵向间隙，统一从顶部游标顺排。
+const SEC_H = 0.55;
+const ROW_H = 0.72;
+const GAP = 0.1;
+
 // 设置面板：声音 / 画面 / 操作三个分区，开关与速度都可直接点选。
 // 运行时读 save.settings，改动另存到独立 localStorage 键（不随存档走）；
 // 点按钮或「返回」关闭。
@@ -157,18 +162,18 @@ export default {
     );
   },
 
-  renderToggleRow(y, label, toggleKey, value) {
+  renderToggleRow(y, label, toggleKey, value, rowIndex) {
     const on = !!value;
     return (
       <view
         position={{ x: 0.5, y }}
-        size={{ width: 12, height: 0.72 }}
-        bgColor={Math.round(y * 10) % 2 ? PANEL.stripe : undefined}
+        size={{ width: 12, height: ROW_H }}
+        bgColor={rowIndex % 2 ? PANEL.stripe : undefined}
       >
         <view
           text={label}
           position={{ x: 0.25, y: 0 }}
-          size={{ width: 8.4, height: 0.72 }}
+          size={{ width: 8.4, height: ROW_H }}
           style={{ font: SECTION_FONT, textAlign: "left", fillStyle: PANEL.text }}
         />
         <view
@@ -185,18 +190,18 @@ export default {
     );
   },
 
-  renderSpeedRow(y, current) {
+  renderSpeedRow(y, current, rowIndex) {
     const speed = SPEEDS.find((item) => item.stepMs === current) || SPEEDS[1];
     return (
       <view
         position={{ x: 0.5, y }}
-        size={{ width: 12, height: 0.72 }}
-        bgColor={Math.round(y * 10) % 2 ? PANEL.stripe : undefined}
+        size={{ width: 12, height: ROW_H }}
+        bgColor={rowIndex % 2 ? PANEL.stripe : undefined}
       >
         <view
           text="行走速度"
           position={{ x: 0.25, y: 0 }}
-          size={{ width: 4.6, height: 0.72 }}
+          size={{ width: 4.6, height: ROW_H }}
           style={{ font: SECTION_FONT, textAlign: "left", fillStyle: PANEL.text }}
         />
         <view
@@ -212,20 +217,20 @@ export default {
     );
   },
 
-  renderRecordRow(y) {
+  renderRecordRow(y, rowIndex) {
     const recording = isRecording();
     const replaying = isReplaying();
     const canPlay = hasRecording() && !recording && !replaying;
     return (
       <view
         position={{ x: 0.5, y }}
-        size={{ width: 12, height: 0.72 }}
-        bgColor={Math.round(y * 10) % 2 ? PANEL.stripe : undefined}
+        size={{ width: 12, height: ROW_H }}
+        bgColor={rowIndex % 2 ? PANEL.stripe : undefined}
       >
         <view
           text={replaying ? "回放中" : recording ? "录制中" : "输入序列录像"}
           position={{ x: 0.25, y: 0 }}
-          size={{ width: 4.5, height: 0.72 }}
+          size={{ width: 4.5, height: ROW_H }}
           style={{ font: SECTION_FONT, textAlign: "left", fillStyle: recording ? PANEL.gold : PANEL.text }}
         />
         <view
@@ -254,7 +259,7 @@ export default {
 
   render() {
     const width = 13;
-    const height = 11.6;
+    const height = 12.4;
     // 供 onPanelClick 复算面板矩形（见 isOutsidePanel）
     this.panelSize = { width, height };
     const settings = this.getSettings();
@@ -283,27 +288,27 @@ export default {
         <view position={{ x: 0, y: 1 }} size={{ width, height: 0.04 }} bgColor={PANEL.divider} />
 
         {this.renderSection(1.15, "声 音")}
-        {this.renderToggleRow(1.8, "背景音乐", "bgm", settings.bgm !== false)}
-        {this.renderToggleRow(2.52, "音  效", "se", settings.se !== false)}
+        {this.renderToggleRow(1.8, "背景音乐", "bgm", settings.bgm !== false, 0)}
+        {this.renderToggleRow(2.62, "音  效", "se", settings.se !== false, 1)}
 
-        {this.renderSection(3.34, "画 面")}
-        {this.renderToggleRow(3.99, "显示 FPS", "showFps", settings.showFps === true)}
+        {this.renderSection(3.44, "画 面")}
+        {this.renderToggleRow(4.09, "显示 FPS", "showFps", settings.showFps === true, 2)}
 
-        {this.renderSection(4.81, "操 作")}
-        {this.renderSpeedRow(5.46, settings.stepMs)}
-        {this.renderToggleRow(6.18, "快速战斗", "quickBattle", !!settings.quickBattle)}
+        {this.renderSection(4.91, "操 作")}
+        {this.renderSpeedRow(5.56, settings.stepMs, 3)}
+        {this.renderToggleRow(6.38, "快速战斗", "quickBattle", !!settings.quickBattle, 4)}
 
-        {this.renderSection(6.7, "测 试")}
-        {this.renderToggleRow(7.32, "任意飞翔", "cheatMode", settings.cheatMode !== false)}
-        {this.renderToggleRow(8.04, "全图开放", "freeAccess", !!settings.freeAccess)}
-        {this.renderToggleRow(8.76, "无敌模式", "invincible", !!settings.invincible)}
+        {this.renderSection(7.2, "测 试")}
+        {this.renderToggleRow(7.85, "任意飞翔", "cheatMode", settings.cheatMode !== false, 5)}
+        {this.renderToggleRow(8.67, "全图开放", "freeAccess", !!settings.freeAccess, 6)}
+        {this.renderToggleRow(9.49, "无敌模式", "invincible", !!settings.invincible, 7)}
 
-        {this.renderSection(9.48, "录 像")}
-        {this.renderRecordRow(10.13)}
+        {this.renderSection(10.31, "录 像")}
+        {this.renderRecordRow(10.96, 8)}
 
         <view
           text="提示：录像会连起点存档一起保存，回放自动从录制时的状态重演"
-          position={{ x: 0.5, y: 10.95 }}
+          position={{ x: 0.5, y: 11.8 }}
           size={{ width: 12, height: 0.5 }}
           style={{ font: SMALL_FONT, textAlign: "left", fillStyle: PANEL.muted }}
         />
