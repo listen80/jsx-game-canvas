@@ -57,35 +57,21 @@
           "condition": "items.wand0:-1",
           "yes": [
             {
-              "type": "if",
-              "condition": "items.wand1:-1",
-              "yes": [
-                {
-                  "type": "message",
-                  "data": "获得心之灵杖"
-                },
-                {
-                  "type": "getItems",
-                  "data": {
-                    "wand2": 1
-                  }
-                }
-              ],
-              "no": [
-                {
-                  "type": "message",
-                  "data": "获得炎之灵杖"
-                },
-                {
-                  "type": "getItems",
-                  "data": {
-                    "wand1": 1
-                  }
-                }
-              ]
+              "type": "message",
+              "data": "冰之祭坛已经空了"
+            },
+            {
+              "type": "removeSelf"
             }
           ],
           "no": [
+            {
+              "type": "talk",
+              "data": [
+                "（冰之祭坛上悬着一柄结满寒霜的灵杖。）",
+                "勇士：冰之灵杖……我收下了。"
+              ]
+            },
             {
               "type": "message",
               "data": "获得冰之灵杖"
@@ -95,11 +81,11 @@
               "data": {
                 "wand0": 1
               }
+            },
+            {
+              "type": "removeSelf"
             }
           ]
-        },
-        {
-          "type": "removeSelf"
         }
       ]
     }
