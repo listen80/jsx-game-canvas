@@ -142,11 +142,11 @@ export default {
 
   renderSection(y, title) {
     return (
-      <view position={{ x: 0.5, y }} size={{ width: 11, height: 0.55 }} bgColor={PANEL.header}>
+      <view position={{ x: 0.5, y }} size={{ width: 12, height: 0.55 }} bgColor={PANEL.header}>
         <view
           text={title}
           position={{ x: 0.25, y: 0 }}
-          size={{ width: 10.5, height: 0.55 }}
+          size={{ width: 11.5, height: 0.55 }}
           style={{ font: SECTION_FONT, textAlign: "left", fillStyle: PANEL.gold }}
         />
       </view>
@@ -158,19 +158,19 @@ export default {
     return (
       <view
         position={{ x: 0.5, y }}
-        size={{ width: 11, height: 0.72 }}
+        size={{ width: 12, height: 0.72 }}
         bgColor={Math.round(y * 10) % 2 ? PANEL.stripe : undefined}
       >
         <view
           text={label}
           position={{ x: 0.25, y: 0 }}
-          size={{ width: 7.6, height: 0.72 }}
+          size={{ width: 8.4, height: 0.72 }}
           style={{ font: SECTION_FONT, textAlign: "left", fillStyle: PANEL.text }}
         />
         <view
           text={on ? "开" : "关"}
           toggleKey={toggleKey}
-          position={{ x: 8.2, y: 0.06 }}
+          position={{ x: 9.0, y: 0.06 }}
           size={{ width: 2.5, height: 0.6 }}
           bgColor={on ? PANEL.onBg : PANEL.offBg}
           border={on ? ON_BORDER : OFF_BORDER}
@@ -186,7 +186,7 @@ export default {
     return (
       <view
         position={{ x: 0.5, y }}
-        size={{ width: 11, height: 0.72 }}
+        size={{ width: 12, height: 0.72 }}
         bgColor={Math.round(y * 10) % 2 ? PANEL.stripe : undefined}
       >
         <view
@@ -197,7 +197,7 @@ export default {
         />
         <view
           text={speed.label}
-          position={{ x: 8.2, y: 0.06 }}
+          position={{ x: 9.0, y: 0.06 }}
           size={{ width: 2.5, height: 0.6 }}
           bgColor={PANEL.goldBg}
           border={ACTIVE_BORDER}
@@ -215,7 +215,7 @@ export default {
     return (
       <view
         position={{ x: 0.5, y }}
-        size={{ width: 11, height: 0.72 }}
+        size={{ width: 12, height: 0.72 }}
         bgColor={Math.round(y * 10) % 2 ? PANEL.stripe : undefined}
       >
         <view
@@ -237,7 +237,7 @@ export default {
         <view
           text="回放"
           recordAction="play"
-          position={{ x: 8.2, y: 0.06 }}
+          position={{ x: 9.0, y: 0.06 }}
           size={{ width: 2.4, height: 0.6 }}
           bgColor={canPlay ? PANEL.onBg : PANEL.offBg}
           border={BUTTON_BORDER}
@@ -249,7 +249,7 @@ export default {
   },
 
   render() {
-    const width = 12;
+    const width = 13;
     const height = 11.6;
     // 供 onPanelClick 复算面板矩形（见 isOutsidePanel）
     this.panelSize = { width, height };
@@ -299,7 +299,7 @@ export default {
         <view
           text="提示：录像会连起点存档一起保存，回放自动从录制时的状态重演"
           position={{ x: 0.5, y: 10.55 }}
-          size={{ width: 11, height: 0.5 }}
+          size={{ width: 12, height: 0.5 }}
           style={{ font: SMALL_FONT, textAlign: "left", fillStyle: PANEL.muted }}
         />
       </view>
