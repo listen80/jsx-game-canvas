@@ -23,6 +23,8 @@ export default class Loader {
   #failedImages = Object.create(null);
   // dat 表加载 promise：单体 SVG 合成路径要等它给出行序（sy）
   #spriteTables = Object.create(null);
+  // 声音实例由 Engine 注入：首屏进度条需要把批量预加载的声音也计入 total/loaded。
+  #sound = null;
 
   constructor() {
     this.loaded = 0;
@@ -51,6 +53,11 @@ export default class Loader {
     this.loadMapping(gen);
     this.loadImage(gen);
     this.loadSprite(gen);
+    this.loadSound(gen);
+  }
+
+  attachSound(sound) {
+    this.#sound = sound;
   }
 
   // 开一批带进度条资源的加载：重置进度并让在途的旧回调失效
@@ -307,7 +314,28 @@ export default class Loader {
     return Promise.all(pending).then(() => maps);
   }
 
-  loadMap(id) {    const gen = this.beginLoad();
+  // 首屏批量预加载全部声音：把 config.resource.sounds 清单逐条解码并缓存进
+  // Sound 实例，计入首屏进度条；之后 play 直接复用缓存，不再临场下载。
+  loadSound(gen) {
+    const list = this.config.resource.sounds || [];
+    if (!this.#sound || !list.length) {
+      return;
+    }
+    this.total += list.length;
+    const finish = () => {
+      if (this.isCurrent(gen)) {
+        this.loaded++;
+        this.checkStatus();
+      }
+    };
+    this.#sound
+      .preload(list)
+      .then(() => list.forEach(finish))
+      .catch(() => list.forEach(finish));
+  }
+
+  loadMap(id) {
+    const gen = this.beginLoad();
     const request = this.startRequest("maps", id);
     this.total++;
     return loadJSON(`Maps/${id}.json`)
