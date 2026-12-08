@@ -1,4 +1,4 @@
-import Column from "@/components/Grid/Column";
+import Column from "../../../Engine/components/Column";
 import { toggleShowShopList } from "@/events/mota";
 import { openShop } from "@/events/common";
 import { PANEL, PANEL_BORDER, BUTTON_BORDER, TITLE_FONT, SECTION_FONT, BUTTON_FONT } from "./theme";

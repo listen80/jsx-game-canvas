@@ -1,7 +1,7 @@
 import EventBlock from "@/ui/event/EventBlock";
 import Hero from "@/ui/event/Hero";
 
-import { findPath } from "@/utils/physics";
+import { findPath } from "../../../../../Engine/utils/physics";
 import { getBlockKey, isSolidBlock, isDarkWallBlock, arrowDirOf, blockName } from "@/utils/block";
 import { ruleText, terrainRule } from "@/utils/rules";
 import { eventVisible } from "@/utils/mapBlocks";
@@ -261,11 +261,9 @@ export default {
       findPath(
         { x: pos.x, y: pos.y },
         { x: tx, y: ty },
-        {
-          map: this.$walkCache.map,
-          width: this.mapJSON.width,
-          height: this.mapJSON.height,
-        }
+        this.$walkCache.map,
+        this.mapJSON.width,
+        this.mapJSON.height
       ) || []
     );
   },

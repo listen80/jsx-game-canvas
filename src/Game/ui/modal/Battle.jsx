@@ -1,4 +1,4 @@
-import { clone } from "@/utils/object";
+import { clone } from "../../../Engine/utils/object";
 import { markBattleFailed, markBattleKilled, getOpeningDamage, describeSpecial, isInvincible } from "@/utils/battle";
 import {
   PANEL,

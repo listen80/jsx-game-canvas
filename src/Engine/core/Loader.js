@@ -6,17 +6,16 @@ import { FONT_FAMILY_NAME } from "../const/fonts";
 // 超时后允许再试一次，服务器恢复后图片仍能自动补上。
 const IMAGE_RETRY_MS = 3000;
 
-// 单体 sprite 的图集几何：每个 sprite 文件是一条横向帧带（frames 帧 × cell 格），
-// 合成画布按 dat 行序（sy）纵向堆叠，与原整图集布局逐像素一致。
-const SPRITE_LAYOUT = {
-  enemys: { cell: 32, frames: 2 },
-  npcs: { cell: 32, frames: 2 },
-  animates: { cell: 32, frames: 4 },
-  items: { cell: 32, frames: 1 },
-  icons: { cell: 32, frames: 1 },
-  terrains: { cell: 32, frames: 1 },
-  boss: { cell: 96, frames: 2 },
-};
+// 图集几何缺省兜底：cell 格边长、frames 横向帧数。每类精灵的实际几何
+// 由 config.resource.spriteLayout 按类型名注入，引擎不写死具体类型。
+const DEFAULT_SPRITE_LAYOUT = { cell: 32, frames: 1 };
+
+// JSON 资源桶的目录前缀：kind 是引擎内部分桶名，目录前缀集中在此收敛，
+// 方法里不再散落硬编码路径。新增一类 JSON 资源时只改这张表。
+const JSON_DIR = { maps: "Maps", shops: "Shops", data: "Data" };
+
+// 资源目录前缀：图片 / 单体精灵 / 字体 / 文本表。
+const DIR = { image: "Image", sprite: "Sprite", font: "Fonts", data: "Data" };
 
 export default class Loader {
   #resource = Object.create(null);
@@ -127,7 +126,7 @@ export default class Loader {
 
   // 单张图片按需加载并去重；绘制时缺图兜底也走这里，
   // 不能调用无参的 loadImage()（那会重新加载配置里的所有图片）。
-  loadImageByName(name, gen, base = "Image", key = name) {
+  loadImageByName(name, gen, base = DIR.image, key = name) {
     // pending / 资源 / 失败记录全部按 base+key 区分：Image/foo 与 Sprite/foo
     // 是两张不同的图，共用裸 key 会互相顶替。
     const cacheKey = `${base}/${key}`;
@@ -165,7 +164,7 @@ export default class Loader {
   loadMapping(gen) {
     this.config.resource.mapping.forEach((name) => {
       this.total++;
-      loadText(`Data/${name}`)
+      loadText(`${DIR.data}/${name}`)
         .then((data) => {
           if (!this.isCurrent(gen)) {
             return;
@@ -174,7 +173,7 @@ export default class Loader {
           this.loaded++;
           this.checkStatus();
         })
-        .catch((error) => this.fail(gen, `Data/${name}`, error));
+        .catch((error) => this.fail(gen, `${DIR.data}/${name}`, error));
     });
   }
 
@@ -186,7 +185,7 @@ export default class Loader {
     const rasterScale = this.config.resource.vectorRasterScale || 2;
     this.config.resource.images.forEach((name) => {
       this.total++;
-      loadImage(`Image/${/\.svg$/i.test(name) ? name : `${name}.svg`}`)
+      loadImage(`${DIR.image}/${/\.svg$/i.test(name) ? name : `${name}.svg`}`)
         .then((img) => {
           if (rasterScale > 1) {
             try {
@@ -225,12 +224,12 @@ export default class Loader {
   }
 
   // 单体 SVG 加载路径：Sprite/<type>/<id>.svg（每个 sprite 一个文件），
-  // 全部就绪后按 SPRITE_LAYOUT 合成 rasterScale 倍离屏图集 canvas。
+  // 全部就绪后按图集布局合成 rasterScale 倍离屏图集 canvas。
   // 已无图集/PNG 回退：任一单体失败即本类型加载失败。
   async loadIndividualAtlas(name, gen, rasterScale) {
-    const layout = SPRITE_LAYOUT[name];
-    if (!layout || !this.#spriteTables[name]) {
-      throw new Error(`no layout or dat table for ${name}`);
+    const layout = (this.config.resource.spriteLayout || {})[name] || DEFAULT_SPRITE_LAYOUT;
+    if (!this.#spriteTables[name]) {
+      throw new Error(`no dat table for ${name}`);
     }
     const table = await this.#spriteTables[name];
     const rows = Object.keys(table)
@@ -266,13 +265,13 @@ export default class Loader {
   }
 
   loadSprite(gen) {
-    // 单体 sprite：加载 Sprite/<type>/<id>.svg 全量单体并按 SPRITE_LAYOUT
+    // 单体 sprite：加载 Sprite/<type>/<id>.svg 全量单体并按图集布局
     // 合成图集画布；已无整图集/PNG 回退。
     const rasterScale = this.config.resource.vectorRasterScale || 2;
     this.config.resource.sprites.forEach((name) => {
       // dat 表先行加载并存 promise：单体路径需要它的行序（sy）来合成图集。
       this.total++;
-      this.#spriteTables[name] = loadText(`Sprite/${name}.dat`)
+      this.#spriteTables[name] = loadText(`${DIR.sprite}/${name}.dat`)
         .then((data) => {
           // 不做 isCurrent 门控：换层 beginLoad 会递增 generation，
           // 但 dat 表是全局资源，必须无条件落地，否则首屏点击「开始」快时
@@ -283,7 +282,7 @@ export default class Loader {
           return data;
         })
         .catch((error) => {
-          this.fail(gen, `Sprite/${name}.dat`, error);
+          this.fail(gen, `${DIR.sprite}/${name}.dat`, error);
           throw error;
         });
 
@@ -311,21 +310,20 @@ export default class Loader {
     });
   }
 
-  // 批量预加载全部楼层地图：把 Maps/<id>.json 一次性拉取，合并进 maps 缓存表
-  // （按楼层 id 索引）。之后切层 / 楼层列表直接读缓存，不再逐层按需请求。
-  // 已在缓存里的层跳过；单张失败只告警，不阻断其余地图（与 loadMapMeta 一致）。
-  // 传 gen 时把这批请求计入首屏进度（每落地一张 +1），不传则纯后台预热。
-  loadMaps(ids, gen) {
-    const list = Array.isArray(ids) && ids.length ? ids : this.preloadMapIds();
-    const maps = this.#resource.maps;
+  // 通用 JSON 桶批量预载：按 kind 取缓存桶，ids 为空用 fallback 清单；
+  // counted 时每张计入首屏进度，失败只告警不阻断其余。maps/shops/data 共用。
+  preloadJson(kind, ids, gen, fallback) {
+    const list = Array.isArray(ids) && ids.length ? ids : (fallback || []);
+    const bucket = this.#resource[kind] || (this.#resource[kind] = Object.create(null));
     const counted = gen !== undefined && this.isCurrent(gen);
     const pending = list
-      .filter((id) => id && !maps[id])
+      .filter((id) => id && !bucket[id])
       .map((id) => {
+        const url = `${JSON_DIR[kind]}/${id}.json`;
         if (counted) {
           this.total++;
         }
-        return this.fetchInto("maps", id, `Maps/${id}.json`)
+        return this.fetchInto(kind, id, url)
           .then((data) => {
             if (counted && this.isCurrent(gen)) {
               this.loaded++;
@@ -334,41 +332,21 @@ export default class Loader {
             return data;
           })
           .catch((error) => {
-            this.fail(counted ? gen : undefined, `Maps/${id}.json`, error);
+            this.fail(counted ? gen : undefined, url, error);
           });
       });
-    return Promise.all(pending).then(() => maps);
+    return Promise.all(pending).then(() => bucket);
   }
 
-  // 批量预加载全部商店：把 Shops/<id>.json 一次性拉取，合并进 shops 缓存表
-  // （按商店 id 索引）。之后打开商店 / 商店列表直接读缓存，不再逐间按需请求。
-  // 已在缓存里的跳过；单张失败只告警，不阻断其余商店。清单默认取
-  // config.save.allShops，也可传入 ids 覆盖。gen 语义同 loadMaps。
+  // 批量预载楼层地图：清单默认取 preloadMapIds()（楼层 + 过场地图）。
+  loadMaps(ids, gen) {
+    return this.preloadJson("maps", ids, gen, this.preloadMapIds());
+  }
+
+  // 批量预载商店：清单默认取 config.save.allShops，也可传入 ids 覆盖。
   loadShops(ids, gen) {
-    const list = Array.isArray(ids) && ids.length
-      ? ids
-      : (this.config && this.config.save && this.config.save.allShops) || [];
-    const shops = this.#resource.shops;
-    const counted = gen !== undefined && this.isCurrent(gen);
-    const pending = list
-      .filter((id) => id && !shops[id])
-      .map((id) => {
-        if (counted) {
-          this.total++;
-        }
-        return this.fetchInto("shops", id, `Shops/${id}.json`)
-          .then((data) => {
-            if (counted && this.isCurrent(gen)) {
-              this.loaded++;
-              this.checkStatus();
-            }
-            return data;
-          })
-          .catch((error) => {
-            this.fail(counted ? gen : undefined, `Shops/${id}.json`, error);
-          });
-      });
-    return Promise.all(pending).then(() => shops);
+    const fallback = (this.config && this.config.save && this.config.save.allShops) || [];
+    return this.preloadJson("shops", ids, gen, fallback);
   }
 
   // 首屏批量预加载全部声音：把 config.resource.sounds 清单逐条解码并缓存进
@@ -402,11 +380,11 @@ export default class Loader {
     const unsupported =
       typeof document === "undefined" || !document.fonts || typeof FontFace === "undefined";
     if (unsupported) {
-      this.fail(gen, `Fonts/${cfg.url}`, new Error("FontFace unsupported"));
+      this.fail(gen, `${DIR.font}/${cfg.url}`, new Error("FontFace unsupported"));
       return;
     }
     this.total++;
-    fetch(`Fonts/${cfg.url}`)
+    fetch(`${DIR.font}/${cfg.url}`)
       .then((res) => {
         if (!res.ok) {
           throw new Error(`font http ${res.status}`);
@@ -423,7 +401,7 @@ export default class Loader {
           this.checkStatus();
         }
       })
-      .catch((error) => this.fail(gen, `Fonts/${cfg.url}`, error));
+      .catch((error) => this.fail(gen, `${DIR.font}/${cfg.url}`, error));
   }
 
   loadMap(id) {
@@ -436,7 +414,7 @@ export default class Loader {
     const gen = this.beginLoad();
     const request = this.startRequest("maps", id);
     this.total++;
-    return loadJSON(`Maps/${id}.json`)
+    return loadJSON(`${JSON_DIR.maps}/${id}.json`)
       .then((data) => {
         if (this.isLatest(request)) {
           this.#resource.maps[id] = data;
@@ -448,7 +426,7 @@ export default class Loader {
         return data;
       })
       .catch((error) => {
-        this.fail(gen, `Maps/${id}.json`, error);
+        this.fail(gen, `${JSON_DIR.maps}/${id}.json`, error);
         throw error;
       });
   }
@@ -476,19 +454,19 @@ export default class Loader {
   // 商店不存在 Loading 场景，不重置进度也不置 loading，
   // 只做按 key 的请求代次控制。
   loadShop(id) {
-    return this.fetchInto("shops", id, `Shops/${id}.json`);
+    return this.fetchInto("shops", id, `${JSON_DIR.shops}/${id}.json`);
   }
 
   // 只取地图元信息（如中文楼层名），不触发进度条/Loading 场景。
   // 楼层列表需要显示 27 层的名字，走 loadMap 会闪 Loading 并切地图。
   loadMapMeta(id) {
-    return this.fetchInto("maps", id, `Maps/${id}.json`);
+    return this.fetchInto("maps", id, `${JSON_DIR.maps}/${id}.json`);
   }
 
   // Data 目录的配置 JSON（如 rules.json）。用独立 "data" 桶，
   // 与地图请求彻底隔离。
   loadJSON(id) {
-    return this.fetchInto("data", id, `Data/${id}.json`);
+    return this.fetchInto("data", id, `${JSON_DIR.data}/${id}.json`);
   }
 
   loadConfig() {
