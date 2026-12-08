@@ -94,6 +94,46 @@ export default class Sound {
     return this.control(type, name, 'play')
   }
 
+  // 只解码并缓存一条声音，不主动播放。供首屏预加载使用；
+  // 命中已有缓存直接返回，未就绪的 Audio 仍走 canplay / error 回调落地。
+  ensureCached (type, name) {
+    return new Promise((resolve) => {
+      if (!type || !name) {
+        return resolve()
+      }
+      const key = `${type}/${name}`
+      if (this.sounds[key]) {
+        return resolve(this.sounds[key])
+      }
+      const audio = loadSound(`Sound/${type}/${name}`, (src, el) => {
+        // 加载期间缓存已被清理（stopAll / 关闭该类声音）：不要再落地到桶里。
+        if (this.sounds[key] !== audio) {
+          return resolve()
+        }
+        if (!el) {
+          delete this.sounds[key]
+          delete this.pendingControl[key]
+          return resolve()
+        }
+        el.loop = type === 'bgm'
+        resolve(el)
+      })
+      this.sounds[key] = audio
+    })
+  }
+
+  // 首屏批量预加载：清单条目形如 "bgm/area1.mp3"，拆成 type/name 后逐条缓存。
+  // 单条失败不影响其余声音，全部就绪（或失败）后 resolve。
+  preload (soundList) {
+    const jobs = (Array.isArray(soundList) ? soundList : []).map((entry) => {
+      const slash = entry.indexOf('/')
+      const type = slash > 0 ? entry.slice(0, slash) : 'se'
+      const name = entry.slice(slash + 1)
+      return this.ensureCached(type, name).catch(() => {})
+    })
+    return Promise.all(jobs)
+  }
+
   // 停一个声音不应触发下载：未缓存时 control 会新建 Audio 并设置 src，
   // 那等于为了 pause 而发起一次无用的网络请求。这里先查缓存再操作。
   pause (type, name) {
