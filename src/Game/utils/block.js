@@ -55,6 +55,7 @@ const BLOCK_NAMES = {
   ice: "冰面",
   steelDoor: "钢门",
   specialDoor: "花形门",
+  rubble: "塌方路面",
   yellowDoor: "黄门",
   redDoor: "红门",
   blueDoor: "蓝门",

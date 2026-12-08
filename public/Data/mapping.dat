@@ -41,6 +41,7 @@ id,type,name
 81,terrains,yellowDoor
 82,terrains,blueDoor
 83,terrains,redDoor
+84,terrains,rubble
 85,terrains,specialDoor
 86,terrains,steelDoor
 87,terrains,upFloor
