@@ -43,13 +43,6 @@
       "value": 87,
       "events": [
         {
-          "type": "requireFlag",
-          "data": {
-            "check": "flags.crossGiven:-1",
-            "message": "阶梯被封印着——先把幸运十字架交给序章的仙子，再来找我问问吧。"
-          }
-        },
-        {
           "type": "loadMap",
           "data": {
             "mapId": "MT21",
@@ -60,15 +53,6 @@
           }
         }
       ]
-    }
-  ],
-  "hints": [
-    {
-      "x": 6,
-      "y": 8,
-      "unless": "flags.crossGiven:-1",
-      "key": "mt20-stair-sealed",
-      "text": "阶梯被封印着——把幸运十字架交给序章的仙子。"
     }
   ]
 }
