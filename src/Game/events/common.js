@@ -568,6 +568,19 @@ export default {
     const realKey = Array.isArray(key)
       ? getBlockKey($state.mapId || $state.save.mapId, key[0], key[1])
       : key;
+    const block = ($state.blockRegistry || {})[realKey];
+    // 门类图块（钢门/花形门/钥匙门）：先播放开门动画（门板/栅栏渐隐），
+    // 动画播完由 openDoor 内部再次触发 removeBlock 真正持久化摘除；这里照常
+    // 续接事件链，让同批的几扇门一起开门，而不是排队等前一扇动画放完。
+    // doorOpened 标记区分首次开门与二次摘除：二次进来直接走 markDestroyed。
+    if (
+      block && block.data && /Door$/.test(block.data.name)
+      && typeof block.openDoor === "function" && !block.doorOpened
+    ) {
+      block.openDoor();
+      if (next) next();
+      return;
+    }
     markDestroyed($state, realKey, next);
   },
 

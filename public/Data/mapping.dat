@@ -1,6 +1,5 @@
 id,type,name
 1,terrains,yellowWall
-2,terrains,whiteWall
 3,terrains,blueWall
 4,animates,star
 5,animates,lava

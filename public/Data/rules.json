@@ -2,7 +2,6 @@
   "_readme": "图元交互规则。改这里即可调整撞墙/撞门的提示文案与是否提示；代码只负责取用（src/Game/utils/rules.js）。blockedMessage 为空串表示撞上去不弹提示。",
   "blockNames": {
     "yellowWall": "黄墙",
-    "whiteWall": "白墙",
     "blueWall": "蓝墙",
     "darkWall": "暗墙",
     "star": "星星",

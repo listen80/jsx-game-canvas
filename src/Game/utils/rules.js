@@ -9,7 +9,6 @@
 const DEFAULTS = {
   blockNames: {
     yellowWall: "黄墙",
-    whiteWall: "白墙",
     blueWall: "蓝墙",
     darkWall: "暗墙",
     star: "星星",
