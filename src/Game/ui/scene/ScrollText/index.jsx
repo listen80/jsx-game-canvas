@@ -4,7 +4,7 @@ const FADE_MS = 180;
 
 export default {
   onCreate() {
-    const { text, buttonText, allowSkip } = this.$state.map;
+    const { text, buttonText, allowSkip, speed } = this.$state.map;
 
     this.textArr = text.split("\n");
 
@@ -24,7 +24,9 @@ export default {
     this.screenWidth = screenWidth;
     this.screenHeight = screenHeight;
     // render() 每帧调用一次，这个值就是「每帧滚动多少格」。
-    this.scrollSpeed = 0.005;
+    // 地图 JSON 可配 speed 倍率（如 MT_START 配 2 倍速），缺省 1 保持原速。
+    const speedFactor = Number(speed) > 0 ? Number(speed) : 1;
+    this.scrollSpeed = 0.005 * speedFactor;
     this.lineHeight = 1.5;
 
     // 按钮文案由地图 JSON 的 buttonText 配置；缺省时按序章 / 结局兜底。
