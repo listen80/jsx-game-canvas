@@ -35,8 +35,10 @@ export const MODAL_FLAGS = [
   "showSaveSlots",
   "showConfig",
   "showEnemyInfo",
+  "showEnemyCodex",
   "showCompass",
   "showShopList",
+  "showItemCodex",
 ];
 
 export function handleKeyDown(e, { $state, $event }) {
