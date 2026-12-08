@@ -124,10 +124,10 @@ export default class Loader {
       return Promise.reject(new Error(`图片 ${base}/${name} 加载失败，冷却中`));
     }
     if (!this.#pendingImages[cacheKey]) {
-      // 与预加载路径一致：引用名保留 .png/.jpg，实际取矢量 .svg；否则缺图兜底
-      // 会按 .png 直接请求，静态目录只有 SVG，必然 404。
-      const vectorName = name.replace(/\.(png|jpe?g)$/i, ".svg");
-      this.#pendingImages[cacheKey] = loadImage(`${base}/${vectorName}`)
+      // 资源键与文件均为矢量 SVG：名字不带后缀时统一补 .svg；
+      // sprite 单体传入时已自带 .svg，不再二次处理。
+      const fileName = /\.svg$/i.test(name) ? name : `${name}.svg`;
+      this.#pendingImages[cacheKey] = loadImage(`${base}/${fileName}`)
         .then((img) => {
           this.#resource.image[cacheKey] = img;
           delete this.#pendingImages[cacheKey];
@@ -163,14 +163,14 @@ export default class Loader {
   }
 
   loadImage(gen) {
-    // 矢量图片：images 列表形如 "Characters/hero.png"，实际加载 Image/<name>.svg，
-    // 栅格化 rasterScale 倍后写回原 <name>.png 资源键——消费方（Hero/Talk/Battle 的
-    // image="Characters/hero.png"）与 Draw 抽帧逻辑都无需改动。
-    // 已无位图回退：PNG/JPG 已删除，失败只告警并推进进度，不让 loading 卡死。
+    // 矢量图片：images 列表为不带后缀的基名（如 Characters/hero），实际加载
+    // Image/<name>.svg，栅格化 rasterScale 倍后写回同名资源键——消费方的
+    // image="Characters/hero" 与 Draw 抽帧逻辑都无需改动。
+    // 已无位图回退：失败只告警并推进进度，不让 loading 卡死。
     const rasterScale = this.config.resource.vectorRasterScale || 2;
     this.config.resource.images.forEach((name) => {
       this.total++;
-      loadImage(`Image/${name.replace(/\.(png|jpe?g)$/i, ".svg")}`)
+      loadImage(`Image/${/\.svg$/i.test(name) ? name : `${name}.svg`}`)
         .then((img) => {
           if (rasterScale > 1) {
             try {
