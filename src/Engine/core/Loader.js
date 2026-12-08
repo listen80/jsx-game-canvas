@@ -288,8 +288,26 @@ export default class Loader {
     });
   }
 
-  loadMap(id) {
-    const gen = this.beginLoad();
+  // 批量预加载全部楼层地图：把 Maps/<id>.json 一次性拉取，合并进 maps 缓存表
+  // （按楼层 id 索引）。之后切层 / 楼层列表直接读缓存，不再逐层按需请求。
+  // 已在缓存里的层跳过；单张失败只告警，不阻断其余地图（与 loadMapMeta 一致）。
+  // 地图清单默认取 config.save.floors，也可传入 ids 覆盖。
+  loadMaps(ids) {
+    const list = Array.isArray(ids) && ids.length
+      ? ids
+      : (this.config && this.config.save && this.config.save.floors) || [];
+    const maps = this.#resource.maps;
+    const pending = list
+      .filter((id) => id && !maps[id])
+      .map((id) =>
+        this.fetchInto("maps", id, `Maps/${id}.json`).catch((error) => {
+          this.fail(undefined, `Maps/${id}.json`, error);
+        })
+      );
+    return Promise.all(pending).then(() => maps);
+  }
+
+  loadMap(id) {    const gen = this.beginLoad();
     const request = this.startRequest("maps", id);
     this.total++;
     return loadJSON(`Maps/${id}.json`)

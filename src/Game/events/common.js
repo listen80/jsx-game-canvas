@@ -119,6 +119,7 @@ export const toggleSaveSlots = "toggleSaveSlots";
 export const toggleLoadSlots = "toggleLoadSlots";
 
 const loadMap = "loadMap";
+const loadMaps = "loadmaps";
 const setSave = "setSave";
 const checkSave = "checkSave";
 const setSaveByStr = "setSaveByStr";
@@ -499,6 +500,15 @@ export default {
     const payload =
       data && typeof data === "object" ? { ...data, arriveStair: "back" } : data;
     return this.emit("gotoMap", payload, next);
+  },
+
+  // 批量预加载全部楼层地图：把 Maps 下所有 json 拉取合并进 maps 缓存表，
+  // 完成后再接事件链后续步骤。已缓存的层不会重复请求。
+  [loadMaps](data, { $loader }, next) {
+    const ids = data && typeof data === "object" && Array.isArray(data.maps) ? data.maps : null;
+    return $loader.loadMaps(ids).then(() => {
+      next && next();
+    });
   },
 
   [setSave](data, { $state }, next) {
