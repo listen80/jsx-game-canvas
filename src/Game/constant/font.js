@@ -1,1 +1,3 @@
-export const font25 = "25px 楷体";
+import { FONT_FAMILY } from "../../Engine/const/fonts";
+
+export const font25 = `25px ${FONT_FAMILY}`;

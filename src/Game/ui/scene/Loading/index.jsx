@@ -1,5 +1,6 @@
 import Progress from "./Progress";
 import { PANEL, SMALL_FONT, MINI_FONT } from "../../modal/theme";
+import { FONT_FAMILY } from "../../../../Engine/const/fonts";
 
 // 加载页与标题页共用一套「海报」骨架：顶部小字、中央标题、进度条、底部提示。
 // 差别只在尺度——标题缩到 56px，空出的中段给进度与状态行，加载再快也不会
@@ -54,7 +55,7 @@ export default {
             size={{ width: 0.4, height: 0.4 }}
             style={{
               ...TEXT_CENTER,
-              font: "12px 楷体",
+              font: `12px ${FONT_FAMILY}`,
               fillStyle: `rgba(255,209,102,${alpha[(index + phase) % 3]})`,
             }}
           ></view>
@@ -105,7 +106,7 @@ export default {
           text={this.$config.title}
           style={{
             ...TEXT_CENTER,
-            font: "56px 楷体",
+            font: `56px ${FONT_FAMILY}`,
             fillStyle: PANEL.gold,
             shadowColor: "rgba(255,150,50,0.5)",
             shadowBlur: 18,

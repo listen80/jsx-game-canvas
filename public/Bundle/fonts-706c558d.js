@@ -1,0 +1,1 @@
+const o="ZCOOL KuaiLe",n=`"${o}", "楷体", sans-serif`;["楷体","黑体","宋体","微软雅黑","仿宋","娃娃体-简","兰亭黑-简","凌慧体-简","翩翩体-简","魏碑体-简","雅痞体-简","苹方-简","楷体-简","黑体-简","宋体-简","Roboto","Noto Sans","Droid"].find(o=>function(o,n=16){return!(!document.fonts||"function"!=typeof document.fonts.check)&&document.fonts.check(`${n}px ${o}`)}(o));export{n as F,o as a};

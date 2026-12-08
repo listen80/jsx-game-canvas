@@ -6,6 +6,7 @@ import {
   SMALL_FONT,
   MINI_FONT,
 } from "../../modal/theme";
+import { FONT_FAMILY } from "../../../../Engine/const/fonts";
 
 // 标题页按「一张海报」的思路排：顶部小字 → 巨大标题 → 副标题 → 菜单
 // → 中缝分隔线 → 道具带 → 底部操作提示。
@@ -35,7 +36,7 @@ export default {
       .map((id) => ({ id, sprite: sprites.items && sprites.items[id] }))
       .filter((item) => item.sprite);
 
-    // 菜单：比旧版更宽更高（7 格 × 1 格），20px 楷体，和巨大标题配得上
+    // 菜单：比旧版更宽更高（7 格 × 1 格），20px 快乐体，和巨大标题配得上
     this.menuW = 7;
     this.menuH = 1;
     this.menuGap = 0.42;
@@ -50,7 +51,7 @@ export default {
         width: this.menuW,
         height: this.menuH,
         gap: this.menuGap,
-        font: "20px 楷体",
+        font: `20px ${FONT_FAMILY}`,
       },
       options: [
         { text: "开 始 冒 险", event: "startGame" },
@@ -127,7 +128,7 @@ export default {
         text="◆"
         position={{ x, y: y + dy }}
         size={{ width: 0.4, height: 0.4 }}
-        style={{ ...TEXT_CENTER, font: "11px 楷体", fillStyle: "rgba(255,209,102,0.75)" }}
+        style={{ ...TEXT_CENTER, font: `11px ${FONT_FAMILY}`, fillStyle: "rgba(255,209,102,0.75)" }}
       ></view>
     );
     return (
@@ -250,7 +251,7 @@ export default {
             text="◆"
             position={corner}
             size={{ width: 0.4, height: 0.4 }}
-            style={{ ...TEXT_CENTER, font: "11px 楷体", fillStyle: "rgba(255,209,102,0.8)" }}
+            style={{ ...TEXT_CENTER, font: `11px ${FONT_FAMILY}`, fillStyle: "rgba(255,209,102,0.8)" }}
           ></view>
         ))}
 
@@ -271,7 +272,7 @@ export default {
           text={this.$config.title}
           style={{
             ...TEXT_CENTER,
-            font: "84px 楷体",
+            font: `84px ${FONT_FAMILY}`,
             fillStyle: PANEL.gold,
             shadowColor: "rgba(255,150,50,0.6)",
             shadowBlur: 26,
