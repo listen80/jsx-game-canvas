@@ -36,17 +36,19 @@ export default {
     this.btnH = 0.8;
     this.btnY = screenHeight - 1.3;
 
+    // 滚动文本整屏宽、逐行居中：每行单独给 width=整屏宽，textAlign 才有
+    // 可居中的参照（engine 的居中按 size.width 折算半宽）。
     this.scrollText = {
       position: {
-        x: 1,
+        x: 0,
         y: 13,
       },
-      style: {
-        font: SECTION_FONT,
-        textAlign: "left",
-        textBaseline: "top",
-        fillStyle: PANEL.text,
-      },
+    };
+    this.lineStyle = {
+      font: SECTION_FONT,
+      textAlign: "center",
+      textBaseline: "top",
+      fillStyle: PANEL.text,
     };
 
     this.max = this.textArr.length * this.lineHeight;
@@ -168,7 +170,12 @@ export default {
       >
         <view {...this.scrollText}>
           {this.textArr.map((text, index) => (
-            <view position={{ y: index * lineHeight }} text={text}></view>
+            <view
+              position={{ x: 0, y: index * lineHeight }}
+              size={{ width: this.screenWidth, height: lineHeight }}
+              text={text}
+              style={this.lineStyle}
+            ></view>
           ))}
         </view>
         {this.renderContinue()}
