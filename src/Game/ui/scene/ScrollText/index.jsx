@@ -1,8 +1,10 @@
-import { PANEL, PANEL_BORDER, SECTION_FONT, BUTTON_FONT } from "../../modal/theme";
+import { PANEL, ACTIVE_BORDER, SECTION_FONT, BUTTON_FONT } from "../../modal/theme";
+
+const FADE_MS = 180;
 
 export default {
   onCreate() {
-    const { text } = this.$state.map;
+    const { text, buttonText } = this.$state.map;
 
     this.textArr = text.split("\n");
 
@@ -16,20 +18,20 @@ export default {
     const screenWidth = this.$config.screen.width;
     const screenHeight = this.$config.screen.height;
 
-    // render() 每帧调用一次，这个值就是「每帧滚动多少格」。原来写 1，等于
-    // 60 格/秒——序章 17 行、结局 6 行的长文本 0.4 秒就整段划过去了，
-    // 玩家根本来不及读。改成每秒约 0.3 格（一行 1.5 格停留 5 秒），
-    // 并允许点击直接跳到结尾。
     this.screenWidth = screenWidth;
     this.screenHeight = screenHeight;
+    // render() 每帧调用一次，这个值就是「每帧滚动多少格」。
     this.scrollSpeed = 0.005;
     this.lineHeight = 1.5;
 
-    // 继续/确认按钮：作为滚动内容排在最后一行文本下方，随文本一起上滚，
-    // 不替换、不隐藏滚动组件。按钮高 20px（设计坐标 1 格 = 32px）。
-    this.btnH = 20 / 32;
-    this.btnW = 4;
-    this.btnGap = 0.5;
+    // 按钮文案由地图 JSON 的 buttonText 配置；缺省时按序章 / 结局兜底。
+    this.buttonText =
+      buttonText || (this.isEnding ? "确 认" : "点击继续");
+
+    // 按钮是与滚动文本平级的兄弟节点，固定在屏幕底部，不随文本上滚。
+    this.btnW = 5;
+    this.btnH = 0.8;
+    this.btnY = screenHeight - 1.3;
 
     this.scrollText = {
       position: {
@@ -44,21 +46,9 @@ export default {
       },
     };
 
-    this.continueMessage = {
-      style: {
-        font: BUTTON_FONT,
-        textAlign: "center",
-        fillStyle: PANEL.gold,
-      },
-      size: {
-        width: this.btnW,
-        height: this.btnH,
-      },
-      bgColor: PANEL.panel,
-      border: PANEL_BORDER,
-    };
-
     this.max = this.textArr.length * this.lineHeight;
+    this.ready = false;
+    this.btnStart = null;
   },
 
   // 地图的 events 是明确的场景出口：MT_END 配了 gotoTitle，MT_START 配了
@@ -110,19 +100,7 @@ export default {
     next();
   },
 
-  renderContinue() {
-    return (
-      <view
-        {...this.continueMessage}
-        position={{ x: (this.screenWidth - this.btnW) / 2, y: this.max + this.btnGap }}
-        verticalAlign="middle"
-        onClick={this.onClick}
-        text={this.isEnding ? "确 认" : "点击继续"}
-      />
-    );
-  },
-
-  // 滚动中的点击 = 直接跳到结尾（长文本不必干等），落点在「点击继续」上。
+  // 滚动中的点击 = 直接跳到结尾（长文本不必干等），落点在「继续」按钮上。
   // 结局禁用：必须自然滚到底，不能跳过剧情。
   skipScroll() {
     if (this.ready || this.isEnding) {
@@ -132,21 +110,53 @@ export default {
     this.ready = true;
   },
 
-  // 内容总高：文本 + 按钮间距 + 按钮高。
-  contentHeight() {
-    return this.max + this.btnGap + this.btnH;
+  // 滚到底的停点：文本底部与底部按钮区之间留一条空隙，最后一行不被按钮压住。
+  targetY() {
+    return this.screenHeight - 2.2 - this.max;
   },
 
-  // 滚到底的停点：内容底部距屏幕底边留 1 格，最后一行文本与按钮都落在
-  // 下半屏可见区，而不是被顶出屏幕。
-  targetY() {
-    return this.screenHeight - 1 - this.contentHeight();
+  // 按钮淡入补间：ready 之后 180ms 内由透明缓入到全亮。
+  buttonAlpha() {
+    if (!this.ready) {
+      return 0;
+    }
+    if (!this.btnStart) {
+      this.btnStart = performance.now();
+    }
+    const p = Math.min(1, (performance.now() - this.btnStart) / FADE_MS);
+    return 1 - (1 - p) * (1 - p);
+  },
+
+  renderContinue() {
+    // 未滚到底前不渲染按钮：既不显示，也不占命中区，避免误触出口事件。
+    if (!this.ready) {
+      return null;
+    }
+    const alpha = this.buttonAlpha();
+    return (
+      <view
+        text={this.buttonText}
+        position={{ x: this.screenWidth / 2, y: this.btnY }}
+        size={{ width: this.btnW, height: this.btnH }}
+        align="center"
+        verticalAlign="middle"
+        bgColor={PANEL.goldBg}
+        border={ACTIVE_BORDER}
+        style={{
+          font: BUTTON_FONT,
+          textAlign: "center",
+          fillStyle: PANEL.gold,
+          globalAlpha: alpha,
+        }}
+        onClick={this.onClick}
+      />
+    );
   },
 
   renderScrollText() {
     const { lineHeight } = this;
     // 文字节点自身没有 size，点不中；外面套一层满屏透明 view 承载「点击跳过」。
-    // 结局不绑点击，满屏点按不做任何事。按钮排在文本末尾，随滚动一起移动。
+    // 结局不绑点击，满屏点按不做任何事。滚动文本与按钮是平级兄弟。
     return (
       <view
         position={{ x: 0, y: 0 }}
@@ -157,8 +167,8 @@ export default {
           {this.textArr.map((text, index) => (
             <view position={{ y: index * lineHeight }} text={text}></view>
           ))}
-          {this.renderContinue()}
         </view>
+        {this.renderContinue()}
       </view>
     );
   },
