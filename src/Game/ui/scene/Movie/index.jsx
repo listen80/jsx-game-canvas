@@ -1,4 +1,4 @@
-import { PANEL, BUTTON_FONT, MOVIE_FONT } from "../../modal/theme";
+import { PANEL, BUTTON_FONT, MOVIE_FONT, ACTIVE_BORDER } from "../../modal/theme";
 
 const DEFAULT_DURATION = 2600;
 
@@ -24,6 +24,8 @@ export default {
     this.nextMapId = map.nextMapId || "MT0";
     this.fired = false;
     this.finished = false;
+    // 播完后出现的入口按钮文案，地图 JSON 可覆盖，缺省「开始游戏」。
+    this.buttonText = map.buttonText || "开始游戏";
 
     // 视频模式：地图配 video 文件名 + videoBase 目录。
     this.videoName = map.video || "";
@@ -78,6 +80,11 @@ export default {
 
   onVideoEnded() {
     this.finished = true;
+    // 播完后把视频层藏掉，露出画布上的入口按钮（视频元素原本压在画布之上）。
+    if (this.videoEl) {
+      this.videoEl.pause();
+      this.videoEl.style.display = "none";
+    }
   },
 
   onVideoError() {
@@ -187,6 +194,9 @@ export default {
 
   renderVideo() {
     const screen = this.$config.screen;
+    const btnW = 5;
+    const btnH = 0.8;
+    const btnY = screen.height - 1.3;
     return (
       <view
         position={{ x: 0, y: 0 }}
@@ -196,11 +206,19 @@ export default {
       >
         {this.finished && (
           <view
+            text={this.buttonText}
+            position={{ x: screen.width / 2, y: btnY }}
+            size={{ width: btnW, height: btnH }}
             align="center"
             verticalAlign="middle"
-            position={{ x: screen.width / 2, y: screen.height - 1.6 }}
-            text="点击继续"
-            style={{ font: BUTTON_FONT, fillStyle: PANEL.gold }}
+            bgColor={PANEL.goldBg}
+            border={ACTIVE_BORDER}
+            style={{
+              font: BUTTON_FONT,
+              textAlign: "center",
+              fillStyle: PANEL.gold,
+            }}
+            onClick={this.leave}
           />
         )}
       </view>
