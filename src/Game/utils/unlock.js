@@ -7,11 +7,21 @@
 // 才把店名记进 save.shops，列表默认空。
 //
 // 三者共同点：没解锁时按钮仍然显示，点下去只弹一条提示，不打开面板。
+// 提示文案收在 Data/rules.json 的 messages（lockInsight / lockCompass / lockShop）。
+
+import { ruleText } from "./rules";
 
 export const LOCK_MESSAGES = {
-  insight: "目前无法使用洞察：还没拿到圣光徽",
-  compass: "目前无法使用罗盘：还没拿到风之罗盘",
-  shop: "目前无法使用商店：还没和任何商人打过交道",
+  // 取值时现查规则表：rules.json 是异步加载的，模块初始化阶段还没有内容
+  get insight() {
+    return ruleText("lockInsight");
+  },
+  get compass() {
+    return ruleText("lockCompass");
+  },
+  get shop() {
+    return ruleText("lockShop");
+  },
 };
 
 // 全塔商店清单由 config.save.allShops 提供；「全图开放」下商店列表直接列出
