@@ -127,6 +127,11 @@ function parseSpeaker(text, prev, sourceName) {
       return { speaker: name, body: raw.slice(matched[0].length) };
     }
   }
+  // 「（……」是旁白/过场，不是谁在说话：不能沿用上一句的说话人，
+  // 否则勇士刚说完一句，紧接着的旁白也顶着勇士的头像和名字。
+  if (/^[（(]/.test(raw)) {
+    return { speaker: null, body: raw };
+  }
   return { speaker: prev !== null ? prev : sourceName || null, body: raw };
 }
 
