@@ -6,10 +6,10 @@
     {
       "type": "loadMap",
       "data": {
-        "mapId": "MT1",
+        "mapId": "MT0",
         "position": {
           "x": 6,
-          "y": 11
+          "y": 10
         }
       }
     }
