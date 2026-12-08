@@ -12,7 +12,7 @@ import {
   DIALOG_FONT,
 } from "./theme";
 
-const WIDTH = 14;
+const WIDTH = 16;
 const HEIGHT = 9.0;
 
 // 简介只写玩法要点，不剧透具体楼层。
@@ -84,8 +84,8 @@ export default {
     return (
       <view
         text={text}
-        position={{ x: 0.75, y }}
-        size={{ width: WIDTH - 1.5, height: 0.5 }}
+        position={{ x: 0.65, y }}
+        size={{ width: WIDTH - 1.3, height: 0.5 }}
         style={{ font: SECTION_FONT, textAlign: "left", fillStyle: PANEL.text }}
       />
     );
@@ -94,17 +94,17 @@ export default {
   // x 为列起点；引擎的 textAlign:right 以 position.x 为右边缘，所以右侧数值单独算坐标
   renderStat(x, y, label, value) {
     return (
-      <view position={{ x, y }} size={{ width: 6, height: 0.58 }}>
+      <view position={{ x, y }} size={{ width: 6.5, height: 0.58 }}>
         <view
           text={label}
           position={{ x: 0, y: 0 }}
-          size={{ width: 3, height: 0.58 }}
+          size={{ width: 3.2, height: 0.58 }}
           style={{ font: SECTION_FONT, textAlign: "left", fillStyle: PANEL.text }}
         />
         <view
           text={String(value)}
-          position={{ x: 5.9, y: 0 }}
-          size={{ width: 2.9, height: 0.58 }}
+          position={{ x: 6.2, y: 0 }}
+          size={{ width: 3, height: 0.58 }}
           style={{ font: BUTTON_FONT, textAlign: "right", fillStyle: PANEL.gold }}
         />
       </view>
@@ -167,9 +167,9 @@ export default {
         {/* 原「角色档案」与「冒险概况」合并：只保留左侧状态栏没有的统计项 */}
         {this.renderSection(4.45, "冒险概况")}
         {this.renderStat(0.5, 5.15, "击败怪物", `${stats.kills || 0} 只`)}
-        {this.renderStat(7.2, 5.15, "行走步数", `${stats.steps || 0} 步`)}
+        {this.renderStat(8.5, 5.15, "行走步数", `${stats.steps || 0} 步`)}
         {this.renderStat(0.5, 5.77, "探索楼层", `${visited.length}/${totalFloors} 层`)}
-        {this.renderStat(7.2, 5.77, "游戏时长", this.formatTime(stats.startedAt))}
+        {this.renderStat(8.5, 5.77, "游戏时长", this.formatTime(stats.startedAt))}
 
         <view
           text={`当前称号：${rank}`}
