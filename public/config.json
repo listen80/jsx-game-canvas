@@ -25,6 +25,14 @@
       "redKey": 0
     },
     "shops": [],
+    "allShops": [
+      "moneyShop1",
+      "moneyShop2",
+      "expShop1",
+      "expShop2",
+      "keyShop1",
+      "keyShop2"
+    ],
     "floors": [
       "MT0",
       "MT1",
@@ -63,6 +71,7 @@
     "showFps": false,
     "stepMs": 140,
     "cheatMode": false,
+    "freeAccess": false,
     "quickBattle": false,
     "invincible": false
   },

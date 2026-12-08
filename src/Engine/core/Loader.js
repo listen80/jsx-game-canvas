@@ -314,6 +314,25 @@ export default class Loader {
     return Promise.all(pending).then(() => maps);
   }
 
+  // 批量预加载全部商店：把 Shops/<id>.json 一次性拉取，合并进 shops 缓存表
+  // （按商店 id 索引）。之后打开商店 / 商店列表直接读缓存，不再逐间按需请求。
+  // 已在缓存里的跳过；单张失败只告警，不阻断其余商店。清单默认取
+  // config.save.allShops，也可传入 ids 覆盖。
+  loadShops(ids) {
+    const list = Array.isArray(ids) && ids.length
+      ? ids
+      : (this.config && this.config.save && this.config.save.allShops) || [];
+    const shops = this.#resource.shops;
+    const pending = list
+      .filter((id) => id && !shops[id])
+      .map((id) =>
+        this.fetchInto("shops", id, `Shops/${id}.json`).catch((error) => {
+          this.fail(undefined, `Shops/${id}.json`, error);
+        })
+      );
+    return Promise.all(pending).then(() => shops);
+  }
+
   // 首屏批量预加载全部声音：把 config.resource.sounds 清单逐条解码并缓存进
   // Sound 实例，计入首屏进度条；之后 play 直接复用缓存，不再临场下载。
   loadSound(gen) {

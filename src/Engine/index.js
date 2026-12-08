@@ -56,6 +56,8 @@ export default class Engine {
     // 后台批量预加载全部楼层地图：合并进 maps 缓存表，之后切层 / 楼层列表
     // 直接读缓存，不再逐层按需请求。不阻塞首屏，单张失败由 Loader 内部消化。
     this.$loader.loadMaps();
+    // 后台批量预加载全部商店 JSON：合并进 shops 缓存表，打开商店 / 列表直接读缓存。
+    this.$loader.loadShops();
 
     this.$render = new Render(config, this.$loader); // 渲染器 + 事件控制器
 

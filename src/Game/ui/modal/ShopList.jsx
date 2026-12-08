@@ -3,6 +3,7 @@ import { toggleShowShopList } from "@/events/mota";
 import { openShop } from "@/events/common";
 import { PANEL, PANEL_BORDER, BUTTON_BORDER, TITLE_FONT, SECTION_FONT, BUTTON_FONT } from "./theme";
 import { isOutsidePanel } from "@/utils/modals";
+import { isFreeAccess } from "@/utils/unlock";
 
 const WIDTH = 11;
 // 列表区从 y=1.85 起，Column 每行占 1 格（条高 0.72），面板高度按条数算。
@@ -16,11 +17,20 @@ export default {
     this.pendingShopIds = new Set();
   },
 
+  // 可见商店：全图开放列出 config 里的全部店铺，否则只列进过的。
+  visibleShops() {
+    if (isFreeAccess(this.$state)) {
+      return (this.$config.save && this.$config.save.allShops) || [];
+    }
+    const shops = this.$state.save.shops || [];
+    return Array.isArray(shops) ? shops : [];
+  },
+
   // 商店 JSON 是 openShop 时按需单个加载的，首次打开列表可能一个都没加载。
-  // 这里补齐所有商店数据；引擎每帧重渲染，数据到位后自动从 id 切换成中文名。
+  // 这里补齐可见商店数据；引擎每帧重渲染，数据到位后自动从 id 切换成中文名。
   ensureShopData() {
     const shops = this.$loader.getResource("shops");
-    (this.$state.save.shops || []).forEach((shopId) => {
+    this.visibleShops().forEach((shopId) => {
       if (shops[shopId] || this.pendingShopIds.has(shopId)) {
         return;
       }
@@ -76,7 +86,7 @@ export default {
 
   render() {
     this.ensureShopData();
-    const shops = this.$state.save.shops || [];
+    const shops = this.visibleShops();
     // 高度跟着商店条数走：没有底部关闭提示了，不留空白。
     const rows = Math.max(1, shops.length);
     const height = LIST_Y + (rows - 1) * ROW_STEP + ITEM_H + 0.5;
@@ -103,7 +113,7 @@ export default {
           />
         </view>
         <view position={{ x: 0, y: 0.95 }} size={{ width: WIDTH, height: 0.04 }} bgColor={PANEL.divider} />
-        {this.renderSection(1.12, "可进入的商店")}
+        {this.renderSection(1.12, isFreeAccess(this.$state) ? "全部商店" : "可进入的商店")}
 
         <Column
           position={{ x: 1.5, y: LIST_Y }}

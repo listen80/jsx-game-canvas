@@ -1,7 +1,6 @@
 import Grid from "@/components/Grid/Grid";
 import { getFloorName, fallbackFloorName } from "@/utils/floorName";
-import { visitedFloors } from "@/utils/unlock";
-import { isDev } from "@/utils/dev";
+import { visitedFloors, isFreeAccess } from "@/utils/unlock";
 import { isOutsidePanel } from "@/utils/modals";
 import {
   PANEL,
@@ -48,7 +47,7 @@ export function createFloorListModal({
       this.pendingFloors = new Set();
     },
 
-    // dev 模式列出配置里的全部楼层；正常模式只列到过的。
+    // 「全图开放」列出配置里的全部楼层；正常模式只列到过的。
     visibleFloors() {
       const all = this.$config && this.$config.save && this.$config.save.floors;
       return visitedFloors(this.$state, all);
@@ -128,7 +127,7 @@ export function createFloorListModal({
       const label = (id) =>
         this.floorNames[id] || getFloorName(id, maps[id]);
       const current = this.$state.mapId;
-      // dev 模式列出全部层；正常模式只列到过的层（罗盘是「回到去过的地方」）。
+      // 「全图开放」列出全部层；正常模式只列到过的层（罗盘是「回到去过的地方」）。
       const floors = this.visibleFloors();
       // 面板高度跟着楼层数走：底部不再有「点面板外关闭」那一行，不留空白条。
       const rows = Math.max(1, Math.ceil(floors.length / columns));
@@ -158,7 +157,7 @@ export function createFloorListModal({
             />
           </view>
           <view position={{ x: 0, y: 0.95 }} size={{ width, height: 0.04 }} bgColor={PANEL.divider} />
-          {this.renderSection(1.12, isDev() ? "全部楼层（dev）" : "已到过的楼层")}
+          {this.renderSection(1.12, isFreeAccess(this.$state) ? "全部楼层" : "已到过的楼层")}
 
           <Grid
             align="center"

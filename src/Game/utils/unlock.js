@@ -1,5 +1,3 @@
-import { isDev } from "./dev";
-
 // 操作栏上三项「能力」的解锁条件。
 //
 // 原版魔塔里洞察和罗盘都是要靠道具的，这一版也照此办：
@@ -16,6 +14,9 @@ export const LOCK_MESSAGES = {
   shop: "目前无法使用商店：还没和任何商人打过交道",
 };
 
+// 全塔商店清单由 config.save.allShops 提供；「全图开放」下商店列表直接列出
+// 全部店铺，不再要求玩家先进过某一家。
+
 // 持有道具判定。items 里存的是数量，缺省按 0 算；
 // 数量为 0 的键（用光了的药水）也视为没有。
 export function hasItem($state, key) {
@@ -23,15 +24,24 @@ export function hasItem($state, key) {
   return (Number(items[key]) || 0) > 0;
 }
 
-// 道具门槛判定。dev 模式下洞察（圣光徽）与罗盘（风之罗盘）免道具开放。
+// 「全图开放」测试开关：由设置面板控制，不再按本机/线上环境判断。
+export function isFreeAccess($state) {
+  const settings = ($state.save && $state.save.settings) || {};
+  return settings.freeAccess === true;
+}
+
+// 道具门槛判定。「全图开放」下洞察（圣光徽）与罗盘（风之罗盘）免道具开放。
 export function hasAbility($state, key) {
-  if (isDev() && (key === "book" || key === "compass")) {
+  if (isFreeAccess($state) && (key === "book" || key === "compass")) {
     return true;
   }
   return hasItem($state, key);
 }
 
 export function hasShops($state) {
+  if (isFreeAccess($state)) {
+    return true;
+  }
   const shops = ($state.save && $state.save.shops) || [];
   return Array.isArray(shops) && shops.length > 0;
 }
@@ -67,9 +77,9 @@ const compareFloors = (a, b) => {
 // 罗盘可去的楼层 = 玩家实际到过的楼层。
 // stats.visited 是按访问顺序追加的，跳来跳去会很乱，这里去重后按层号重排；
 // 当前层兜底并入（旧档 visited 缺失时也不至于连自己在哪都列不出来）。
-// dev 模式下传入全部楼层清单（config.save.floors），直接列出所有层。
+// 「全图开放」下传入全部楼层清单（config.save.floors），直接列出所有层。
 export function visitedFloors($state, allFloorIds) {
-  if (isDev() && Array.isArray(allFloorIds) && allFloorIds.length) {
+  if (isFreeAccess($state) && Array.isArray(allFloorIds) && allFloorIds.length) {
     return allFloorIds.slice().sort(compareFloors);
   }
   const stats = ($state.save && $state.save.stats) || {};
