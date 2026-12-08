@@ -1,10 +1,8 @@
 import { PANEL, MINI_FONT } from "../../modal/theme";
-import { FONT_FAMILY } from "../../../../Engine/const/fonts";
 
 // 加载进度条：金色填充 + 右端一点高光 + 右上方百分比。
 // 宽度/高度都按格算，由 config.screen 决定，不写死像素。
-// 与加载页新版构图配套：条更细更长（9 格 × 0.22 格），两端各一颗小菱形，
-// 让它在深色背景上更像一条「点亮的刻度」而不是一块灰条。
+// 条更细更长（9 格 × 0.22 格），在深色背景上像一条「点亮的刻度」。
 const TEXT_CENTER = {
   textAlign: "center",
   textBaseline: "middle",
@@ -46,12 +44,6 @@ export default {
       text: "0%",
       style: { ...TEXT_CENTER, textAlign: "left", font: MINI_FONT, fillStyle: PANEL.gold },
     };
-
-    this.capStone = {
-      size: { width: 0.4, height: 0.4 },
-      text: "◆",
-      style: { ...TEXT_CENTER, font: `11px ${FONT_FAMILY}`, fillStyle: "rgba(255,209,102,0.55)" },
-    };
   },
 
   value() {
@@ -66,24 +58,10 @@ export default {
     this.fill.size.width = width * rate;
     this.head.position.x = Math.max(0, width * rate - 0.05);
     this.percent.text = `${Math.round(rate * 100)}%`;
-    const left = this.$config.screen.width / 2 - this.barW / 2;
-    const capY = 7.25 - 0.09;
 
     return (
       <>
         <view {...this.percent}></view>
-        <view
-          text={this.capStone.text}
-          position={{ x: left - 0.62, y: capY }}
-          size={this.capStone.size}
-          style={this.capStone.style}
-        ></view>
-        <view
-          text={this.capStone.text}
-          position={{ x: left + this.barW + 0.22, y: capY }}
-          size={this.capStone.size}
-          style={this.capStone.style}
-        ></view>
         <view {...this.bar}>
           <view {...this.fill}></view>
           {rate > 0.04 ? <view {...this.head}></view> : null}

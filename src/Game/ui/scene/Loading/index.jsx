@@ -72,10 +72,8 @@ export default {
 
     return (
       <>
-        {/* 与标题页同一套夜空 + 石墙底 + 上下渐隐；石墙图要到中途才加载完，
-            外框先兜住，最早几帧不会是纯黑一块 */}
+        {/* 纯深色底：最早几帧用底色兜住，不依赖石墙背景图 */}
         <view size={{ width: w, height: h }} bgColor="#04060a"></view>
-        <view size={{ width: w, height: h }} bgImage="Background/blueWall"></view>
         <view size={{ width: w, height: h }} bgColor="rgba(4,6,10,0.84)"></view>
         <view
           position={{ x: 0, y: 0 }}

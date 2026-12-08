@@ -158,7 +158,7 @@ export default {
     const startX = this.w / 2 - total / 2;
     return (
       <>
-        {/* 勇者：站在左下，脚下一块淡金台面 */}
+        {/* 勇者：站在左下，脚底与魔龙同一水平线 */}
         <view
           image="Characters/hero"
           position={{ x: 2.3, y: 5.05 }}
@@ -166,23 +166,12 @@ export default {
           sposition={{ sx: 0, sy: 0 }}
           spixelRatio={{ swidth: 1, sheight: 1 }}
         ></view>
-        <view
-          position={{ x: 1.95, y: 7.25 }}
-          size={{ width: 3, height: 0.06 }}
-          bgColor="rgba(255,209,102,0.5)"
-        ></view>
-        {/* 魔龙脚下的一点暗红光晕：压住构图右下角，不抢标题 */}
-        <view
-          position={{ x: 15.8, y: 6.5 }}
-          size={{ width: 3.4, height: 0.7 }}
-          bgColor="rgba(150,40,40,0.10)"
-        ></view>
 
-        {/* 魔龙：图集里一帧 3×3 格，按原生尺寸摆 */}
+        {/* 魔龙：图集里一帧 3×3 格，按原生尺寸摆，脚底与勇者对齐 */}
         {dragon ? (
           <view
             image="boss"
-            position={{ x: 16.2, y: 3.85 }}
+            position={{ x: 16.2, y: 4.35 }}
             size={{ width: 3, height: 3 }}
             sposition={{ sx: dragon.sx || 0, sy: dragon.sy || 0 }}
             spixelRatio={{ swidth: 3, sheight: 3 }}

@@ -1,5 +1,7 @@
-export const findPath = (start, dist, mapJSON) => {
-  const { map, height, width } = mapJSON
+// 通用网格 BFS 寻路：grid[y][x] 为真值表示障碍；返回从起点邻格到终点的路径
+// （逆序：靠近终点的节点在前），节点附带四邻域方向信息。无路径返回空数组。
+// 网格结构由调用方提供，寻路算法本身不耦合具体游戏地图。
+export const findPath = (start, dist, grid, width, height) => {
   const arrivedMap = new Map()
   const path = []
   if (start.x === dist.x && start.y === dist.y) {
@@ -20,7 +22,7 @@ export const findPath = (start, dist, mapJSON) => {
       y < 0 ||
       x >= width ||
       y >= height) ||
-      map[y][x] ||
+      grid[y][x] ||
       arrivedMap.has([x, y] + '') ||
       (x === start.x && y === start.y)) {
       return false

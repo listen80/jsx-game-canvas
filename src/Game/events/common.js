@@ -1,6 +1,6 @@
 import * as save from "../utils/save";
 
-import { clone } from "../utils/object.js";
+import { clone } from "../../Engine/utils/object.js";
 import { settingsDefaults } from "../utils/dev.js";
 import { getBlockKey, markDestroyed } from "../utils/block.js";
 import { getFloorName } from "../utils/floorName.js";

@@ -97,8 +97,7 @@
     "images": [
       "Characters/hero",
       "Background/ground",
-      "Background/blueWall",
-      "Battlebacks/mota"
+      "Background/blueWall"
     ],
     "sounds": [
       "bgm/area1.mp3",
@@ -131,6 +130,15 @@
       "terrains",
       "boss"
     ],
+    "spriteLayout": {
+      "enemys": { "cell": 32, "frames": 2 },
+      "npcs": { "cell": 32, "frames": 2 },
+      "animates": { "cell": 32, "frames": 4 },
+      "items": { "cell": 32, "frames": 1 },
+      "icons": { "cell": 32, "frames": 1 },
+      "terrains": { "cell": 32, "frames": 1 },
+      "boss": { "cell": 96, "frames": 2 }
+    },
     "vectorRasterScale": 3,
     "mapping": ["mapping.dat"]
   }
