@@ -42,7 +42,6 @@ const NPC_NAMES = {
   martialMaster: "武师",
   dancer: "舞娘",
   child: "小孩",
-  sealer: "封印师",
 };
 
 // 触发者的中文名：enemys/boss 已有中文名（cnName），npcs 靠上面的表补。
