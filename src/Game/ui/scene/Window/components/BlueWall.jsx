@@ -13,12 +13,12 @@ export default {
         ></view>
         <view
           position={{ y: 1 }}
-          size={{ width: 1, height: 13 }}
+          size={{ width: 1, height: this.$config.screen.height - 2 }}
           bgImage="Background/blueWall.png"
         ></view>
         <view
           position={{ x: this.$config.screen.width - 1, y: 1 }}
-          size={{ width: 1, height: 13 }}
+          size={{ width: 1, height: this.$config.screen.height - 2 }}
           bgImage="Background/blueWall.png"
         ></view>
       </>
