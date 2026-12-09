@@ -2,21 +2,30 @@
 // 方向键/回车在弹窗的 Select 上导航；Esc 关闭弹窗（无弹窗时打开关于）。
 // 处理器由 Game 根 view 的 onKeyDown 调用，走引擎事件派发链；不再单独挂
 // window 监听，避免引擎与游戏各一套全局键盘监听。
-import { PANEL_FLAGS } from "@/utils/modals";
+import { PANEL_FLAGS, anyPanelOpen } from "@/utils/modals";
 
 // 可关闭面板标志位：单一来源在 utils/modals.js，这里保留 MODAL_FLAGS 旧名导出。
 export const MODAL_FLAGS = PANEL_FLAGS;
 
-// 方向键与 WASD（e.code），值 = [dx, dy]
+// 方向键（e.code），值 = [dx, dy]；仅保留方向键，不再映射 WASD。
 const KEY_DIRS = {
   ArrowUp: [0, -1],
-  KeyW: [0, -1],
   ArrowDown: [0, 1],
-  KeyS: [0, 1],
   ArrowLeft: [-1, 0],
-  KeyA: [-1, 0],
   ArrowRight: [1, 0],
-  KeyD: [1, 0],
+};
+
+// 右侧操作栏快捷键：数字 1–9 与操作栏条目顺序一一对应。
+const SHORTCUT_EVENTS = {
+  Digit1: "toggleShowAbout",
+  Digit2: "toggleShowFloorInfo",
+  Digit3: "toggleShowEnemyInfo",
+  Digit4: "toggleShowCompass",
+  Digit5: "toggleShowShopList",
+  Digit6: "toggleShowInventory",
+  Digit7: "toggleLoadSlots",
+  Digit8: "toggleSaveSlots",
+  Digit9: "toggleShowConfig",
 };
 
 // 朝向编码（与 Hero 图集 sy 一致）：0=下 1=左 2=右 3=上
@@ -53,12 +62,12 @@ export function handleKeyDown(e, { $state, $event }) {
   // 标题页没有 Floor，方向键/回车交给标题菜单（选择 + 确认）。
   // 放在 dir 判断之前，否则方向键会被当成「走一格」但没地图可走，静默吞掉。
   if (!floor && !$state.mapId && $state.titleRef) {
-    if (code === "ArrowUp" || code === "KeyW") {
+    if (code === "ArrowUp") {
       e.preventDefault();
       $state.titleRef.moveSelection(-1);
       return;
     }
-    if (code === "ArrowDown" || code === "KeyS") {
+    if (code === "ArrowDown") {
       e.preventDefault();
       $state.titleRef.moveSelection(1);
       return;
@@ -89,16 +98,17 @@ export function handleKeyDown(e, { $state, $event }) {
   // 不再驱动勇士走动。战斗面板除外——战斗必须先结算，键盘不插手。
   const modalOpen = !$state.showBattle && !!(floor && floor.modalOpen());
   const modalSelect = $state.modalSelectRef;
+  const battleRef = $state.battleRef;
 
   if (dir) {
     if (modalOpen) {
-      // 商店选项是纵向列表：只接 ↑/↓（W/S），←/→（A/D）在弹窗里不导航。
+      // 商店/罗盘选项是列表：↑/↓ 纵向切换，←/→ 在罗盘网格里横向切换。
       let delta = 0;
-      if (code === "ArrowUp" || code === "KeyW") delta = -1;
-      else if (code === "ArrowDown" || code === "KeyS") delta = 1;
-      if (delta && modalSelect) {
+      if (code === "ArrowUp") delta = -1;
+      else if (code === "ArrowDown") delta = 1;
+      if (modalSelect) {
         e.preventDefault();
-        modalSelect.moveSelection(delta);
+        modalSelect.moveSelection(delta, code);
       }
       return;
     }
@@ -111,8 +121,12 @@ export function handleKeyDown(e, { $state, $event }) {
   }
 
   if (CANCEL_KEYS[code]) {
-    // Esc/X：战斗必须结算，不响应
+    // 战斗进行中不响应；战斗出结果页后，Esc/X 等价点击「返回」关闭结算弹窗。
     if ($state.showBattle) {
+      if (battleRef && battleRef.battleMsg) {
+        e.preventDefault();
+        battleRef.onClick();
+      }
       return;
     }
     if ($state.shopId) {
@@ -134,6 +148,14 @@ export function handleKeyDown(e, { $state, $event }) {
   }
 
   if (INTERACT_KEYS[code]) {
+    // 战斗结果页：空格/回车等价点击「返回」关闭结算弹窗。
+    if ($state.showBattle) {
+      if (battleRef && battleRef.battleMsg) {
+        e.preventDefault();
+        battleRef.onClick();
+      }
+      return;
+    }
     // 弹窗打开时：回车/空格确认当前选中的购买项，不再朝面前走一步。
     if (modalOpen) {
       e.preventDefault();
@@ -151,5 +173,19 @@ export function handleKeyDown(e, { $state, $event }) {
     const pos = $state.save && $state.save.position;
     const facing = FACING_DIRS[pos.sy] || [0, 1];
     floor.tryMove(facing[0], facing[1]);
+  }
+
+  // 右侧操作栏快捷键：仅在地图空闲（无对话/战斗/商店/面板）时响应，避免与弹窗导航抢键。
+  const shortcut = SHORTCUT_EVENTS[code];
+  if (
+    shortcut &&
+    floor &&
+    !$state.talking &&
+    !$state.showBattle &&
+    !$state.shopId &&
+    !anyPanelOpen($state)
+  ) {
+    e.preventDefault();
+    $event.emit(shortcut);
   }
 }
