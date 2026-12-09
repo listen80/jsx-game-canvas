@@ -10,7 +10,7 @@ import { FONT_FAMILY } from "../../../../Engine";
 
 // 标题页按「一张海报」的思路排：顶部小字 → 巨大标题 → 副标题 → 菜单
 // → 中缝分隔线 → 道具带 → 底部操作提示。
-// 左右两名角色做对角构图（勇者左下、魔龙右上），中间留白给标题与菜单，
+// 左右两名 boss 做对称构图（血影左下、魔龙右上），中间留白给标题与菜单，
 // 视觉重心落在中轴，不再两边都挤在菜单高度上。
 //
 // 文本对齐约定（引擎行为）：getNodeOffset 只在 align/verticalAlign 上偏移，
@@ -28,9 +28,10 @@ export default {
     this.w = width;
     this.h = height;
 
-    // 左右装饰：主角站在左、魔龙悬在右，都是游戏内真实图元
+    // 左右装饰：血影站在左、魔龙悬在右，都是游戏内真实 boss 图元
     const sprites = this.$loader.getResource("sprites") || {};
     this.dragon = sprites.boss && sprites.boss.magicDragon;
+    this.octopus = sprites.boss && sprites.boss.octopus;
     // 道具带只挑有图元的，缺图元时自动跳过，不会出现空格子
     this.items = ["yellowKey", "blueKey", "redKey", "redJewel", "blueJewel"]
       .map((id) => ({ id, sprite: sprites.items && sprites.items[id] }))
@@ -150,7 +151,9 @@ export default {
   },
 
   renderDecor() {
-    const { dragon, items } = this;
+    const { dragon, octopus, items } = this;
+    // boss 一帧 3×3 格，sy 行序要按帧尺寸 ×3 换算，否则第二只 boss（血影）会抽到魔龙的第一帧。
+    const bossScale = 3;
     // 道具带：1 格图标，间距 1.5，整体居中在 y=9.8
     const icon = 1;
     const step = 1.5;
@@ -158,23 +161,26 @@ export default {
     const startX = this.w / 2 - total / 2;
     return (
       <>
-        {/* 勇者：站在左下，脚底与魔龙同一水平线 */}
-        <view
-          image="Characters/hero"
-          position={{ x: 2.3, y: 5.05 }}
-          size={{ width: 2.3, height: 2.3 }}
-          sposition={{ sx: 0, sy: 0 }}
-          spixelRatio={{ swidth: 1, sheight: 1 }}
-        ></view>
+        {/* 血影（左）：与魔龙同属 boss 图集，一帧 3×3 格；素材主体偏上，略下移让触手底贴近魔龙脚底 */}
+        {octopus ? (
+          <view
+            image="boss"
+            position={{ x: 3.8, y: 4.6 }}
+            size={{ width: 3, height: 3 }}
+            sposition={{ sx: octopus.sx || 0, sy: (octopus.sy || 0) * bossScale }}
+            spixelRatio={{ swidth: bossScale, sheight: bossScale }}
+            style={{ globalAlpha: 0.92 }}
+          ></view>
+        ) : null}
 
-        {/* 魔龙：图集里一帧 3×3 格，按原生尺寸摆，脚底与勇者对齐 */}
+        {/* 魔龙（右）：图集里一帧 3×3 格，按原生尺寸摆，与血影左右对称、脚底对齐 */}
         {dragon ? (
           <view
             image="boss"
             position={{ x: 16.2, y: 4.35 }}
             size={{ width: 3, height: 3 }}
-            sposition={{ sx: dragon.sx || 0, sy: dragon.sy || 0 }}
-            spixelRatio={{ swidth: 3, sheight: 3 }}
+            sposition={{ sx: dragon.sx || 0, sy: (dragon.sy || 0) * bossScale }}
+            spixelRatio={{ swidth: bossScale, sheight: bossScale }}
             style={{ globalAlpha: 0.92 }}
           ></view>
         ) : null}

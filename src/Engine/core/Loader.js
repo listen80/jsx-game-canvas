@@ -54,12 +54,43 @@ export default class Loader {
     this.loadImage(gen);
     this.loadSprite(gen);
     this.loadSound(gen);
-    this.loadFont(gen);
+    // 字体已由 ensureFontLoaded 在其余资源批次之前单独加载就绪，这里不再重复计入进度。
     // 地图与商店 JSON 一并计入首屏进度：外网请求 RTT 高，若是后台悄悄下，
     // 进度条先到 100% 而进层时再卡一次，观感就是「进游戏还转圈」。
     // 计入 total/loaded 后，进度条读完即代表全部资源就绪。
     this.loadMaps(this.preloadMapIds(), gen);
     this.loadShops(undefined, gen);
+  }
+
+  // 主字体（站酷快乐体完整 TTF）前置加载：在其余资源批次与首帧渲染之前单独
+  // 拉取并注册，返回 Promise；失败/不支持都兜底 resolve，不让启动卡死。
+  // 不进首屏 total/loaded 进度，避免 Loading 页等字体这一步被计入资源进度条。
+  ensureFontLoaded(config) {
+    if (config) this.config = config;
+    const cfg = this.config && this.config.resource && this.config.resource.fonts;
+    if (!cfg || cfg.load === false || !cfg.url) {
+      return Promise.resolve();
+    }
+    const unsupported =
+      typeof document === "undefined" || !document.fonts || typeof FontFace === "undefined";
+    if (unsupported) {
+      console.error("[Loader] 环境不支持 FontFace，主字体使用兜底字体");
+      return Promise.resolve();
+    }
+    return fetch(`${DIR.font}/${cfg.url}`)
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error(`font http ${res.status}`);
+        }
+        return res.arrayBuffer();
+      })
+      .then((buffer) => {
+        const face = new FontFace(FONT_FAMILY_NAME, buffer);
+        return face.load().then(() => document.fonts.add(face));
+      })
+      .catch((error) => {
+        console.error("[Loader] 主字体加载失败，使用兜底字体", error);
+      });
   }
 
   // 首屏要预读的地图：楼层清单（罗盘/楼层列表用，不含特殊地图）
@@ -367,41 +398,6 @@ export default class Loader {
       .preload(list)
       .then(() => list.forEach(finish))
       .catch(() => list.forEach(finish));
-  }
-
-  // 主字体（站酷快乐体完整 TTF）：fetch 成 ArrayBuffer 交给 FontFace 注册，
-  // 首屏等它就绪再进游戏；失败走兜底字体并推进进度，不让加载页卡死。
-  // 老 WebView 没有 document.fonts / FontFace 时同样降级跳过。
-  loadFont(gen) {
-    const cfg = this.config.resource && this.config.resource.fonts;
-    if (!cfg || cfg.load === false || !cfg.url) {
-      return;
-    }
-    const unsupported =
-      typeof document === "undefined" || !document.fonts || typeof FontFace === "undefined";
-    if (unsupported) {
-      this.fail(gen, `${DIR.font}/${cfg.url}`, new Error("FontFace unsupported"));
-      return;
-    }
-    this.total++;
-    fetch(`${DIR.font}/${cfg.url}`)
-      .then((res) => {
-        if (!res.ok) {
-          throw new Error(`font http ${res.status}`);
-        }
-        return res.arrayBuffer();
-      })
-      .then((buffer) => {
-        const face = new FontFace(FONT_FAMILY_NAME, buffer);
-        return face.load().then(() => document.fonts.add(face));
-      })
-      .then(() => {
-        if (this.isCurrent(gen)) {
-          this.loaded++;
-          this.checkStatus();
-        }
-      })
-      .catch((error) => this.fail(gen, `${DIR.font}/${cfg.url}`, error));
   }
 
   loadMap(id) {
