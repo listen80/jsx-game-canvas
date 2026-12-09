@@ -6,7 +6,7 @@ import {
   TITLE_FONT,
   SECTION_FONT,
   BUTTON_FONT,
-} from "./theme";
+} from "@/ui/modal/theme";
 import { isOutsidePanel } from "@/utils/modals";
 
 const width = 11;

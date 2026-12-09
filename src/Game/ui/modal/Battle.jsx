@@ -1,4 +1,4 @@
-import { clone } from "../../../Engine/utils/object";
+import { clone } from "../../../Engine";
 import { markBattleFailed, markBattleKilled, getOpeningDamage, describeSpecial, isInvincible } from "@/utils/battle";
 import {
   PANEL,
@@ -8,7 +8,7 @@ import {
   SECTION_FONT,
   LIST_FONT,
   BUTTON_FONT,
-} from "./theme";
+} from "@/ui/modal/theme";
 
 const WIDTH = 11;
 const HEIGHT = 11;

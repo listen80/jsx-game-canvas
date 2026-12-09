@@ -1,6 +1,6 @@
-import { calcLength } from "../../../Engine/utils/string";
-import { PANEL } from "../modal/theme";
-import { FONT_FAMILY } from "../../../Engine/const/fonts";
+import { calcLength } from "../../../Engine";
+import { PANEL } from "@/ui/modal/theme";
+import { FONT_FAMILY } from "../../../Engine";
 
 // 提示存活时长与最多同屏条数。
 // 用毫秒计时而非帧数：帧率变化时提示时长保持稳定。

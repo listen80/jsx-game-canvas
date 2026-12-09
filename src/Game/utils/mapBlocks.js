@@ -1,4 +1,4 @@
-import { checkSaveByStr } from "./save";
+import { checkSaveByStr } from "@/utils/save";
 
 // 同一格可以挂多套候选事件，靠 when / unless 按存档状态挑一套渲染。
 // 典型用法：24 层只有一张图，交了灵杖（flags.sealOpen）出现血影，否则出现魔龙

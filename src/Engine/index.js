@@ -6,6 +6,17 @@ import EventStream from "./core/EventStream";
 import EventEmitter from "./core/EventEmitter";
 
 import { createNode, patchNode } from "./core/Node";
+import { FONT_FAMILY } from "./const/fonts";
+
+import { clone } from "./utils/object";
+import { calcLength } from "./utils/string";
+import { setStorage, getStorage } from "./utils/storage";
+import { findPath } from "./utils/physics";
+import Grid from "./components/Grid";
+import Column from "./components/Column";
+
+// 引擎对外统一出口：Game 侧只从 Engine 入口取，不直接戳内部模块深路径。
+export { FONT_FAMILY, clone, calcLength, setStorage, getStorage, findPath, Grid, Column };
 
 // 连续出错超过这个数就停帧：一帧的偶发异常可以跳过，但状态损坏时
 // 继续 60fps 空转只会刷日志、掩盖故障。

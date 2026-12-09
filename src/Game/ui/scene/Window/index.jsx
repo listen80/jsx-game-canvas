@@ -1,7 +1,7 @@
-import StatusBar from "./components/StatusBar";
-import OperationBar from "./components/OperationBar";
-import BlueWall from "./components/BlueWall";
-import Floor from './components/Floor';
+import StatusBar from "@/ui/scene/Window/components/StatusBar";
+import OperationBar from "@/ui/scene/Window/components/OperationBar";
+import BlueWall from "@/ui/scene/Window/components/BlueWall";
+import Floor from "@/ui/scene/Window/components/Floor";
 
 export default {
   name: "window",

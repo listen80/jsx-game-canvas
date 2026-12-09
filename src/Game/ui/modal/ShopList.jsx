@@ -1,7 +1,7 @@
-import Column from "../../../Engine/components/Column";
+import { Column } from "../../../Engine";
 import { toggleShowShopList } from "@/events/mota";
 import { openShop } from "@/events/common";
-import { PANEL, PANEL_BORDER, BUTTON_BORDER, TITLE_FONT, SECTION_FONT, BUTTON_FONT } from "./theme";
+import { PANEL, PANEL_BORDER, BUTTON_BORDER, TITLE_FONT, SECTION_FONT, BUTTON_FONT } from "@/ui/modal/theme";
 import { isOutsidePanel } from "@/utils/modals";
 import { isFreeAccess } from "@/utils/unlock";
 

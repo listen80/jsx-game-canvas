@@ -1,9 +1,9 @@
-import { getBlockKey, isSolidBlock, isKeyDoor, isSolidTerrain, DARK_WALL, ARROW_DIRS, ARROW_GLYPHS } from "@/utils/block";
+import { getBlockKey, isKeyDoor, isSolidTerrain, DARK_WALL, ARROW_DIRS, ARROW_GLYPHS } from "@/utils/block";
 import { blockDisplayName, ruleText, terrainRule } from "@/utils/rules";
 import { isBattleFailed } from "@/utils/battle";
 import { convertPropertyStr, isMultiply } from "@/utils/format";
 import { saveAuto } from "@/utils/save";
-import { TITLE_FONT } from "../modal/theme";
+import { TITLE_FONT } from "@/ui/modal/theme";
 
 // 属性中文名：拾取红宝石/血瓶等 update 类道具时拼「攻击+3」这类反馈。
 // 内联常量，避免运行时再拉一份配置 JSON。

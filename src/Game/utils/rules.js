@@ -106,8 +106,6 @@ export function installRules(next) {
   return current;
 }
 
-export const getRules = () => current;
-
 // 取单个图元的规则；mapRules 是地图 JSON 自带的覆盖（可省略）。
 // 返回合并后的对象，未配置的图元给空对象，调用方按缺省处理。
 export function terrainRule(name, mapRules) {

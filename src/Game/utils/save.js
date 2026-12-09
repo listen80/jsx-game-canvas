@@ -1,6 +1,5 @@
-import { setStorage, getStorage } from '../../Engine/utils/storage'
-import { convertPropertyStr, isMultiply } from './format'
-import { clone } from '../../Engine/utils/object'
+import { setStorage, getStorage, clone } from '../../Engine'
+import { convertPropertyStr, isMultiply } from "@/utils/format"
 
 // 24 层早期拆成 MT24 / MT24s 两张地图（魔龙 / 血影），现在只有一张 MT24，
 // Boss 由地图事件按 flags.sealOpen 二选一。旧存档若还指向已删除的 MT24s，

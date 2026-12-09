@@ -5,8 +5,8 @@ import {
   BUTTON_FONT,
   SMALL_FONT,
   MINI_FONT,
-} from "../../modal/theme";
-import { FONT_FAMILY } from "../../../../Engine/const/fonts";
+} from "@/ui/modal/theme";
+import { FONT_FAMILY } from "../../../../Engine";
 
 // 标题页按「一张海报」的思路排：顶部小字 → 巨大标题 → 副标题 → 菜单
 // → 中缝分隔线 → 道具带 → 底部操作提示。

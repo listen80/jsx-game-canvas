@@ -1,4 +1,4 @@
-import { MODAL_FLAGS } from "./keyboard";
+import { MODAL_FLAGS } from "@/utils/keyboard";
 
 // 弹窗互斥：打开任何一个面板前先关掉其余面板（含商店），
 // 避免多个 Modal 叠加导致遮罩/按钮互相吞点击。

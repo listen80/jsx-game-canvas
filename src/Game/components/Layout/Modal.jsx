@@ -1,4 +1,4 @@
-import { PANEL } from "../../ui/modal/theme";
+import { PANEL } from "@/ui/modal/theme";
 
 export default {
   onCreate() {

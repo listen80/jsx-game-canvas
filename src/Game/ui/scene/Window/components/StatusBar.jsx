@@ -1,5 +1,5 @@
-import { PANEL, HUD_FONT, HUD_FONT_SM } from "../../../modal/theme";
-import { centeredColumnLayout } from "../../../../utils/layout";
+import { PANEL, HUD_FONT, HUD_FONT_SM } from "@/ui/modal/theme";
+import { centeredColumnLayout } from "@/utils/layout";
 
 // 状态栏各条目仅取值与图标帧不同，其余布局/事件完全一致。
 // 直接 gotoMap 到某层（调试/剧情跳转）时存档可能还没初始化，

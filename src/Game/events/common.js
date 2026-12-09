@@ -1,14 +1,14 @@
-import * as save from "../utils/save";
+import * as save from "@/utils/save";
 
-import { clone } from "../../Engine/utils/object.js";
-import { settingsDefaults } from "../utils/dev.js";
-import { getBlockKey, markDestroyed } from "../utils/block.js";
-import { getFloorName } from "../utils/floorName.js";
-import { isBattleFailed, isInvincible, markBattleKilled, predictBattle, settleBattle } from "../utils/battle.js";
-import { anyModalOpen, closeAllModals, toggleModal } from "../utils/modals.js";
-import { entryStair, stairBackTo } from "../utils/stairs.js";
-import { pickEnterEvents, runEnterEvents } from "../utils/enterEvents.js";
-import { ruleText } from "../utils/rules.js";
+import { clone } from "../../Engine";
+import { settingsDefaults } from "@/utils/dev";
+import { getBlockKey, markDestroyed } from "@/utils/block";
+import { getFloorName } from "@/utils/floorName";
+import { isBattleFailed, isInvincible, markBattleKilled, predictBattle, settleBattle } from "@/utils/battle";
+import { anyModalOpen, closeAllModals, toggleModal } from "@/utils/modals";
+import { entryStair, stairBackTo } from "@/utils/stairs";
+import { pickEnterEvents, runEnterEvents } from "@/utils/enterEvents";
+import { ruleText } from "@/utils/rules";
 
 const getMapId = (data) =>
   typeof data === "string" ? data : data && (data.mapId || data.map);

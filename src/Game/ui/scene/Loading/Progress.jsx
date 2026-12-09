@@ -1,4 +1,4 @@
-import { PANEL, MINI_FONT } from "../../modal/theme";
+import { PANEL, MINI_FONT } from "@/ui/modal/theme";
 
 // 加载进度条：金色填充 + 右端一点高光 + 右上方百分比。
 // 宽度/高度都按格算，由 config.screen 决定，不写死像素。

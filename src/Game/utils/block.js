@@ -1,4 +1,4 @@
-import { blockDisplayName, getRules, terrainRule } from "./rules";
+import { blockDisplayName, terrainRule } from "@/utils/rules";
 
 // 图块/障碍在 mapsDestroyTerrains 与 blockRegistry 里的唯一键格式。
 // 历史上有 String([mapId,x,y]) 与 [mapId,x,y].join(",") 两种写法，
@@ -86,6 +86,3 @@ export function isSolidBlock(block) {
 
 // 规则表里配了 keyItem 的图元就是钥匙门，撞上时走「先扣钥匙、再开门」。
 export const isKeyDoor = (name) => KEY_DOORS.includes(name) || !!terrainRule(name).keyItem;
-
-// 供调试面板/校验脚本取当前生效的规则快照。
-export const currentRules = () => getRules();

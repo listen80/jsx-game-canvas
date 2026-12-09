@@ -1,4 +1,4 @@
-import { setSaveByStr } from "../utils/save";
+import { setSaveByStr } from "@/utils/save";
 
 const getItems = "getItems";
 const getItem = "getItem";

@@ -1,4 +1,4 @@
-import { PANEL, BUTTON_BORDER, ACTIVE_BORDER, BUTTON_FONT, MINI_FONT } from "../../ui/modal/theme";
+import { PANEL, BUTTON_BORDER, ACTIVE_BORDER, BUTTON_FONT, MINI_FONT } from "@/ui/modal/theme";
 
 export default {
   onCreate() {
