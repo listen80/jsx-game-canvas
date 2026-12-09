@@ -1,4 +1,5 @@
 import { getBlockKey, isKeyDoor, isSolidTerrain, DARK_WALL, ARROW_DIRS, ARROW_GLYPHS } from "@/utils/block";
+import { FONT_FAMILY } from "../../../Engine";
 import { blockDisplayName, ruleText, terrainRule } from "@/utils/rules";
 import { isBattleFailed } from "@/utils/battle";
 import { convertPropertyStr, isMultiply } from "@/utils/format";
@@ -54,6 +55,10 @@ function describeProperty(property) {
 // 第一帧与 terrains 里的静态门像素一致，切换时没有跳变。
 const DOOR_FRAME_COUNT = 4;
 const DOOR_FRAME_MS = 90;
+
+// 怪物击倒动画：胜利后在怪物格上播放的 X 标记时长（毫秒）。
+// 动画期间怪物图元逐渐透明，X 叉号由小放大；播完才把图块持久化摘除。
+const DEFEAT_ANIM_MS = 520;
 
 // 图集抽帧尺寸（单位：格）。绝大多数图集是 32px/格，boss 例外：
 // 192x192 里排着 2 帧 × 2 只（魔龙/血影），每帧 96px（3x3 格）。
@@ -144,6 +149,9 @@ export default {
     //（门逐渐收窄变透明），第一帧与 terrains 的静态门完全一致。
     this.doorAnim = null;
     this.doorTimer = null;
+    // 击倒动画状态：{ start }。胜利后在怪物格上播 X 标记，播完再摘除。
+    this.defeatAnim = null;
+    this.defeatTimer = null;
     this.$event.emit("registerBlock", { key: this.key, block: this });
   },
 
@@ -169,6 +177,12 @@ export default {
       this.doorTimer = null;
     }
     this.doorAnim = null;
+    if (this.defeatTimer) {
+      clearTimeout(this.defeatTimer);
+      this.defeatTimer = null;
+    }
+    this.defeatAnim = null;
+    this.defeated = false;
     this.$renderCache = null;
     this.$renderCacheKey = null;
     this.$event.emit("registerBlock", { key: this.key, block: this });
@@ -180,6 +194,12 @@ export default {
     if (this.doorTimer) {
       clearTimeout(this.doorTimer);
       this.doorTimer = null;
+      this.$event.emit("removeBlock", this.key);
+    }
+    // 击倒动画期间换层：动画未播完就摘除，避免定时器回到已销毁的实例上写状态。
+    if (this.defeatTimer) {
+      clearTimeout(this.defeatTimer);
+      this.defeatTimer = null;
       this.$event.emit("removeBlock", this.key);
     }
     // 同层 gotoMap 会先重建新块、再销毁旧块；两者 key 相同。
@@ -205,6 +225,8 @@ export default {
     const next = () => this.runEvent(i + 1, list, done);
     // 战斗类事件带上当前图块 key，战斗失败时据此记录/拦截同一只怪。
     if (type === "battle" || type === "enemy") {
+      // 击倒动画播放期间：怪已被击败，不再重复触发战斗/重复结算。
+      if (this.defeated) return false;
       this.$state.battleBlockKey = this.key;
     }
     if (type === "if") {
@@ -290,6 +312,19 @@ export default {
       this.doorAnim = null;
       this.$event.emit("removeBlock", this.key);
     }, DOOR_FRAME_COUNT * DOOR_FRAME_MS);
+  },
+
+  // 怪物击倒动画：胜利后由战斗流程调用（快速战斗结算后 / 正常战斗弹窗关闭后）。
+  // 先在怪物格上播 X 标记，播完才把图块持久化摘除；动画期间不再触发战斗。
+  playDefeatAnim() {
+    if (this.defeatAnim || this.defeated) return;
+    this.defeated = true;
+    this.defeatAnim = { start: Date.now() };
+    this.defeatTimer = setTimeout(() => {
+      this.defeatTimer = null;
+      this.defeatAnim = null;
+      this.$event.emit("removeBlock", this.key);
+    }, DEFEAT_ANIM_MS);
   },
 
   // 当前地图自带的规则覆盖（地图 JSON 的 rules 字段），没有就交给全局规则表。
@@ -494,15 +529,34 @@ export default {
       sx = frame;
       sy = this.doorAnim.sy != null ? this.doorAnim.sy : this.data.sy;
     }
+    // 击倒动画进度 t（0→1）：怪物图元逐渐透明，X 叉号放大后淡出。
+    let defeatT = -1;
+    if (this.defeatAnim) {
+      defeatT = Math.min(1, (Date.now() - this.defeatAnim.start) / DEFEAT_ANIM_MS);
+    }
+    // 怪物图元透明度：战败灰显；击倒动画期间由 1 降到 0.25。
+    const bodyAlpha = failedMonster
+      ? 0.45
+      : defeatT >= 0
+        ? 1 - 0.75 * defeatT
+        : 1;
     // 静态格（墙/门/道具/无动画怪）每帧 JSX 结构完全一样。缓存 vnode 直接复用，
     // 避免 150+ 格 × 每帧新建 props 对象造成的 GC 尖峰——拾取/战斗时更明显。
-    const cacheKey = `${image}|${sx}|${sy}|${failedMonster ? 1 : 0}|${scale}`;
+    // 击倒动画按 20 档量化进度进 cacheKey：动画期间每档重画，静止后命中缓存。
+    const defeatBucket = defeatT >= 0 ? Math.floor(defeatT * 20) : -1;
+    const cacheKey = `${image}|${sx}|${sy}|${failedMonster ? 1 : 0}|${scale}|${defeatBucket}`;
     if (this.$renderCacheKey === cacheKey && this.$renderCache) {
       return this.$renderCache;
     }
     this.$renderCacheKey = cacheKey;
     const size = { height: scale, width: scale };
     const anchor = { x: -(scale - 1) / 2, y: -(scale - 1) };
+    // X 叉号透明度：前 1/4 快速浮现，末段 1/3 淡出。
+    const crossAlpha = defeatT >= 0
+      ? Math.min(1, defeatT / 0.25) * (1 - Math.max(0, (defeatT - 0.7) / 0.3))
+      : 0;
+    const crossSize = { width: scale, height: scale };
+    const crossFont = `${Math.round(18 + 14 * defeatT)}px ${FONT_FAMILY}`;
     this.$renderCache = (
       <view
         position={{ x, y }}
@@ -519,8 +573,23 @@ export default {
           sposition={{ sx, sy }}
           spixelRatio={this.data.spixelRatio}
           // 战败过的怪物灰显，提示玩家它已不可再攻击
-          style={{ globalAlpha: failedMonster ? 0.45 : 1 }}
+          style={{ globalAlpha: bodyAlpha }}
         ></view>
+        {/* 击倒标记：怪物身上叠加的红色 X 叉号，动画结束后随图块一起摘除 */}
+        {defeatT >= 0 && crossAlpha > 0 && (
+          <view
+            position={{ x: 0, y: 0 }}
+            size={crossSize}
+            text="×"
+            style={{
+              font: crossFont,
+              textAlign: "center",
+              textBaseline: "middle",
+              fillStyle: "#ff5a4d",
+              globalAlpha: crossAlpha,
+            }}
+          />
+        )}
       </view>
     );
     return this.$renderCache;

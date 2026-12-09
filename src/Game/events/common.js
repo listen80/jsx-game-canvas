@@ -2,7 +2,7 @@ import * as save from "@/utils/save";
 
 import { clone } from "../../Engine";
 import { settingsDefaults } from "@/utils/dev";
-import { getBlockKey, markDestroyed } from "@/utils/block";
+import { getBlockKey, markDestroyed, playDefeatAnimOnBlock } from "@/utils/block";
 import { getFloorName } from "@/utils/floorName";
 import { isBattleFailed, isInvincible, markBattleKilled, predictBattle, settleBattle } from "@/utils/battle";
 import { anyModalOpen, closeAllModals, toggleModal } from "@/utils/modals";
@@ -202,8 +202,8 @@ const startBattle = (emit, enemy, { $state, $sound, $render, $config }, next) =>
       }
       // 守门怪（冥队长/红王/白王…）的 DSL 事件链只清理门与铁框，不移除自身；
       // 这里统一在胜利后摘掉怪物所在格。普通怪的链里本就有 removeBlock(自身)，
-      // markDestroyed 幂等，重复执行无害。
-      if (blockKey) {
+      // markDestroyed 幂等，重复执行无害。快速战斗不弹窗，结算完即播击倒动画。
+      if (blockKey && !playDefeatAnimOnBlock($state, blockKey)) {
         emit("removeBlock", blockKey);
       }
     }
@@ -578,6 +578,12 @@ export default {
       && typeof block.openDoor === "function" && !block.doorOpened
     ) {
       block.openDoor();
+      if (next) next();
+      return;
+    }
+    // 击倒动画播放中：先不持久化摘除，避免 Floor 提前把动画节点过滤掉；
+    // 动画结束定时器会再次触发 removeBlock 真正摘除自身格。
+    if (block && block.defeatAnim) {
       if (next) next();
       return;
     }
