@@ -294,17 +294,6 @@ export default {
           size={{ width: w - 3.2, height: 0.04 }}
           bgColor="rgba(255,209,102,0.22)"
         ></view>
-
-        {/* 底部操作提示 */}
-        <view
-          {...this.centeredLine(11.15, 0.45)}
-          text="方向键 / 点击选择 · 回车确认"
-          style={{
-            ...TEXT_CENTER,
-            font: MINI_FONT,
-            fillStyle: "rgba(154,165,177,0.9)",
-          }}
-        ></view>
       </>
     );
   },
