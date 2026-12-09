@@ -62,10 +62,6 @@ export default class Engine {
 
     this.$sound = new Sound(config); // 音频控制器
     this.$loader.attachSound(this.$sound); // 首屏进度条纳入声音批量预加载
-    // init 内部已把地图 / 商店 JSON 一起计入首屏进度（见 Loader.init），
-    // 这里不再重复发起，避免同一批请求各走一次。
-    this.$loader.init(config); // 资源加载器
-
     this.$render = new Render(config, this.$loader); // 渲染器 + 事件控制器
 
     this.$eventStream = new EventStream(this);
@@ -82,7 +78,13 @@ export default class Engine {
     this.$event.mixin.$event = this.$event;
 
     this.$root = null;
-    this.gameStart();
+
+    // 先把主字体加载就绪，再启动其余资源批次与首帧渲染：
+    // 避免 Loading 页的标题/文案先用系统回退字体绘制，字形字重不一致。
+    this.$loader.ensureFontLoaded(config).then(() => {
+      this.$loader.init(config); // 资源加载器
+      this.gameStart();
+    });
   }
 
   gameStop() {
