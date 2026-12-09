@@ -431,11 +431,10 @@ export default {
 
   // 摇杆已移除：移动端与桌面端统一用「点按」交互（触摸抬起 = 鼠标点击），
   // 都走 onClick → onClickx / interactBlock → BFS 寻路。
-  // TODO: 键盘控制待实现（本轮只留接入点，不做玩法）。
-  // 引擎已把 KeyDown/KeyUp 映射成 onKeyDown/onKeyUp 并绑定到 window
-  // （见 Engine/core/EventStream.js），但键盘事件没有坐标，会被直接派发到
-  // 根节点。届时在根 view 上声明 onKeyDown，按 e.code 分派：
-  // 方向键/WASD → tryMove(dx, dy) 逐格移动，Enter/空格 → 触发当前控件的 onClick。
+  // 键盘由 Game 根 view 的 onKeyDown 统一分派到 utils/keyboard.js：方向键/WASD
+  // → 这里的 tryMove(dx, dy) 逐格移动，Enter/空格 → 朝面前一格走一步，Esc/X 关弹窗。
+  // 引擎把 KeyDown/KeyUp 绑到 window，键盘事件无坐标，命中根 view 后再冒泡（见
+  // Engine/core/EventStream.js），Floor 自身不再单独挂键盘监听。
 
   startStep(pos, tx, ty) {
     this.tween = {
