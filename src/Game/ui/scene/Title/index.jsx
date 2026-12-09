@@ -159,13 +159,14 @@ export default {
     const step = 1.5;
     const total = items.length * icon + (items.length - 1) * (step - icon);
     const startX = this.w / 2 - total / 2;
+    const delta = 6;
     return (
       <>
         {/* 血影（左）：与魔龙同属 boss 图集，一帧 3×3 格；素材主体偏上，略下移让触手底贴近魔龙脚底 */}
         {octopus ? (
           <view
             image="boss"
-            position={{ x: 3.8, y: 4.6 }}
+            position={{ x: 10 - delta, y: 5.5 }}
             size={{ width: 3, height: 3 }}
             sposition={{ sx: octopus.sx || 0, sy: (octopus.sy || 0) * bossScale }}
             spixelRatio={{ swidth: bossScale, sheight: bossScale }}
@@ -177,7 +178,7 @@ export default {
         {dragon ? (
           <view
             image="boss"
-            position={{ x: 16.2, y: 4.35 }}
+            position={{ x: 10 + delta, y: 5.5 }}
             size={{ width: 3, height: 3 }}
             sposition={{ sx: dragon.sx || 0, sy: (dragon.sy || 0) * bossScale }}
             spixelRatio={{ swidth: bossScale, sheight: bossScale }}
@@ -209,7 +210,6 @@ export default {
       <>
         {/* 底：近黑夜空 + 石墙暗纹 + 上下渐隐，做出「从塔底往上望」的纵深 */}
         <view size={{ width: w, height: h }} bgColor="#04060a"></view>
-        <view size={{ width: w, height: h }} bgImage="Background/blueWall"></view>
         <view size={{ width: w, height: h }} bgColor="rgba(4,6,10,0.78)"></view>
         <view
           position={{ x: 0, y: 0 }}
