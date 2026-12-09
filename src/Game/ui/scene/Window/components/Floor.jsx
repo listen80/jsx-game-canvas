@@ -1,7 +1,7 @@
 import EventBlock from "@/ui/event/EventBlock";
 import Hero from "@/ui/event/Hero";
 
-import { findPath } from "../../../../../Engine/utils/physics";
+import { findPath } from "../../../../../Engine";
 import { getBlockKey, isSolidBlock, isDarkWallBlock, arrowDirOf, blockName } from "@/utils/block";
 import { ruleText, terrainRule } from "@/utils/rules";
 import { eventVisible } from "@/utils/mapBlocks";

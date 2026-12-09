@@ -1,7 +1,7 @@
 // 全局唯一视觉语言：深色面板 + 金色标题/数值 + 浅色文字 + 细边框。
 // 弹窗、场景、游戏内 HUD、提示条全部从这里取色与字号，避免各处写死导致风格漂移。
 // 引擎把 style 直接赋给 Canvas 上下文，所以颜色用 CSS 字符串、对齐用 textAlign。
-import { FONT_FAMILY } from "../../../Engine/const/fonts"
+import { FONT_FAMILY } from "../../../Engine"
 
 export const PANEL = {
   panel: "#0d1017",
@@ -47,5 +47,3 @@ export const TITLE_FONT = `20px ${FONT_FAMILY}`;
 export const HUD_FONT = `24px ${FONT_FAMILY}`;
 export const HUD_FONT_SM = `16px ${FONT_FAMILY}`;
 export const MOVIE_FONT = `25px ${FONT_FAMILY}`;
-export const SCENE_FONT = `64px ${FONT_FAMILY}`;
-export const HERO_FONT = `128px ${FONT_FAMILY}`;

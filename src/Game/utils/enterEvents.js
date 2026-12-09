@@ -1,4 +1,4 @@
-import { eventVisible } from "./mapBlocks.js";
+import { eventVisible } from "@/utils/mapBlocks";
 
 // 进层自动剧情：地图 JSON 里可以写 onEnter（候选数组，按 when / unless 挑一套），
 // 落到该层后自动播放，不需要玩家踩格子。

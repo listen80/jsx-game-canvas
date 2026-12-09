@@ -61,10 +61,6 @@ export function markBattleFailed($state, key, name) {
   };
 }
 
-export function getBattleBlockKey($state) {
-  return $state?.battleBlockKey || null;
-}
-
 // 击杀记录：按「地图格」记录被击败的怪物。
 // 普通地形怪击杀后会被 removeBlock 摘掉（mapsDestroyTerrains 有标记），
 // 但守门怪的事件链只移除别的格（开门），自身没有标记，
@@ -82,12 +78,6 @@ export function markBattleKilled($state, key, name) {
   };
 }
 
-export function isBattleKilled($state, key) {
-  if (!key || !$state || !$state.save) {
-    return false;
-  }
-  return !!$state.save.killedMonsters?.[key];
-}
 
 // 怪物特殊属性：原版《魔塔24层》的「战前附加伤害」。special 列编码 (类型,参数)：
 // "22,N" → 战斗开始时固定扣 N 点生命（麻衣法师 100 / 红衣法师 300）

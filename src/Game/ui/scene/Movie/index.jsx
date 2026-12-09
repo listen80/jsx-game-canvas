@@ -1,4 +1,4 @@
-import { PANEL, BUTTON_FONT, MOVIE_FONT, ACTIVE_BORDER } from "../../modal/theme";
+import { PANEL, BUTTON_FONT, MOVIE_FONT, ACTIVE_BORDER } from "@/ui/modal/theme";
 
 const DEFAULT_DURATION = 2600;
 

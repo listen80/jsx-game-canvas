@@ -7,11 +7,11 @@ import {
   BUTTON_FONT,
   SMALL_FONT,
   MINI_FONT,
-} from "./theme";
-import { listSlots, exportSave, importSave, AUTO_SLOT_INDEX } from "../../utils/save";
-import { getFloorName } from "../../utils/floorName";
-import { isOutsidePanel } from "../../utils/modals";
-import openImportDialog from "../../utils/importDialog";
+} from "@/ui/modal/theme";
+import { listSlots, exportSave, importSave, AUTO_SLOT_INDEX } from "@/utils/save";
+import { getFloorName } from "@/utils/floorName";
+import { isOutsidePanel } from "@/utils/modals";
+import openImportDialog from "@/utils/importDialog";
 
 // 存档 / 读档共用一个弹窗：2 列 × 2 行共 4 个槽位（前 3 个手动，最后一个是自动）。
 // 每个槽位：首行「存档 N + 保存时间」，左侧大缩略图，右侧四行数值（楼层 / 等级 / 金币 / 经验）。

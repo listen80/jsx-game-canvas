@@ -1,4 +1,4 @@
-import { createFloorListModal } from "./FloorListModal";
+import { createFloorListModal } from "@/ui/modal/FloorListModal";
 
 export default createFloorListModal({
   title: "选择楼层",

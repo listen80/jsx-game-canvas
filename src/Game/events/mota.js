@@ -1,5 +1,5 @@
-import { toggleModal } from "../utils/modals";
-import { hasAbility, hasShops, LOCK_MESSAGES } from "../utils/unlock";
+import { toggleModal } from "@/utils/modals";
+import { hasAbility, hasShops, LOCK_MESSAGES } from "@/utils/unlock";
 
 export const toggleShowEnemyInfo = "toggleShowEnemyInfo";
 export const toggleShowCompass = "toggleShowCompass";

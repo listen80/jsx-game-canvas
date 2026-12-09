@@ -1,5 +1,5 @@
-import * as save from "../../utils/save";
-import { isOutsidePanel } from "../../utils/modals";
+import * as save from "@/utils/save";
+import { isOutsidePanel } from "@/utils/modals";
 import {
   isRecording,
   isReplaying,
@@ -7,7 +7,7 @@ import {
   startRecording,
   stopRecording,
   playRecording,
-} from "../../utils/recording";
+} from "@/utils/recording";
 
 import {
   PANEL,
@@ -20,7 +20,7 @@ import {
   SECTION_FONT,
   BUTTON_FONT,
   SMALL_FONT,
-} from "./theme";
+} from "@/ui/modal/theme";
 
 const SPEEDS = [
   { label: "慢", stepMs: 220 },

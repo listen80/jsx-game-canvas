@@ -1,6 +1,6 @@
-import { PANEL, HUD_FONT, HUD_FONT_SM } from "../../../modal/theme";
-import { getFloorName } from "../../../../utils/floorName";
-import { centeredColumnLayout } from "../../../../utils/layout";
+import { PANEL, HUD_FONT, HUD_FONT_SM } from "@/ui/modal/theme";
+import { getFloorName } from "@/utils/floorName";
+import { centeredColumnLayout } from "@/utils/layout";
 
 export default {
   onCreate() {

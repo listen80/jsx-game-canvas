@@ -9,7 +9,7 @@
 // 三者共同点：没解锁时按钮仍然显示，点下去只弹一条提示，不打开面板。
 // 提示文案收在 Data/rules.json 的 messages（lockInsight / lockCompass / lockShop）。
 
-import { ruleText } from "./rules";
+import { ruleText } from "@/utils/rules";
 
 export const LOCK_MESSAGES = {
   // 取值时现查规则表：rules.json 是异步加载的，模块初始化阶段还没有内容

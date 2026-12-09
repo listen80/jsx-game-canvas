@@ -1,4 +1,4 @@
-import Grid from "../../../Engine/components/Grid";
+import { Grid } from "../../../Engine";
 import { getFloorName, fallbackFloorName } from "@/utils/floorName";
 import { visitedFloors, isFreeAccess } from "@/utils/unlock";
 import { isOutsidePanel } from "@/utils/modals";
@@ -11,7 +11,7 @@ import {
   SECTION_FONT,
   BUTTON_FONT,
   LIST_FONT,
-} from "./theme";
+} from "@/ui/modal/theme";
 
 // 地图 JSON 按需加载，弹窗刚打开时可能还没拿到全部 name。
 // 这里给出与 JSON 一致的中文兜底，避免先闪一屏 MT0/MT1 这样的英文 id。

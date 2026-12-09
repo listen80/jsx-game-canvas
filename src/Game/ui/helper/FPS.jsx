@@ -1,4 +1,4 @@
-import { PANEL, SMALL_FONT } from "../modal/theme";
+import { PANEL, SMALL_FONT } from "@/ui/modal/theme";
 
 export default {
   onCreate () {

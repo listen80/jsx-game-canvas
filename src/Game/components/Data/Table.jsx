@@ -1,4 +1,4 @@
-import { PANEL, SECTION_FONT } from "../../ui/modal/theme";
+import { PANEL, SECTION_FONT } from "@/ui/modal/theme";
 
 // 表头金色、表体浅色，所有使用 Table 的面板自动继承同一套文字风格。
 const DEFAULT_TITLE_STYLE = { font: SECTION_FONT, textAlign: "center", fillStyle: PANEL.gold };

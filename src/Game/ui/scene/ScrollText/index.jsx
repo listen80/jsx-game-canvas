@@ -1,4 +1,4 @@
-import { PANEL, ACTIVE_BORDER, SECTION_FONT, BUTTON_FONT } from "../../modal/theme";
+import { PANEL, ACTIVE_BORDER, SECTION_FONT, BUTTON_FONT } from "@/ui/modal/theme";
 
 const FADE_MS = 180;
 

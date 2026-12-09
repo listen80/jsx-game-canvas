@@ -2,7 +2,7 @@ import {
   DIALOG_FONT,
   PANEL,
   PANEL_BORDER,
-} from "../modal/theme";
+} from "@/ui/modal/theme";
 
 // 台词前缀「勇士：」→ 头像图源。
 // npcs 图集一行一个 NPC、每行两帧横排（32px/帧），所以 sposition.sy 就是

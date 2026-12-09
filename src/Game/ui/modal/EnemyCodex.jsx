@@ -11,7 +11,7 @@ import {
   SECTION_FONT,
   LIST_FONT,
   SMALL_FONT,
-} from "./theme";
+} from "@/ui/modal/theme";
 
 // 表格所有数据列共用同一套文字风格，只有「损失」列按危险程度覆盖颜色。
 const CELL_STYLE = { font: SECTION_FONT, textAlign: "center", fillStyle: PANEL.text };

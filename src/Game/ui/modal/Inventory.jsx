@@ -9,7 +9,7 @@ import {
   BUTTON_FONT,
   LIST_FONT,
   SMALL_FONT,
-} from "./theme";
+} from "@/ui/modal/theme";
 
 const WIDTH = 14;
 const COLS = 2;

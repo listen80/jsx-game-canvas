@@ -11,7 +11,7 @@ import {
   SECTION_FONT,
   BUTTON_FONT,
   SMALL_FONT,
-} from "./theme";
+} from "@/ui/modal/theme";
 
 const WIDTH = 13;
 const HEIGHT = 8.0;
