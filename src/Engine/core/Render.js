@@ -22,6 +22,7 @@ export default class Render extends Draw {
     // 粒子层 + 静态节点离屏缓存 + 可选光照（由 Game 每帧设置 light 源）。
     this.particles = new Particles();
     this.$nodeCache = new Map();
+    this.$lightCache = null;
     this.light = null;
     this.$lastFrameTime = performance.now();
     this.initCanvas();
@@ -82,6 +83,7 @@ export default class Render extends Draw {
     this.mergeStyle(baseStyle);
     // 离屏节点缓存按 pixelRatio 生成，尺寸变化后丢弃重建。
     this.$nodeCache.clear();
+    this.$lightCache = null;
   }
 
   mergeStyle(style) {
@@ -283,21 +285,34 @@ export default class Render extends Draw {
       return;
     }
     const pixelRatio = this.config.pixelRatio;
-    // light.x / light.y 是地图格坐标（和 Hero 的 heroView 同一坐标系），
-    // 必须叠加地图容器偏移才能落到屏幕上；偏移直接取自容器节点，
-    // 不再依赖跨对象的 mapOffset 通道。
-    const cx = (offsetX + this.light.x + 0.5) * pixelRatio;
-    const cy = (offsetY + this.light.y + 0.5) * pixelRatio;
-    const radius = (this.light.radius || 4) * pixelRatio;
-    const gradient = this.context.createRadialGradient(cx, cy, radius * 0.15, cx, cy, radius);
-    const darkness = this.light.darkness == null ? 0.5 : this.light.darkness;
-    gradient.addColorStop(0, "rgba(0,0,0,0)");
-    gradient.addColorStop(1, `rgba(0,0,0,${darkness})`);
+    const light = this.light;
+    const cx = (offsetX + light.x + 0.5) * pixelRatio;
+    const cy = (offsetY + light.y + 0.5) * pixelRatio;
+    const radius = (light.radius || 4) * pixelRatio;
+    const darkness = light.darkness == null ? 0.5 : light.darkness;
+    // 光照源/半径/暗角/容器偏移不变时复用渐变：每帧 createRadialGradient 与
+    // rgba 字符串拼接是纯浪费，勇士静止时光照参数一帧都没变。渐变中心在构造时
+    // 固化，容器偏移也必须进缓存 key，避免地图平移后复用到旧中心。
+    const cache = this.$lightCache;
+    if (
+      !cache ||
+      cache.ox !== offsetX ||
+      cache.oy !== offsetY ||
+      cache.x !== light.x ||
+      cache.y !== light.y ||
+      cache.radius !== light.radius ||
+      cache.darkness !== darkness
+    ) {
+      const gradient = this.context.createRadialGradient(cx, cy, radius * 0.15, cx, cy, radius);
+      gradient.addColorStop(0, "rgba(0,0,0,0)");
+      gradient.addColorStop(1, `rgba(0,0,0,${darkness})`);
+      this.$lightCache = { ox: offsetX, oy: offsetY, x: light.x, y: light.y, radius: light.radius, darkness, gradient };
+    }
     // 自带 save/restore：fillStyle 是状态改写，容器节点可能不再包 save/restore
     // （无 style 的节点走快路径），必须自己恢复，否则渐变会泄漏给后续兄弟层文字。
     this.context.save();
     try {
-      this.context.fillStyle = gradient;
+      this.context.fillStyle = this.$lightCache.gradient;
       // 用设计尺寸而非 canvas.width（物理像素），否则在 setTransform 下会被二次放大。
       const design = this.getDesignSize();
       this.context.fillRect(0, 0, design.width, design.height);

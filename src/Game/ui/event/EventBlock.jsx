@@ -521,8 +521,6 @@ export default {
           // 战败过的怪物灰显，提示玩家它已不可再攻击
           style={{ globalAlpha: failedMonster ? 0.45 : 1 }}
         ></view>
-
-        {this.enemy}
       </view>
     );
     return this.$renderCache;

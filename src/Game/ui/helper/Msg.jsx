@@ -1,6 +1,7 @@
 import { calcLength } from "../../../Engine";
 import { PANEL } from "@/ui/modal/theme";
 import { FONT_FAMILY } from "../../../Engine";
+import { anyModalLayerOpen } from "@/utils/modals";
 
 // 提示存活时长与最多同屏条数。
 // 用毫秒计时而非帧数：帧率变化时提示时长保持稳定。
@@ -17,25 +18,10 @@ const MODAL_TOP = 0.12;
 const MODAL_ROW = 0.86;
 const MODAL_HEIGHT = 0.82;
 
-// 弹窗是否处于打开状态：任一 Modal 的开关置真即算。
-// 提示条据此切换锚点，弹窗内触发的提示（开关设置、兑换结果、导入导出）
-// 依然可见，但只占顶部一条，不再盖住面板内容。
-const isModalOpen = ($state) => {
-  const s = $state || {};
-  return Boolean(
-    s.shopId ||
-      s.showShopList ||
-      s.showEnemyInfo ||
-      s.showCompass ||
-      s.showBattle ||
-      s.showConfig ||
-      s.showSaveSlots ||
-      s.showLoadSlots ||
-      s.showAbout ||
-      s.showFloorInfo ||
-      s.showInventory
-  );
-};
+// 弹窗是否处于打开状态：商店/战斗/任一面板置真即算。判定标志位由
+// utils/modals.js 单一来源派生。提示条据此切换锚点，弹窗内触发的提示
+// （开关设置、兑换结果、导入导出）依然可见，但只占顶部一条，不再盖住面板内容。
+const isModalOpen = ($state) => anyModalLayerOpen($state);
 
 export default {
   onMessage(data) {

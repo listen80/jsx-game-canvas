@@ -5,6 +5,7 @@ import { findPath } from "../../../../../Engine";
 import { getBlockKey, isSolidBlock, isDarkWallBlock, arrowDirOf, blockName } from "@/utils/block";
 import { ruleText, terrainRule } from "@/utils/rules";
 import { eventVisible } from "@/utils/mapBlocks";
+import { modalBlocksMove } from "@/utils/modals";
 
 // 每格行走补间默认时长（毫秒），可在设置面板里调整。逻辑坐标 save.position
 // 始终是整数格，heroView 是渲染用的浮点坐标，补间期间两者分离，避免碰撞/存档读到半个格子。
@@ -137,19 +138,10 @@ export default {
     });
   },
 
-  destoryTerrains({ props }) {
-    const { position } = props;
-    const { mapId } = this.$state;
-    const { x, y } = position;
-    const key = this.getKey(mapId, x, y);
-    this.mapsDestroyTerrains[key] = true;
-    this.mapTerrainsData[y][x] = null;
-  },
-
   // removeBlock/markDestroyed 只写 save.mapsDestroyTerrains，不会回头改
   // mapTerrainsData 快照。若这里仍按快照出 EventBlock 节点，被拆掉的格子
   // 会每帧生成一个 vnode → render 返回 null → destroy，白做分配与 diff。
-  // 统一在这里按移除记录跳过，destroy 路径与 destoryTerrains 都覆盖到。
+  // 统一在这里按移除记录跳过。
   isDestroyedAt(x, y) {
     return !!this.mapsDestroyTerrains[this.getKey(this.$state.mapId, x, y)];
   },
@@ -180,23 +172,9 @@ export default {
       .slice();
   },
 
-  // 弹窗/对话打开时暂停一切移动
+  // 弹窗/对话/战斗/商店打开时暂停一切移动；判定标志位由 utils/modals.js 单一来源派生。
   modalOpen() {
-    const s = this.$state;
-    return !!(
-      s.talking ||
-      s.showBattle ||
-      s.showShopList ||
-      s.shopId ||
-      s.showCompass ||
-      s.showEnemyInfo ||
-      s.showConfig ||
-      s.showSaveSlots ||
-      s.showLoadSlots ||
-      s.showAbout ||
-      s.showFloorInfo ||
-      s.showInventory
-    );
+    return modalBlocksMove(this.$state);
   },
 
   // 某格上的实心交互块（NPC / 需钥匙的门）。
