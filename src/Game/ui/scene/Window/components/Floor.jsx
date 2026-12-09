@@ -502,9 +502,14 @@ export default {
       }
       return false;
     }
-    // 墙：不可进入，弹 tips（点名具体是哪种墙）
+    // 墙：不可进入，弹 tips（点名具体是哪种墙）。挂了事件的墙（剧情封印墙）
+    // 先跑事件链上的条件门提示；无事件的普通墙给通用撞墙文案，两种情况人都不进格。
     if (type === "terrains" && /Wall$/.test(name || "")) {
-      this.blockedTip(block);
+      if (block.event) {
+        block.onZhuangji();
+      } else {
+        this.blockedTip(block);
+      }
       return false;
     }
     // 实心交互块（NPC / 门）：撞上去人物不移动，停在当前格（相邻格），

@@ -11,6 +11,7 @@ const DEFAULTS = {
     yellowWall: "黄墙",
     blueWall: "蓝墙",
     darkWall: "暗墙",
+    specialWall: "特殊墙",
     star: "星星",
     lava: "岩浆",
     ice: "冰面",
@@ -70,6 +71,7 @@ const DEFAULTS = {
     blueDoor: { solid: true, keyItem: "blueKey", keyName: "蓝色钥匙", blockedMessage: "keyDoorLocked" },
     steelDoor: { solid: true, blockedMessage: "这扇钢门打不开，换条路走吧。" },
     specialDoor: { solid: true, blockedMessage: "这扇门打不开，得找人帮忙。" },
+    specialWall: { solid: true, blockedMessage: "这面墙被封死了，无法通过。" },
     // 纯装饰块：原版撞上去没有反馈，这里默认静默；想让它说话改成文本即可
     star: { blockedMessage: "" },
     lava: { blockedMessage: "" },

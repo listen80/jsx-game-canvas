@@ -4,6 +4,7 @@
     "yellowWall": "黄墙",
     "blueWall": "蓝墙",
     "darkWall": "暗墙",
+    "specialWall": "特殊墙",
     "star": "星星",
     "lava": "岩浆",
     "ice": "冰面",
@@ -76,6 +77,10 @@
     "specialDoor": {
       "solid": true,
       "blockedMessage": "这扇门打不开，得找人帮忙。"
+    },
+    "specialWall": {
+      "solid": true,
+      "blockedMessage": "这面墙被封死了，无法通过。"
     },
     "star": {
       "blockedMessage": ""

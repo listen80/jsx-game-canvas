@@ -50,6 +50,7 @@ id,type,name
 91,terrains,arrowDown
 92,terrains,arrowLeft
 93,terrains,arrowRight
+94,terrains,specialWall
 
 121,npcs,oldMan
 122,npcs,businessMan
