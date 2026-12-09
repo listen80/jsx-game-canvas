@@ -97,12 +97,6 @@ export default {
           text="T H E   T O W E R   O F   M O T A"
           style={{ ...TEXT_CENTER, font: MINI_FONT, fillStyle: "rgba(255,209,102,0.55)" }}
         ></view>
-        {/* 标题下的短饰线，与标题页同一套语言 */}
-        <view
-          position={{ x: w / 2 - 1.8, y: 5.62 }}
-          size={{ width: 3.6, height: 0.04 }}
-          bgColor="rgba(255,209,102,0.3)"
-        ></view>
 
         <view {...this.status}></view>
         {this.renderBreath()}
