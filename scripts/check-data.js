@@ -289,7 +289,7 @@ function main() {
   const config = readJSON(path.join(ROOT, 'config.json'));
   const floors = config.save.floors || [];
   // 过场/结局地图不是可浏览楼层，不进 config.save.floors，但仍可被 loadMap 引用。
-  const scenes = ['MT_END', 'MT_END2', 'MT_START', 'MT_MOVIE'];
+  const scenes = ['MT_END', 'MT_START', 'MT_MOVIE'];
   const validTargets = new Set(floors.concat(scenes));
   const handlers = collectHandlers();
   const mapping = parseDat(fs.readFileSync(path.join(ROOT, 'Data', 'mapping.dat'), 'utf8'));

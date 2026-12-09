@@ -93,7 +93,7 @@
       "url": "站酷快乐体.ttf",
       "load": true
     },
-    "preloadMaps": ["MT_START", "MT_END", "MT_END2"],
+    "preloadMaps": ["MT_START", "MT_END"],
     "images": [
       "Characters/hero",
       "Background/ground",

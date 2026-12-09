@@ -73,12 +73,6 @@
         {
           "type": "enemy",
           "data": "magicDragon"
-        },
-        {
-          "type": "loadMap",
-          "data": {
-            "mapId": "MT_END"
-          }
         }
       ]
     },
@@ -95,7 +89,7 @@
         {
           "type": "loadMap",
           "data": {
-            "mapId": "MT_END2"
+            "mapId": "MT_END"
           }
         }
       ]
