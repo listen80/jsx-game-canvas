@@ -97,21 +97,6 @@ export default {
           text="T H E   T O W E R   O F   M O T A"
           style={{ ...TEXT_CENTER, font: MINI_FONT, fillStyle: "rgba(255,209,102,0.55)" }}
         ></view>
-
-        <view
-          position={{ x: 0, y: 4.3 }}
-          size={{ width: w, height: 1.3 }}
-          text={this.$config.title}
-          style={{
-            ...TEXT_CENTER,
-            font: `56px ${FONT_FAMILY}`,
-            fillStyle: PANEL.gold,
-            shadowColor: "rgba(255,150,50,0.5)",
-            shadowBlur: 18,
-            shadowOffsetY: 2,
-          }}
-        ></view>
-
         {/* 标题下的短饰线，与标题页同一套语言 */}
         <view
           position={{ x: w / 2 - 1.8, y: 5.62 }}
@@ -124,12 +109,6 @@ export default {
         <Progress />
         <view {...this.tipProps}></view>
 
-        <view
-          position={{ x: 0, y: h - 1.15 }}
-          size={{ width: w, height: 0.4 }}
-          text="二十四层 · 复刻版"
-          style={{ ...TEXT_CENTER, font: MINI_FONT, fillStyle: "rgba(154,165,177,0.55)" }}
-        ></view>
       </>
     );
   },
