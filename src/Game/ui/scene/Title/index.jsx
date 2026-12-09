@@ -32,8 +32,8 @@ export default {
     const sprites = this.$loader.getResource("sprites") || {};
     this.dragon = sprites.boss && sprites.boss.magicDragon;
     this.octopus = sprites.boss && sprites.boss.octopus;
-    // 道具带只挑有图元的，缺图元时自动跳过，不会出现空格子
-    this.items = ["yellowKey", "blueKey", "redKey", "redJewel", "blueJewel"]
+    // 道具带只挑有图元的，缺图元时自动跳过，不会出现空格子；只摆关键剧情道具，不标名称文字
+    this.items = ["book", "cross", "compass", "pickaxe", "holyWater"]
       .map((id) => ({ id, sprite: sprites.items && sprites.items[id] }))
       .filter((item) => item.sprite);
 
@@ -154,9 +154,9 @@ export default {
     const { dragon, octopus, items } = this;
     // boss 一帧 3×3 格，sy 行序要按帧尺寸 ×3 换算，否则第二只 boss（血影）会抽到魔龙的第一帧。
     const bossScale = 3;
-    // 道具带：1 格图标，间距 1.5，整体居中在 y=9.8
-    const icon = 1;
-    const step = 1.5;
+    // 道具带：1.15 格图标，间距 1.7，整体居中在 y=9.7
+    const icon = 1.15;
+    const step = 1.7;
     const total = items.length * icon + (items.length - 1) * (step - icon);
     const startX = this.w / 2 - total / 2;
     const delta = 6;
@@ -190,11 +190,11 @@ export default {
           <view
             key={item.id}
             image="items"
-            position={{ x: startX + index * step, y: 9.62 }}
+            position={{ x: startX + index * step, y: 9.7 }}
             size={{ width: icon, height: icon }}
             sposition={{ sx: 0, sy: item.sprite.sy || 0 }}
             spixelRatio={{ swidth: 1, sheight: 1 }}
-            style={{ globalAlpha: 0.9 }}
+            style={{ globalAlpha: 0.95 }}
           ></view>
         ))}
       </>
