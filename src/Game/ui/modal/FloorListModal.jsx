@@ -45,6 +45,15 @@ export function createFloorListModal({
     onCreate() {
       this.floorNames = Object.create(null);
       this.pendingFloors = new Set();
+      this.activeIndex = 0;
+      // 挂给键盘通路：罗盘支持方向键切换高亮、空格确认、Esc 关闭。
+      this.$state.modalSelectRef = this;
+    },
+
+    onDestroy() {
+      if (this.$state.modalSelectRef === this) {
+        this.$state.modalSelectRef = null;
+      }
     },
 
     // 「全图开放」列出配置里的全部楼层；正常模式只列到过的。
@@ -86,9 +95,35 @@ export function createFloorListModal({
       if (!mapId) {
         return;
       }
+      const floors = this.visibleFloors();
+      this.activeIndex = Math.max(0, floors.indexOf(mapId));
+      this.confirm();
+    },
+
+    // 网格方向键导航：↑↓ 跨列翻行，←→ 横向移动，循环取模。
+    moveSelection(delta, code) {
+      const floors = this.visibleFloors();
+      const total = floors.length;
+      if (!total) {
+        return;
+      }
+      let next = this.activeIndex;
+      if (code === "ArrowUp") next -= columns;
+      else if (code === "ArrowDown") next += columns;
+      else if (code === "ArrowLeft") next -= 1;
+      else if (code === "ArrowRight") next += 1;
+      else next += delta;
+      this.activeIndex = ((next % total) + total) % total;
+    },
+
+    // 空格/回车确认当前高亮楼层。
+    confirm() {
+      const floors = this.visibleFloors();
+      const mapId = floors[this.activeIndex];
+      if (!mapId) {
+        return;
+      }
       this.$event.emit(toggleEvent);
-      // 跳层要落到「从下一层走到这一层时站的楼梯」上，否则主角会留在上一层的坐标，
-      // 有时正好落在新地图的墙里。序章/首层没有下楼梯时按该层现有楼梯兜底。
       this.$event.emit("gotoMap", { mapId, arriveStair: "down" });
     },
 
@@ -170,6 +205,7 @@ export function createFloorListModal({
             columns={columns}
             data={floors}
             render={(item, { rowIndex, columnIndex }) => {
+              const selected = item === floors[this.activeIndex];
               const active = item === current;
               return (
                 <view
@@ -180,9 +216,9 @@ export function createFloorListModal({
                     y: columnIndex * stepY,
                   }}
                   size={{ height: itemHeight, width: itemWidth }}
-                  bgColor={active ? PANEL.goldBg : PANEL.offBg}
-                  border={active ? ACTIVE_BORDER : BUTTON_BORDER}
-                  style={{ font: itemFont, fillStyle: active ? PANEL.gold : PANEL.text }}
+                  bgColor={selected ? PANEL.goldBg : PANEL.offBg}
+                  border={selected ? ACTIVE_BORDER : BUTTON_BORDER}
+                  style={{ font: itemFont, fillStyle: selected ? PANEL.gold : PANEL.text, opacity: active ? 1 : 0.92 }}
                   onClick={this.onClick}
                 />
               );

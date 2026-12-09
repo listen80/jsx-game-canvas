@@ -20,6 +20,8 @@ export default {
     this.turn = false
     this.tick = 0
     this.battleMsg = null
+    // 挂给键盘通路：战斗结果页支持 Esc/空格关闭结算弹窗。
+    this.$state.battleRef = this
 
     // 特殊属性（原版24F）：战斗开始时先吃一次「战前附加伤害」（无视防御）。
     // 与 predictBattle 的预估一致——入口 startBattle 已经用含附加伤害的
@@ -64,6 +66,12 @@ export default {
       { text: '防御', key: 'def' },
       { text: '特性', key: 'specialText' },
     ]
+  },
+
+  onDestroy () {
+    if (this.$state.battleRef === this) {
+      this.$state.battleRef = null
+    }
   },
 
   onClick () {
