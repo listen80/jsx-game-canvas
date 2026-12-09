@@ -21,6 +21,15 @@ const TEXT_CENTER = {
 
 export default {
   onCreate() {
+    // 主字体加载期间画布还没开帧，index.html 里那层启动转圈顶住黑屏；
+    // 进到加载页即说明字体已就绪、首个画面就要画出来，收掉遮罩。
+    if (typeof document !== "undefined") {
+      const boot = document.getElementById("boot");
+      if (boot && boot.parentNode) {
+        boot.parentNode.removeChild(boot);
+      }
+    }
+
     const { width, height } = this.$config.screen;
     this.w = width;
     this.h = height;
