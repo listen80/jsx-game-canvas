@@ -2,6 +2,10 @@
 // 方向键/回车在弹窗的 Select 上导航；Esc 关闭弹窗（无弹窗时打开关于）。
 // 处理器由 Game 根 view 的 onKeyDown 调用，走引擎事件派发链；不再单独挂
 // window 监听，避免引擎与游戏各一套全局键盘监听。
+import { PANEL_FLAGS } from "@/utils/modals";
+
+// 可关闭面板标志位：单一来源在 utils/modals.js，这里保留 MODAL_FLAGS 旧名导出。
+export const MODAL_FLAGS = PANEL_FLAGS;
 
 // 方向键与 WASD（e.code），值 = [dx, dy]
 const KEY_DIRS = {
@@ -25,21 +29,6 @@ const FACING_DIRS = [
 
 const INTERACT_KEYS = { Enter: true, NumpadEnter: true, Space: true, KeyJ: true };
 const CANCEL_KEYS = { Escape: true, KeyX: true };
-
-// Esc/X 依次关闭的弹窗状态（后开先关，shopId 用专门事件清理）
-export const MODAL_FLAGS = [
-  "showInventory",
-  "showFloorInfo",
-  "showAbout",
-  "showLoadSlots",
-  "showSaveSlots",
-  "showConfig",
-  "showEnemyInfo",
-  "showEnemyCodex",
-  "showCompass",
-  "showShopList",
-  "showItemCodex",
-];
 
 export function handleKeyDown(e, { $state, $event }) {
   // 导入存档等 DOM 输入框聚焦时不抢按键

@@ -72,13 +72,14 @@ export default {
     return (
       <view {...wrapProps}>
         {STATUS_ROWS.map(({ sy, item, label, value, describe }, index) => {
+          const v = value(save);
           const itemSy = item ? (itemsTable[item] && itemsTable[item].sy) || 0 : null;
           return (
             <view
               position={{ y: firstY + index * (1 + gap) }}
               size={{ width: 4, height: 1 }}
               event="message"
-              data={describe(value(save))}
+              data={describe(v)}
               onClick={this.onClick}
             >
               {label ? (
@@ -97,7 +98,7 @@ export default {
                 position={{ x: 1.5 }}
                 size={{ height: 1, width: 2.5 }}
                 bgColor={PANEL.hudBg}
-                text={value(save)}
+                text={v}
                 style={{ fillStyle: PANEL.gold }}
               ></view>
             </view>
