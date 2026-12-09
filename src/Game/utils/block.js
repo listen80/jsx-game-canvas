@@ -15,6 +15,20 @@ export function markDestroyed($state, key, next) {
   next && next();
 }
 
+// 战斗胜利后，在怪物所在格播放击倒动画（X 标记）。动画播完由图块自身
+// 持久化摘除；拿不到活动实例（已被销毁/换层）时返回 false，由调用方兜底摘格。
+export function playDefeatAnimOnBlock($state, blockKey) {
+  if (!blockKey || !$state || !$state.blockRegistry) {
+    return false;
+  }
+  const block = $state.blockRegistry[blockKey];
+  if (block && typeof block.playDefeatAnim === "function") {
+    block.playDefeatAnim();
+    return true;
+  }
+  return false;
+}
+
 // 需要钥匙才能开的门。图元级配置（哪把钥匙、钥匙叫什么、缺钥匙说什么）
 // 全部在 Data/rules.json 的 terrains 里，这里只保留「哪些是钥匙门」这一结构，
 // 供渲染/命中判定复用（真正的交互文案由规则表提供）。

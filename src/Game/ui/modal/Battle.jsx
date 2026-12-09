@@ -1,5 +1,6 @@
 import { clone } from "../../../Engine";
 import { markBattleFailed, markBattleKilled, getOpeningDamage, describeSpecial, isInvincible } from "@/utils/battle";
+import { playDefeatAnimOnBlock } from "@/utils/block";
 import {
   PANEL,
   PANEL_BORDER,
@@ -102,7 +103,9 @@ export default {
         // 击杀后怪物会残留在地图上。普通怪的链里本就有 removeBlock(自身)，
         // markDestroyed 幂等，重复执行无害。
         markBattleKilled(this.$state, blockKey, enemyName)
-        if (blockKey) {
+        // 正常战斗：弹窗关闭后才在怪物格上播击倒动画，播完再持久化摘除；
+        // 拿不到活动实例（已销毁/换层）时兜底直接摘格。
+        if (blockKey && !playDefeatAnimOnBlock(this.$state, blockKey)) {
           this.$event.emit('removeBlock', blockKey)
         }
         callback && callback()
