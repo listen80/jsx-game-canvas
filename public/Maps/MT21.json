@@ -40,7 +40,7 @@
     {
       "x": 6,
       "y": 7,
-      "value": 86,
+      "value": 94,
       "unless": "flags.crossGiven:-1",
       "events": [
         {
