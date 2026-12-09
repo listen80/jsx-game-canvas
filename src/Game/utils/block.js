@@ -92,6 +92,10 @@ export function isSolidBlock(block) {
   if (type === "npcs") {
     return true;
   }
+  // 终局 Boss（魔龙/血影）是守门怪：撞上只能停在相邻格触发交互，不允许踩上它的身体。
+  if (type === "boss") {
+    return true;
+  }
   if (type === "terrains" && isSolidTerrain(name)) {
     return true;
   }
