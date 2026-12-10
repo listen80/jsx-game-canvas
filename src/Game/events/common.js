@@ -196,10 +196,7 @@ const startBattle = (emit, enemy, { $state, $sound, $render, $config }, next) =>
       // 记击杀：普通怪靠 removeBlock 把自身格摘掉，但守门怪的事件链只移除别的格
       // （开门），自身格仍在地图上。洞察图鉴据此判定「已死亡」。
       markBattleKilled($state, blockKey, enemyName(enemy));
-      const pos = $state.save.position;
-      if (pos && $render && $render.particles) {
-        $render.particles.emit(pos.x, pos.y, { count: 14, color: "#ff8a3d", speed: 2.1, life: 520 });
-      }
+      // 击倒粒子由怪物图块自身在倒地格喷发（playDefeatAnim），快速/正常战斗同一套。
       // 守门怪（冥队长/红王/白王…）的 DSL 事件链只清理门与铁框，不移除自身；
       // 这里统一在胜利后摘掉怪物所在格。普通怪的链里本就有 removeBlock(自身)，
       // markDestroyed 幂等，重复执行无害。快速战斗不弹窗，结算完即播击倒动画。
