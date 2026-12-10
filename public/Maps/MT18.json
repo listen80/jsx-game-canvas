@@ -108,20 +108,5 @@
       ]
     }
   ],
-  "hints": [
-    {
-      "x": 11,
-      "y": 11,
-      "unless": "flags.mt18Stair:-1",
-      "key": "mt18-stair-sealed",
-      "text": "阶梯被石板压着，得先去找公主想想办法。"
-    },
-    {
-      "x": 6,
-      "y": 11,
-      "unless": "flags.mt18Road:-1",
-      "key": "mt18-road-broken",
-      "text": "路面塌了，四层那个会修路的小偷说过能帮忙。"
-    }
-  ]
+  "hints": []
 }
