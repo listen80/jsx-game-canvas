@@ -60,6 +60,8 @@ export default {
     const size = { width: 1, height: 1 };
     // 金币/钥匙行按 items 图集的行序（sy）取帧，与地图事件完全同源
     const itemsTable = (this.$loader.getResource("sprites") || {}).items || {};
+    // 图集行序即表内键下标（记录里不再存冗余 sy）
+    const itemOrder = Object.keys(itemsTable);
 
     // 条目之间留 0.2 格间隙；整列在可用高度内垂直居中，
     // 让顶部与底部各留同样宽的缝隙，不再把最后一项贴死在底墙上。
@@ -73,7 +75,7 @@ export default {
       <view {...wrapProps}>
         {STATUS_ROWS.map(({ sy, item, label, value, describe }, index) => {
           const v = value(save);
-          const itemSy = item ? (itemsTable[item] && itemsTable[item].sy) || 0 : null;
+          const itemSy = item ? (itemsTable[item] ? Math.max(0, itemOrder.indexOf(item)) : 0) : null;
           return (
             <view
               position={{ y: firstY + index * (1 + gap) }}

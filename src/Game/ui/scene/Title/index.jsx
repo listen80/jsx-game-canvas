@@ -30,11 +30,20 @@ export default {
 
     // 左右装饰：血影站在左、魔龙悬在右，都是游戏内真实 boss 图元
     const sprites = this.$loader.getResource("sprites") || {};
+    const bossOrder = sprites.boss ? Object.keys(sprites.boss) : [];
     this.dragon = sprites.boss && sprites.boss.magicDragon;
     this.octopus = sprites.boss && sprites.boss.octopus;
+    // 图集行序按表内键下标取（记录里不再存冗余 sy）
+    this.dragonRow = Math.max(0, bossOrder.indexOf("magicDragon"));
+    this.octopusRow = Math.max(0, bossOrder.indexOf("octopus"));
     // 道具带只挑有图元的，缺图元时自动跳过，不会出现空格子；只摆关键剧情道具，不标名称文字
+    const itemsOrder = sprites.items ? Object.keys(sprites.items) : [];
     this.items = ["book", "cross", "compass", "pickaxe", "holyWater"]
-      .map((id) => ({ id, sprite: sprites.items && sprites.items[id] }))
+      .map((id) => ({
+        id,
+        sprite: sprites.items && sprites.items[id],
+        row: Math.max(0, itemsOrder.indexOf(id)),
+      }))
       .filter((item) => item.sprite);
 
     // 菜单：比旧版更宽更高（7 格 × 1 格），20px 快乐体，和巨大标题配得上
@@ -168,7 +177,7 @@ export default {
             image="boss"
             position={{ x: 10 - delta, y: 5.5 }}
             size={{ width: 3, height: 3 }}
-            sposition={{ sx: octopus.sx || 0, sy: (octopus.sy || 0) * bossScale }}
+            sposition={{ sx: octopus.sx || 0, sy: this.octopusRow * bossScale }}
             spixelRatio={{ swidth: bossScale, sheight: bossScale }}
             style={{ globalAlpha: 0.92 }}
           ></view>
@@ -180,7 +189,7 @@ export default {
             image="boss"
             position={{ x: 10 + delta, y: 5.5 }}
             size={{ width: 3, height: 3 }}
-            sposition={{ sx: dragon.sx || 0, sy: (dragon.sy || 0) * bossScale }}
+            sposition={{ sx: dragon.sx || 0, sy: this.dragonRow * bossScale }}
             spixelRatio={{ swidth: bossScale, sheight: bossScale }}
             style={{ globalAlpha: 0.92 }}
           ></view>
@@ -192,7 +201,7 @@ export default {
             image="items"
             position={{ x: startX + index * step, y: 9.7 }}
             size={{ width: icon, height: icon }}
-            sposition={{ sx: 0, sy: item.sprite.sy || 0 }}
+            sposition={{ sx: 0, sy: item.row }}
             spixelRatio={{ swidth: 1, sheight: 1 }}
             style={{ globalAlpha: 0.95 }}
           ></view>

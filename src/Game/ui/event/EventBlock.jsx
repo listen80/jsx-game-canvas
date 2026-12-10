@@ -103,14 +103,15 @@ function transform(value, $loader) {
     boss: 2,
   };
   const maxTick = typeToMaxTick[type] || 1;
-  // 帧尺寸（格）：boss 是 3x3，其余 1x1。sy 也要按帧尺寸换算，
+  // 图集行序按表内键下标取（记录里不再存冗余 sy）；boss 帧尺寸 3x3，sy 也要按帧尺寸换算，
   // 否则第二只 boss（血影）会抽到魔龙的第一帧。
   const frameScale = FRAME_SCALE[type] || 1;
+  const row = Math.max(0, Object.keys(spriteTable).indexOf(name));
 
   const data = {
     ...spritesInfo,
     image: type,
-    sy: (spritesInfo.sy || 0) * frameScale,
+    sy: row * frameScale,
     frameScale,
     spixelRatio: { swidth: frameScale, sheight: frameScale },
     type,
@@ -302,9 +303,11 @@ export default {
     this.doorOpened = true;
     const animates = (this.$loader.getResource("sprites") || {}).animates || {};
     const info = animates[this.data.name];
+    // 图集行序按表内键下标取（记录里不再存冗余 sy）
+    const animOrder = Object.keys(animates);
     this.doorAnim = {
       start: Date.now(),
-      sy: info ? info.sy : null,
+      sy: info ? Math.max(0, animOrder.indexOf(this.data.name)) : null,
     };
     // 动画播完门才消失，期间门仍然实心（人物站在门前，不会踩进门格）
     this.doorTimer = setTimeout(() => {

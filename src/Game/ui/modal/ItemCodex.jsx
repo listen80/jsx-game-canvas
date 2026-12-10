@@ -47,11 +47,11 @@ export default {
   },
 
   rebuild(meta) {
-    this.allItems = Object.values(meta || {})
-      .filter(Boolean)
+    // 图集行序按表内键下标取（记录里不再存冗余 sy）；同类型内保持表内原顺序。
+    this.allItems = Object.keys(meta || {}).map((id, row) => ({ ...meta[id], row }))
       .sort((a, b) => {
         const order = (TYPE_ORDER[a.type] ?? 9) - (TYPE_ORDER[b.type] ?? 9);
-        return order !== 0 ? order : (a.sy || 0) - (b.sy || 0);
+        return order !== 0 ? order : a.row - b.row;
       });
   },
 
@@ -87,7 +87,7 @@ export default {
       >
         <view
           image="items"
-          sposition={{ sy: item.sy || 0 }}
+          sposition={{ sy: item.row }}
           // 图集每格 32×32，显示尺寸只有 0.62 格；不指定源尺寸会只截左上角约 1/4。
           spixelRatio={{ swidth: 1, sheight: 1 }}
           position={{ x: 0.18, y: (ROW_H - ICON) / 2 }}
