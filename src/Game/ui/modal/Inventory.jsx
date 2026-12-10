@@ -16,18 +16,20 @@ const COLS = 2;
 const CARD_W = 6.15;
 const COL_GAP = 0.2;
 const ROW_H = 0.72;
+const ROW_GAP = 0.12;
+const ROW_PITCH = ROW_H + ROW_GAP;
+// 两列整体在面板内居中，左右内边距相等
+const PAD_X = (WIDTH - (COLS * CARD_W + (COLS - 1) * COL_GAP)) / 2;
 const ICON = 0.62;
 const SECTION_H = 0.55;
 const SECTION_GAP = 0.22;
-// 分组带列头时，列头占的高度（「剑」「盾」两字）
-const COL_LABEL_H = 0.4;
 
 // 只展示真正留在身上的东西：装备（剑 + 盾牌）、特殊道具。
 // 钥匙/宝石/药水/飞羽/钱袋等拾取即生效的消耗品不占物品栏。
 // 装备按「一列剑、一列盾」固定成两列，不按持有顺序混排。
 const EQUIP_COLUMNS = [
-  { title: "剑", ids: ["sword1", "sword3", "sword5"] },
-  { title: "盾", ids: ["shield1", "shield3", "shield5"] },
+  { ids: ["sword1", "sword3", "sword5"] },
+  { ids: ["shield1", "shield3", "shield5"] },
 ];
 
 const CATEGORIES = [
@@ -71,11 +73,10 @@ export default {
     let y = 1.52;
     const groups = [];
     CATEGORIES.forEach((category) => {
-      // 有 columns 的组：每列固定内容（剑 / 盾），列头单独占一行
+      // 有 columns 的组：每列固定内容（剑 / 盾）
       if (category.columns) {
         const columns = category.columns
           .map((column) => ({
-            title: column.title,
             items: column.ids.map((id) => meta[id]).filter(Boolean),
           }))
           .filter((column) => column.items.length);
@@ -85,7 +86,7 @@ export default {
         const rows = Math.max(...columns.map((column) => column.items.length));
         const items = columns.reduce((all, column) => all.concat(column.items), []);
         groups.push({ title: category.title, items, y, rows, columns });
-        y += SECTION_H + 0.08 + COL_LABEL_H + rows * ROW_H + SECTION_GAP;
+        y += SECTION_H + 0.08 + rows * ROW_PITCH + SECTION_GAP;
         return;
       }
       const items = category.pick
@@ -96,7 +97,7 @@ export default {
       }
       const rows = Math.ceil(items.length / COLS);
       groups.push({ title: category.title, items, y, rows });
-      y += SECTION_H + 0.08 + rows * ROW_H + SECTION_GAP;
+      y += SECTION_H + 0.08 + rows * ROW_PITCH + SECTION_GAP;
     });
     return { groups, endY: groups.length ? y - SECTION_GAP : y };
   },
@@ -171,18 +172,10 @@ export default {
       // 列内竖排：左列全是剑，右列全是盾
       const startY = group.y + SECTION_H + 0.08;
       group.columns.forEach((column, colIndex) => {
-        const x = 0.5 + colIndex * (CARD_W + COL_GAP);
-        children.push(
-          <view
-            text={column.title}
-            position={{ x: x + 0.18, y: startY }}
-            size={{ width: 3, height: COL_LABEL_H }}
-            style={{ font: SMALL_FONT, textAlign: "left", fillStyle: PANEL.muted }}
-          />,
-        );
+        const x = PAD_X + colIndex * (CARD_W + COL_GAP);
         column.items.forEach((item, row) => {
           children.push(
-            this.renderItem(x, startY + COL_LABEL_H + row * ROW_H, item, owned[item.id] || 0),
+            this.renderItem(x, startY + row * ROW_PITCH, item, owned[item.id] || 0),
           );
         });
       });
@@ -193,8 +186,8 @@ export default {
       const row = Math.floor(index / COLS);
       children.push(
         this.renderItem(
-          0.5 + col * (CARD_W + COL_GAP),
-          group.y + SECTION_H + 0.08 + row * ROW_H,
+          PAD_X + col * (CARD_W + COL_GAP),
+          group.y + SECTION_H + 0.08 + row * ROW_PITCH,
           item,
           owned[item.id] || 0,
         ),
