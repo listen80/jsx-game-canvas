@@ -1,0 +1,167 @@
+{
+  "yellowKey": {
+    "sy": 0,
+    "id": "yellowKey",
+    "name": "黄钥匙",
+    "type": "normal"
+  },
+  "blueKey": {
+    "sy": 1,
+    "id": "blueKey",
+    "name": "蓝钥匙",
+    "type": "normal"
+  },
+  "redKey": {
+    "sy": 2,
+    "id": "redKey",
+    "name": "红钥匙",
+    "type": "normal"
+  },
+  "book": {
+    "sy": 3,
+    "id": "book",
+    "name": "圣光徽",
+    "type": "special"
+  },
+  "cross": {
+    "sy": 4,
+    "id": "cross",
+    "name": "幸运十字架",
+    "type": "special"
+  },
+  "compass": {
+    "sy": 5,
+    "id": "compass",
+    "name": "风之罗盘",
+    "type": "special"
+  },
+  "redJewel": {
+    "sy": 6,
+    "id": "redJewel",
+    "name": "红宝石",
+    "type": "update",
+    "property": "hero.atk:3"
+  },
+  "blueJewel": {
+    "sy": 7,
+    "id": "blueJewel",
+    "name": "蓝宝石",
+    "type": "update",
+    "property": "hero.def:3"
+  },
+  "redPotion": {
+    "sy": 8,
+    "id": "redPotion",
+    "name": "小血瓶",
+    "type": "update",
+    "property": "hero.hp:200"
+  },
+  "bluePotion": {
+    "sy": 9,
+    "id": "bluePotion",
+    "name": "大血瓶",
+    "type": "update",
+    "property": "hero.hp:500"
+  },
+  "sword1": {
+    "sy": 10,
+    "id": "sword1",
+    "name": "铁剑",
+    "type": "update",
+    "property": "hero.atk:10"
+  },
+  "sword3": {
+    "sy": 11,
+    "id": "sword3",
+    "name": "青锋剑",
+    "type": "update",
+    "property": "hero.atk:70"
+  },
+  "sword5": {
+    "sy": 12,
+    "id": "sword5",
+    "name": "星光神剑",
+    "type": "update",
+    "property": "hero.atk:150"
+  },
+  "shield1": {
+    "sy": 13,
+    "id": "shield1",
+    "name": "铁盾",
+    "type": "update",
+    "property": "hero.def:10"
+  },
+  "shield3": {
+    "sy": 14,
+    "id": "shield3",
+    "name": "黄金盾",
+    "type": "update",
+    "property": "hero.def:70"
+  },
+  "shield5": {
+    "sy": 15,
+    "id": "shield5",
+    "name": "光芒神盾",
+    "type": "update",
+    "property": "hero.def:150"
+  },
+  "smallFly": {
+    "sy": 16,
+    "id": "smallFly",
+    "name": "小飞羽",
+    "type": "update",
+    "property": "hero.hp:800;lv:1;atk:7;def:7"
+  },
+  "bigFly": {
+    "sy": 17,
+    "id": "bigFly",
+    "name": "大飞羽",
+    "type": "update",
+    "property": "hero.hp:4000;lv:3;atk:30;def:30"
+  },
+  "boxKey": {
+    "sy": 18,
+    "id": "boxKey",
+    "name": "钥匙盒",
+    "type": "update",
+    "property": "items.yellowKey:1;blueKey:1;redKey:1"
+  },
+  "moneyPocket": {
+    "sy": 19,
+    "id": "moneyPocket",
+    "name": "钱袋",
+    "type": "update",
+    "property": "money:300"
+  },
+  "pickaxe": {
+    "sy": 20,
+    "id": "pickaxe",
+    "name": "锄头",
+    "type": "special"
+  },
+  "holyWater": {
+    "sy": 21,
+    "id": "holyWater",
+    "name": "圣水",
+    "type": "special",
+    "property": "hero.hp:*2"
+  },
+  "wand0": {
+    "sy": 22,
+    "id": "wand0",
+    "name": "冰之灵杖",
+    "type": "special"
+  },
+  "wand1": {
+    "sy": 23,
+    "id": "wand1",
+    "name": "炎之灵杖",
+    "type": "special"
+  },
+  "wand2": {
+    "sy": 24,
+    "id": "wand2",
+    "name": "心之灵杖",
+    "type": "special"
+  }
+}

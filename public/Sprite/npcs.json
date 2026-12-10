@@ -1,0 +1,46 @@
+{
+  "oldMan": {
+    "sy": 0,
+    "id": "oldMan"
+  },
+  "businessMan": {
+    "sy": 1,
+    "id": "businessMan"
+  },
+  "thief": {
+    "sy": 2,
+    "id": "thief"
+  },
+  "fairy": {
+    "sy": 3,
+    "id": "fairy"
+  },
+  "pinkShop": {
+    "sy": 4,
+    "id": "pinkShop"
+  },
+  "blueShop": {
+    "sy": 5,
+    "id": "blueShop"
+  },
+  "princess": {
+    "sy": 6,
+    "id": "princess"
+  },
+  "magician": {
+    "sy": 7,
+    "id": "magician"
+  },
+  "child": {
+    "sy": 8,
+    "id": "child"
+  },
+  "dancer": {
+    "sy": 9,
+    "id": "dancer"
+  },
+  "martialMaster": {
+    "sy": 10,
+    "id": "martialMaster"
+  }
+}

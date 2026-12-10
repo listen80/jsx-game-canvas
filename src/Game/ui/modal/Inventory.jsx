@@ -36,7 +36,7 @@ const CATEGORIES = [
   { title: "装备", columns: EQUIP_COLUMNS },
   {
     title: "特殊道具",
-    // items.dat 里 type=special 的才是随身道具，含 wand0~wand2 三把灵杖。
+    // items.json 里 type=special 的才是随身道具，含 wand0~wand2 三把灵杖。
     // 从元数据取，新增特殊道具改 dat 就会自动出现。
     pick: (meta) =>
       Object.values(meta)

@@ -6,7 +6,7 @@ import {
 
 // 台词前缀「勇士：」→ 头像图源。
 // npcs 图集一行一个 NPC、每行两帧横排（32px/帧），所以 sposition.sy 就是
-// npcs.dat 里的行序；hero 是 4x4（4 朝向 x 4 帧），sy=0 为正面。
+// npcs.json 里的行序；hero 是 4x4（4 朝向 x 4 帧），sy=0 为正面。
 // boss 例外：3x3 格一帧，魔龙 sy=0、血影 sy=3，靠 scale 告诉引擎帧尺寸。
 // 这份表只用于「前缀点名、但没有图块来源」的场合（过场对白、纯文字事件）；
 // 地图上跟 NPC 说话时，头像直接取触发那一格的图集数据，比这里准。
@@ -26,7 +26,7 @@ const SPEAKERS = {
 // 不该长出一个头像。
 const AVATAR_TYPES = ["npcs", "boss", "enemys"];
 
-// npcs.dat 只有 id 列、没有 name 列（enemys.dat / boss.dat 都有中文名列），
+// npcs.json 只有 id 列、没有 name 列（enemys.json / boss.json 都有中文名列），
 // 而台本里的前缀写的是中文。这张表把图块 id 补成中文名，用来判断
 // 「这一句是不是本格的人在说」——NPC 换了装扮、加了新面孔，只需在这里补一行。
 const NPC_NAMES = {

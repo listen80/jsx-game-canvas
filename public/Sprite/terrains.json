@@ -1,0 +1,62 @@
+{
+  "ground": {
+    "sy": 0,
+    "id": "ground",
+    "tileId": 0
+  },
+  "yellowWall": {
+    "sy": 1,
+    "id": "yellowWall",
+    "tileId": 3
+  },
+  "blueWall": {
+    "sy": 2,
+    "id": "blueWall",
+    "tileId": 5
+  },
+  "downFloor": {
+    "sy": 3,
+    "id": "downFloor",
+    "tileId": 23
+  },
+  "upFloor": {
+    "sy": 4,
+    "id": "upFloor",
+    "tileId": 24
+  },
+  "yellowDoor": {
+    "sy": 5,
+    "id": "yellowDoor",
+    "tileId": 25
+  },
+  "blueDoor": {
+    "sy": 6,
+    "id": "blueDoor",
+    "tileId": 26
+  },
+  "redDoor": {
+    "sy": 7,
+    "id": "redDoor",
+    "tileId": 27
+  },
+  "specialDoor": {
+    "sy": 8,
+    "id": "specialDoor",
+    "tileId": 29
+  },
+  "steelDoor": {
+    "sy": 9,
+    "id": "steelDoor",
+    "tileId": 30
+  },
+  "rubble": {
+    "sy": 10,
+    "id": "rubble",
+    "tileId": 31
+  },
+  "specialWall": {
+    "sy": 11,
+    "id": "specialWall",
+    "tileId": 32
+  }
+}

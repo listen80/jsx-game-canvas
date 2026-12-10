@@ -21,7 +21,7 @@ export default class Loader {
   #resource = Object.create(null);
   #pendingImages = Object.create(null);
   #failedImages = Object.create(null);
-  // dat 表加载 promise：单体 SVG 合成路径要等它给出行序（sy）
+  // sprite 表加载 promise：单体 SVG 合成路径要等它给出行序（sy）
   #spriteTables = Object.create(null);
   // 声音实例由 Engine 注入：首屏进度条需要把批量预加载的声音也计入 total/loaded。
   #sound = null;
@@ -260,7 +260,7 @@ export default class Loader {
   async loadIndividualAtlas(name, gen, rasterScale) {
     const layout = (this.config.resource.spriteLayout || {})[name] || DEFAULT_SPRITE_LAYOUT;
     if (!this.#spriteTables[name]) {
-      throw new Error(`no dat table for ${name}`);
+      throw new Error(`no sprite table for ${name}`);
     }
     const table = await this.#spriteTables[name];
     const rows = Object.keys(table)
@@ -300,12 +300,12 @@ export default class Loader {
     // 合成图集画布；已无整图集/PNG 回退。
     const rasterScale = this.config.resource.vectorRasterScale || 2;
     this.config.resource.sprites.forEach((name) => {
-      // dat 表先行加载并存 promise：单体路径需要它的行序（sy）来合成图集。
+      // JSON 表先行加载并存 promise：单体路径需要它的行序（sy）来合成图集。
       this.total++;
-      this.#spriteTables[name] = loadText(`${DIR.sprite}/${name}.dat`)
+      this.#spriteTables[name] = loadJSON(`${DIR.sprite}/${name}.json`)
         .then((data) => {
           // 不做 isCurrent 门控：换层 beginLoad 会递增 generation，
-          // 但 dat 表是全局资源，必须无条件落地，否则首屏点击「开始」快时
+          // 但 sprite 表是全局资源，必须无条件落地，否则首屏点击「开始」快时
           // 单体合成拿不到表（曾因此整体回退整图集）。
           this.#resource.sprites[name] = data;
           this.loaded++;
@@ -313,7 +313,7 @@ export default class Loader {
           return data;
         })
         .catch((error) => {
-          this.fail(gen, `${DIR.sprite}/${name}.dat`, error);
+          this.fail(gen, `${DIR.sprite}/${name}.json`, error);
           throw error;
         });
 
