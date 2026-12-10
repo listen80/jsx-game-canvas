@@ -190,7 +190,7 @@ public/
 
 **事件 DSL**：`events` 数组里的每项有 `type` + `data`，数据里出现的 `if` 支持 `condition/yes/no` 分支。属性变更用紧凑字符串表达，例如 `hero.atk:3`、`items.yellowKey:1;blueKey:1`，由 `utils/format.convertPropertyStr()` 解析成对象，`utils/save.setSave/checkSave` 执行增减或校验。MT0 序章里能看到仙子剧情使用 `if + flags.fairy + talk` 的组合。
 
-**道具表（`Sprite/items.json`）**：JSON 为 `id -> { name, type, property, sy }`，`sy` 为图集行序。`type=normal/special` 的进背包；`type=update` 的按 `property` 直接改属性。
+**道具表（`Sprite/items.json`）**：JSON 为 `id -> { name, type, property }`，图集行序即对象键顺序（0 起），记录里不再存冗余 `sy`。`type=normal/special` 的进背包；`type=update` 的按 `property` 直接改属性。
 
 **商店 JSON**：`title`、`text`（用 `\n` 分行）、`choices[]`，每项含 `need` 与 `effect` 两个属性字符串。
 

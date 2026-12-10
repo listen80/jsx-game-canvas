@@ -263,9 +263,8 @@ export default class Loader {
       throw new Error(`no sprite table for ${name}`);
     }
     const table = await this.#spriteTables[name];
-    const rows = Object.keys(table)
-      .map((id) => ({ id, sy: table[id].sy || 0 }))
-      .sort((a, b) => a.sy - b.sy);
+    // 图集行序即 JSON 对象键顺序（0 起），直接按键下标作为行号，记录里不再存冗余 sy。
+    const rows = Object.keys(table).map((id, i) => ({ id, row: i }));
     const { cell, frames } = layout;
     const images = await Promise.all(
       rows.map((row) =>
@@ -284,7 +283,7 @@ export default class Loader {
     images.forEach((img, i) => {
       ctx.drawImage(
         img,
-        0, Math.round(rows[i].sy * cell * rasterScale),
+        0, Math.round(rows[i].row * cell * rasterScale),
         canvas.width, Math.round(cell * rasterScale)
       );
     });

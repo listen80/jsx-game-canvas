@@ -83,6 +83,8 @@ export default {
     const size = { width: 1, height: 1 };
     // 罗盘行用 items 图集的风之罗盘帧，与地图道具同源
     const itemsTable = (this.$loader.getResource("sprites") || {}).items || {};
+    // 图集行序即表内键下标（记录里不再存冗余 sy）
+    const itemOrder = Object.keys(itemsTable);
 
     // 与状态栏一致：条目间留 0.2 格间隙，整列在可用高度内垂直居中。
     const { gap, firstY } = centeredColumnLayout(
@@ -94,7 +96,7 @@ export default {
       <view {...this.wrapProps}>
         {rowProperty.map(({ sposition, itemName, text, event, data, fontSize }, index) => {
           const itemSy = itemName
-            ? (itemsTable[itemName] && itemsTable[itemName].sy) || 0
+            ? (itemsTable[itemName] ? Math.max(0, itemOrder.indexOf(itemName)) : 0)
             : null;
           return (
             <view

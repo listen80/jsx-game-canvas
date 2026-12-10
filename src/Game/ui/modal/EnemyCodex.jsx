@@ -139,9 +139,12 @@ export default {
   // 损耗预估按当前勇士属性现算，升级/换层后打开都会刷新。
   rebuild() {
     const spriteEnemys = this.$loader.getResource("sprites").enemys || {};
-    this.allEnemies = Object.values(spriteEnemys)
-      .filter(Boolean)
-      .sort((a, b) => (a.sy || 0) - (b.sy || 0));
+    // 图集行序按表内键下标取（记录里不再存冗余 sy），键顺序即原图集行序。
+    this.allEnemies = Object.keys(spriteEnemys).map((id, row) => ({
+      ...spriteEnemys[id],
+      id,
+      row,
+    }));
   },
 
   onCreate() {
@@ -230,7 +233,7 @@ export default {
         return {
           ...col,
           render: ({ rowData }) => (
-            <view image="enemys" sposition={{ sx, sy: rowData.sy }} size={{ width: 1, height: 1 }} />
+            <view image="enemys" sposition={{ sx, sy: rowData.row }} size={{ width: 1, height: 1 }} />
           ),
         };
       }

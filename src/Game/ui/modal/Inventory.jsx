@@ -37,11 +37,11 @@ const CATEGORIES = [
   {
     title: "特殊道具",
     // items.json 里 type=special 的才是随身道具，含 wand0~wand2 三把灵杖。
-    // 从元数据取，新增特殊道具改 dat 就会自动出现。
+    // 从元数据取，新增特殊道具改 json 就会自动出现；row 为图集行序（表内键下标）。
     pick: (meta) =>
-      Object.values(meta)
-        .filter((item) => item.type === "special")
-        .sort((a, b) => (a.sy || 0) - (b.sy || 0)),
+      Object.keys(meta)
+        .map((id, row) => ({ ...meta[id], row }))
+        .filter((item) => item.type === "special"),
   },
 ];
 
@@ -75,9 +75,12 @@ export default {
     CATEGORIES.forEach((category) => {
       // 有 columns 的组：每列固定内容（剑 / 盾）
       if (category.columns) {
+        const itemOrder = Object.keys(meta);
         const columns = category.columns
           .map((column) => ({
-            items: column.ids.map((id) => meta[id]).filter(Boolean),
+            items: column.ids
+              .map((id) => (meta[id] ? { ...meta[id], row: Math.max(0, itemOrder.indexOf(id)) } : null))
+              .filter(Boolean),
           }))
           .filter((column) => column.items.length);
         if (!columns.length) {
@@ -91,7 +94,7 @@ export default {
       }
       const items = category.pick
         ? category.pick(meta)
-        : category.ids.map((id) => meta[id]).filter(Boolean);
+        : category.ids.map((id) => meta[id] ? { ...meta[id], row: Math.max(0, Object.keys(meta).indexOf(id)) } : null).filter(Boolean);
       if (!items.length) {
         return;
       }
@@ -117,7 +120,7 @@ export default {
       >
         <view
           image="items"
-          sposition={{ sy: item.sy || 0 }}
+          sposition={{ sy: item.row }}
           // 图集每格 32×32，显示尺寸只有 0.62 格；不指定源尺寸会只截左上角约 1/4。
           spixelRatio={{ swidth: 1, sheight: 1 }}
           position={{ x: 0.18, y: (ROW_H - ICON) / 2 }}

@@ -226,6 +226,9 @@ export default {
     }
     const hero = this.$state.save.hero
     const s = this.styles.battle
+    // 图集行序按表内键下标取（记录里不再存冗余 sy），按 enemy.id 回查行号
+    const enemysTable = this.$loader.getResource("sprites").enemys || {};
+    const enemyRow = enemy.id ? Math.max(0, Object.keys(enemysTable).indexOf(enemy.id)) : 0;
 
     return (
       <view
@@ -258,7 +261,7 @@ export default {
             image="enemys"
             position={{ x: 0.8, y: 0.1 }}
             size={{ width: 2.3, height: 2.3 }}
-            sposition={{ sx: this.enemyFrames(), sy: enemy.sy }}
+            sposition={{ sx: this.enemyFrames(), sy: enemyRow }}
             spixelRatio={{ swidth: 1, sheight: 1 }}
           />
           <view

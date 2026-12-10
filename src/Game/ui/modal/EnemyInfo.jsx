@@ -177,13 +177,14 @@ export default {
     };
     // 同格候选图块（24 层按封印状态二选一的怪）只统计当前存在的那一套
     forEachMapBlock(map, collect, this.$state);
+    // 图集行序按表内键下标取（记录里不再存冗余 sy）
+    const enemyKeys = Object.keys(spriteEnemys);
     this.dataSource = Object.keys(names)
       .map((name) => {
         const enemy = spriteEnemys[name];
-        return enemy ? { ...enemy, count: names[name] } : null;
+        return enemy ? { ...enemy, count: names[name], row: Math.max(0, enemyKeys.indexOf(name)) } : null;
       })
       .filter(Boolean)
-      .sort((a, b) => (a.sy || 0) - (b.sy || 0))
       .map((enemy) => ({
         ...enemy,
         battleResult: checkBattle(enemy, save.hero),
@@ -239,9 +240,9 @@ export default {
     if (this.sourceMapId !== this.$state.mapId) {
       this.rebuild();
     }
-    const rowData = this.dataSource.map((row, i) => ({
+    const rowData = this.dataSource.map((row) => ({
       ...row,
-      sy: row.sy != null ? row.sy : i,
+      sy: row.row,
     }));
     // 每帧推进一次共享帧号：表内所有图标同步呼吸，和地图上的怪物一致。
     const sx = this.spriteFrames ? this.spriteFrames() : 0;

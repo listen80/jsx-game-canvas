@@ -1,114 +1,88 @@
 {
   "star": {
-    "sy": 0,
     "id": "star"
   },
   "lava": {
-    "sy": 1,
     "id": "lava",
     "name": "熔岩"
   },
   "blueWater": {
-    "sy": 2,
     "id": "blueWater"
   },
   "water": {
-    "sy": 3,
     "id": "water"
   },
   "yellowDoor": {
-    "sy": 4,
     "id": "yellowDoor",
     "name": "黄门"
   },
   "blueDoor": {
-    "sy": 5,
     "id": "blueDoor",
     "name": "蓝门"
   },
   "redDoor": {
-    "sy": 6,
     "id": "redDoor",
     "name": "红门"
   },
   "greenDoor": {
-    "sy": 7,
     "id": "greenDoor",
     "name": "绿门"
   },
   "specialDoor": {
-    "sy": 8,
     "id": "specialDoor",
     "name": "特殊门"
   },
   "steelDoor": {
-    "sy": 9,
     "id": "steelDoor",
     "name": "钢门"
   },
   "yellowWall": {
-    "sy": 10,
     "id": "yellowWall"
   },
   "blueWall": {
-    "sy": 11,
     "id": "blueWall"
   },
   "crystalUp": {
-    "sy": 12,
     "id": "crystalUp"
   },
   "crystalBottom": {
-    "sy": 13,
     "id": "crystalBottom"
   },
   "starPortal": {
-    "sy": 14,
     "id": "starPortal"
   },
   "fire": {
-    "sy": 15,
     "id": "fire"
   },
   "portal": {
-    "sy": 16,
     "id": "portal"
   },
   "switch": {
-    "sy": 17,
     "id": "switch"
   },
   "lavaNet": {
-    "sy": 18,
     "id": "lavaNet"
   },
   "poisonNet": {
-    "sy": 19,
     "id": "poisonNet"
   },
   "weakNet": {
-    "sy": 20,
     "id": "weakNet"
   },
   "curseNet": {
-    "sy": 21,
     "id": "curseNet",
     "name": "诅咒网"
   },
   "downPortal": {
-    "sy": 22,
     "id": "downPortal"
   },
   "leftPortal": {
-    "sy": 23,
     "id": "leftPortal"
   },
   "rightPortal": {
-    "sy": 24,
     "id": "rightPortal"
   },
   "upPortal": {
-    "sy": 25,
     "id": "upPortal"
   }
 }
