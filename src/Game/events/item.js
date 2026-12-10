@@ -20,7 +20,7 @@ const toCount = (count) => {
   return Number.isFinite(n) ? n : 1;
 };
 
-// 拾取音效统一在这里发：items.dat 里 type=special 的（圣光徽、十字架、罗盘、
+// 拾取音效统一在这里发：items.json 里 type=special 的（圣光徽、十字架、罗盘、
 // 锄头、圣水、三把灵杖）是稀有的关键道具，用 constants.mp3；
 // 其余普通/成长类（钥匙、药水、剑盾、宝石）用 item.mp3。
 // 面板开关不再发音效，constants.mp3 只属于特殊道具。

@@ -1,0 +1,24 @@
+{
+  "magicDragon": {
+    "sy": 0,
+    "id": "magicDragon",
+    "name": "魔龙",
+    "hp": 99999,
+    "atk": 9999,
+    "def": 5000,
+    "exp": 0,
+    "money": 0,
+    "special": 0
+  },
+  "octopus": {
+    "sy": 1,
+    "id": "octopus",
+    "name": "血影",
+    "hp": 40000,
+    "atk": 4000,
+    "def": 3000,
+    "exp": 0,
+    "money": 0,
+    "special": 0
+  }
+}

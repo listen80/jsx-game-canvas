@@ -595,7 +595,7 @@ export default {
   [enemy](data, { $state, $loader, $sound }, next) {
     const sprites = $loader.getResource("sprites");
     const enemies = sprites.enemys;
-    // 终局 Boss 放在 boss.dat，不在 enemys.dat；按 id 查不到时回退到 boss 桶。
+    // 终局 Boss 放在 boss.json，不在 enemys.json；按 id 查不到时回退到 boss 桶。
     const enemyData = typeof data === "string"
       ? enemies[data] || (sprites.boss && sprites.boss[data])
       : data;

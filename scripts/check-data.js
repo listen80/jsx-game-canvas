@@ -300,27 +300,21 @@ function main() {
     if (!exists(path.join(ROOT, 'Maps', `${id}.json`))) add('error', `Maps/${id}.json`, '配置引用的楼层文件不存在');
   });
 
-  // 2. 图集表列数一致性（enemys.dat 的 special 多值列是约定例外）
+  // 2. 图集表加载（Sprite/*.json）：JSON 为 id -> 行对象，行序即 sy 顺序。
   const spriteDir = path.join(ROOT, 'Sprite');
   const spriteTables = {};
-  fs.readdirSync(spriteDir).filter((f) => f.endsWith('.dat')).forEach((file) => {
-    const text = fs.readFileSync(path.join(spriteDir, file), 'utf8');
-    const rows = text.split(/\r?\n/).filter((l) => l.trim());
-    const keys = rows.shift().split(',');
-    const last = keys[keys.length - 1];
-    spriteTables[file.replace(/\.dat$/, '')] = parseDat(text);
-    rows.forEach((row, i) => {
-      const parts = row.split(',');
-      if (parts.length > keys.length && last !== 'special') {
-        add('warn', `Sprite/${file}:${i + 2}`, `数据 ${parts.length} 列 > 表头 ${keys.length} 列`);
-      }
-      // special 列允许多值（formatText 会把第 8 列之后用逗号拼回一条），
-      // 但内容必须仍是「数字,数字」形式，脏值会让战斗特殊效果静默失效。
-      if (last === 'special') {
-        const special = parts.slice(keys.length - 1).join(',');
-        if (special && !/^\d+(,\d+)*$/.test(special)) {
-          add('warn', `Sprite/${file}:${i + 2}`, `special 列「${special}」不是数字列表`);
-        }
+  fs.readdirSync(spriteDir).filter((f) => f.endsWith('.json')).forEach((file) => {
+    const name = file.replace(/\.json$/, '');
+    const table = readJSON(path.join(spriteDir, file));
+    spriteTables[name] = Object.values(table);
+    // special 在 JSON 里可为数字 0，或战前伤害编码串「类型,参数」（如 "22,100"）；
+    // 非这两类即脏值，战斗特殊效果会静默失效。
+    spriteTables[name].forEach((row) => {
+      const sp = row.special;
+      const ok = typeof sp === 'number' && sp === 0 ||
+        typeof sp === 'string' && /^\d+,\d+$/.test(sp);
+      if (sp !== undefined && !ok) {
+        add('warn', `Sprite/${file}`, `${row.id} 的 special「${sp}」不是数字或「类型,参数」编码`);
       }
     });
   });
@@ -333,12 +327,12 @@ function main() {
   );
 
   // boss 图集行序是 sy 的唯一来源（EventBlock 按行下标 × FRAME_SCALE 抽帧）：
-  // mapping.dat 里的 boss 顺序必须与 boss.dat 数据行一致，否则「显示的是魔龙、
+  // mapping.dat 里的 boss 顺序必须与 boss.json 数据行一致，否则「显示的是魔龙、
   // 实际打的是血影」，且数值取自错误的行。
   mapping.filter((m) => m.type === 'boss').forEach((m, i) => {
     const row = (spriteTables.boss || [])[i];
     if (row && row.id !== m.name) {
-      add('warn', 'Data/mapping.dat', `boss ${m.name}(${m.id}) 排在 boss.dat 第 ${i + 1} 行应为 ${row.id}，图集 sy 会错位`);
+      add('warn', 'Data/mapping.dat', `boss ${m.name}(${m.id}) 排在 boss.json 第 ${i + 1} 行应为 ${row.id}，图集 sy 会错位`);
     }
   });
 
@@ -383,14 +377,14 @@ function main() {
       if (!v) return;
       const info = mappingById[v];
       if (!info) { add('error', `${where} (${x},${y})`, `地形 id ${v} 不在 mapping.dat`); return; }
-      const dataFile = path.join(ROOT, 'Sprite', `${info.type}.dat`);
-      if (!exists(dataFile)) { add('error', `${where} (${x},${y})`, `图集 ${info.type}.dat 不存在`); return; }
+      const dataFile = path.join(ROOT, 'Sprite', `${info.type}.json`);
+      if (!exists(dataFile)) { add('error', `${where} (${x},${y})`, `图集 ${info.type}.json 不存在`); return; }
       // 暗墙/箭头刻意没有图集图素：EventBlock 走 image:null 的文字/隐形分支。
       const noSprite = ['darkWall', 'arrowUp', 'arrowDown', 'arrowLeft', 'arrowRight'];
       if (noSprite.indexOf(info.name) === -1) {
         const table = spriteTables[info.type] || [];
         if (!table.some((row2) => row2.id === info.name)) {
-          add('error', `${where} (${x},${y})`, `图集 ${info.type}.dat 中没有 ${info.name}`);
+          add('error', `${where} (${x},${y})`, `图集 ${info.type}.json 中没有 ${info.name}`);
         }
       }
     }));
@@ -447,7 +441,7 @@ function main() {
         // 实体 id 存在性：打/给不存在的敌人或道具，事件会静默跳过（enemy 找不到时
         // 直接 next()），玩家看到的是「打了没反应」。
         if (e.type === 'enemy' && typeof e.data === 'string' && !enemyIds.has(e.data)) {
-          add('error', `${where} (${ev.x},${ev.y})`, `enemy 引用的怪物 ${e.data} 不在 enemys/boss.dat`);
+          add('error', `${where} (${ev.x},${ev.y})`, `enemy 引用的怪物 ${e.data} 不在 enemys/boss.json`);
         }
         // boss 格：事件 value 决定画哪一帧（mapping.dat 的 boss id），必须与
         // enemy 是同一种怪。魔龙 257 / 血影 258 混用会「看到 A 打到 B」。
@@ -455,7 +449,7 @@ function main() {
           add('error', `${where} (${ev.x},${ev.y})`, `boss ${e.data} 应使用图块 ${bossIdByName[e.data]}，当前事件 value ${ev.value}`);
         }
         if (e.type === 'getItem' && typeof e.data === 'string' && !itemIds.has(e.data)) {
-          add('error', `${where} (${ev.x},${ev.y})`, `getItem 引用的道具 ${e.data} 不在 items.dat`);
+          add('error', `${where} (${ev.x},${ev.y})`, `getItem 引用的道具 ${e.data} 不在 items.json`);
         }
         if (e.type === 'requireFlag') {
           const check = typeof e.data === 'string' ? e.data : e.data && e.data.check;

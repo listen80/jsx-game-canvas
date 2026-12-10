@@ -89,7 +89,7 @@ public/
   Maps/                   MT0（序章）、MT1~MT24、MT23e/s/w 分支地图 JSON，另有示例过场 MT_MOVIE.json
   Shops/                  6 个商店 JSON
   Data/                   mapping.dat（图元映射）、propertyNames.json
-  Sprite/                 图集 PNG + .dat 属性表
+  Sprite/                 图集 SVG + .json 属性表（enemys/items/animates/icons/npcs/terrains/boss）
   Image/ Sound/ Fonts/    背景、角色、战斗图；BGM/音效；字体
   Bundle/                 Rollup 构建产物
 ```
@@ -190,7 +190,7 @@ public/
 
 **事件 DSL**：`events` 数组里的每项有 `type` + `data`，数据里出现的 `if` 支持 `condition/yes/no` 分支。属性变更用紧凑字符串表达，例如 `hero.atk:3`、`items.yellowKey:1;blueKey:1`，由 `utils/format.convertPropertyStr()` 解析成对象，`utils/save.setSave/checkSave` 执行增减或校验。MT0 序章里能看到仙子剧情使用 `if + flags.fairy + talk` 的组合。
 
-**道具表（`Sprite/items.dat`）**：CSV `id,name,type,property`。`type=normal/special` 的进背包；`type=update` 的按 `property` 直接改属性。
+**道具表（`Sprite/items.json`）**：JSON 为 `id -> { name, type, property, sy }`，`sy` 为图集行序。`type=normal/special` 的进背包；`type=update` 的按 `property` 直接改属性。
 
 **商店 JSON**：`title`、`text`（用 `\n` 分行）、`choices[]`，每项含 `need` 与 `effect` 两个属性字符串。
 
@@ -227,7 +227,7 @@ public/
 | 屏幕尺寸、初始属性、资源清单、楼层表 | `public/config.json` |
 | 新增一层地图 | `public/Maps/MT*.json`，并把 ID 加进 `config.save.floors` |
 | 地图踩点提示（走到某格弹一句说明） | 地图 JSON 顶层 `hints: [{x, y, key, when/unless, text}]` + `Floor.checkHints()` |
-| 新增道具 | `public/Sprite/items.dat` + `public/Data/mapping.dat` |
+| 新增道具 | `public/Sprite/items.json` + `public/Data/mapping.dat` |
 | 新增商店 | `public/Shops/*.json`，并把 ID 加进 `config.save.shops` |
 | 战斗规则、预判、快速战斗 | `src/Game/ui/modal/Battle.jsx`（11×11 面板、抽帧）、`src/Game/utils/battle.js`（`predictBattle`/战败与击杀标记） |
 | 地图交互规则 | `src/Game/ui/event/EventBlock.jsx` 的 `onZhuangji()` / `runEvent()`；同步 handler 返回 `false` 时 `Floor.updateTween()` 退回交互起点 |
@@ -239,7 +239,7 @@ public/
 | 全局事件 | `src/Game/events/*.js`（common / mota / item / sound） |
 | 关于魔塔 / 本层情报弹窗 | `src/Game/ui/modal/About.jsx`、`FloorInfo.jsx`（右栏顶部「魔塔」与楼层名触发） |
 | 冒险称号 | `src/Game/utils/rank.js`（按击杀数分级，About 弹窗使用） |
-| 随身物品弹窗 | `src/Game/ui/modal/Inventory.jsx`（只收剑/盾/特殊道具，特殊道具按 `items.dat` 的 `type=special` 自动收集） |
+| 随身物品弹窗 | `src/Game/ui/modal/Inventory.jsx`（只收剑/盾/特殊道具，特殊道具按 `items.json` 的 `type=special` 自动收集） |
 | 界面配色 / 字号 / 边框 | `src/Game/ui/modal/theme.js`（全局唯一令牌源） |
 | 渲染与输入 | `src/Engine/core/Render.js`、`Draw.js`、`EventStream.js`；偏移换算见 `src/Engine/utils/layout.js` |
 | 键盘控制 | `src/Game/utils/keyboard.js`（方向键/WASD 移动、Enter/空格交互、弹窗内 ↑↓ 选择/回车确认、Esc 取消/无弹窗时打开关于、对话中空格翻页） |
