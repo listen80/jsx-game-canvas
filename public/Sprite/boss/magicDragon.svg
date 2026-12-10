@@ -3,92 +3,97 @@
     <feDropShadow dx="0" dy="1.1" stdDeviation="0.9" flood-color="#000" flood-opacity="0.42"/>
   </filter>
   <linearGradient id="db" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#5b5278"/><stop offset="0.55" stop-color="#3d3559"/><stop offset="1" stop-color="#26203e"/>
+    <stop offset="0" stop-color="#4c4368"/><stop offset="0.55" stop-color="#332c4f"/><stop offset="1" stop-color="#1f1934"/>
   </linearGradient>
   <linearGradient id="dbelly" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#ece3cf"/><stop offset="1" stop-color="#d3c8ac"/>
+    <stop offset="0" stop-color="#ddd2b8"/><stop offset="1" stop-color="#bcaf8c"/>
   </linearGradient>
   <linearGradient id="dwing" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#563d70"/><stop offset="1" stop-color="#38284d"/>
+    <stop offset="0" stop-color="#47305e"/><stop offset="1" stop-color="#2e1f42"/>
   </linearGradient>
   <linearGradient id="dhorn" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#e8b64c"/><stop offset="1" stop-color="#c98a3e"/>
+    <stop offset="0" stop-color="#d8a844"/><stop offset="1" stop-color="#9a7024"/>
   </linearGradient>
 </defs>
 <g filter="url(#ds)">
-  <!-- 帧 1：翅膀收拢 -->
+  <!-- 帧 1：压低蓄势 -->
   <g transform="translate(0,0)">
-    <ellipse cx="48" cy="87" rx="21" ry="4.5" fill="#000" opacity="0.18"/>
+    <ellipse cx="48" cy="87" rx="22" ry="4.5" fill="#000" opacity="0.18"/>
     <!-- 尾巴 -->
-    <path d="M66 70 Q82 70 80 58 Q78 50 71 54" fill="none" stroke="#26203e" stroke-width="5" stroke-linecap="round"/>
-    <path d="M71 54 L66 47 L76 50 Z" fill="#26203e" stroke="#241f31" stroke-width="0.8"/>
-    <!-- 翅膀 -->
-    <path d="M31 56 Q12 45 10 25 Q19 31 25 27 Q25 37 33 41 Z" fill="url(#dwing)" stroke="#241f31" stroke-width="1.1"/>
-    <path d="M65 56 Q84 45 86 25 Q77 31 71 27 Q71 37 63 41 Z" fill="url(#dwing)" stroke="#241f31" stroke-width="1.1"/>
-    <!-- 身体 -->
-    <ellipse cx="48" cy="63" rx="20" ry="18" fill="url(#db)" stroke="#241f31" stroke-width="1.2"/>
-    <ellipse cx="48" cy="66" rx="11" ry="10" fill="url(#dbelly)" stroke="#241f31" stroke-width="0.9"/>
-    <path d="M39 63 Q48 66 57 63" fill="none" stroke="#b7ab8d" stroke-width="0.8"/>
-    <path d="M39 69 Q48 72 57 69" fill="none" stroke="#b7ab8d" stroke-width="0.8"/>
-    <!-- 手臂 -->
-    <ellipse cx="28" cy="62" rx="5.5" ry="6" fill="url(#db)" stroke="#241f31" stroke-width="1"/>
-    <ellipse cx="68" cy="62" rx="5.5" ry="6" fill="url(#db)" stroke="#241f31" stroke-width="1"/>
-    <circle cx="26.5" cy="65" r="1.3" fill="#d9d3e8"/><circle cx="29.5" cy="65" r="1.3" fill="#d9d3e8"/>
-    <circle cx="66.5" cy="65" r="1.3" fill="#d9d3e8"/><circle cx="69.5" cy="65" r="1.3" fill="#d9d3e8"/>
-    <!-- 脚 -->
-    <ellipse cx="38" cy="80" rx="7" ry="4.5" fill="#26203e" stroke="#241f31" stroke-width="1"/>
-    <ellipse cx="58" cy="80" rx="7" ry="4.5" fill="#26203e" stroke="#241f31" stroke-width="1"/>
+    <path d="M64 64 Q82 64 84 52 Q85 45 78 48" fill="none" stroke="#1f1934" stroke-width="5" stroke-linecap="round"/>
+    <path d="M78 48 L71 41 L82 44 Z" fill="#1f1934" stroke="#241f31" stroke-width="0.8"/>
+    <!-- 尖翼 -->
+    <path d="M31 50 Q11 40 8 15 Q18 23 25 15 Q25 27 31 31 Q31 41 37 45 Z" fill="url(#dwing)" stroke="#241f31" stroke-width="1.1"/>
+    <path d="M65 50 Q85 40 88 15 Q78 23 71 15 Q71 27 65 31 Q65 41 59 45 Z" fill="url(#dwing)" stroke="#241f31" stroke-width="1.1"/>
+    <!-- 背脊尖刺 -->
+    <path d="M34 50 L30 39 L41 46 Z" fill="#1f1934" stroke="#241f31" stroke-width="0.8"/>
+    <path d="M44 47 L44 36 L53 45 Z" fill="#1f1934" stroke="#241f31" stroke-width="0.8"/>
+    <path d="M55 48 L59 38 L63 49 Z" fill="#1f1934" stroke="#241f31" stroke-width="0.8"/>
+    <!-- 蹲伏躯干 -->
+    <path d="M29 56 Q29 44 48 42 Q67 44 67 56 L65 72 Q48 79 31 72 Z" fill="url(#db)" stroke="#241f31" stroke-width="1.2"/>
+    <path d="M39 55 L57 55 L55 67 Q48 71 41 67 Z" fill="url(#dbelly)" stroke="#241f31" stroke-width="0.9"/>
+    <!-- 脚爪 -->
+    <ellipse cx="37" cy="80" rx="7" ry="4.2" fill="#1f1934" stroke="#241f31" stroke-width="1"/>
+    <ellipse cx="59" cy="80" rx="7" ry="4.2" fill="#1f1934" stroke="#241f31" stroke-width="1"/>
+    <path d="M33 81 L31 83 M41 81 L43 83 M55 81 L53 83 M63 81 L65 83" stroke="#3a3352" stroke-width="1" stroke-linecap="round"/>
+    <!-- 前臂 -->
+    <ellipse cx="29" cy="62" rx="5" ry="5.5" fill="url(#db)" stroke="#241f31" stroke-width="1"/>
+    <ellipse cx="67" cy="62" rx="5" ry="5.5" fill="url(#db)" stroke="#241f31" stroke-width="1"/>
+    <circle cx="27.5" cy="65" r="1.2" fill="#3a3352"/><circle cx="30.5" cy="65" r="1.2" fill="#3a3352"/>
+    <circle cx="65.5" cy="65" r="1.2" fill="#3a3352"/><circle cx="68.5" cy="65" r="1.2" fill="#3a3352"/>
     <!-- 头 -->
-    <circle cx="48" cy="35" r="18.5" fill="url(#db)" stroke="#241f31" stroke-width="1.2"/>
-    <ellipse cx="48" cy="41" rx="9.5" ry="6.5" fill="url(#dbelly)" stroke="#241f31" stroke-width="0.9"/>
-    <!-- 角 -->
-    <path d="M37 20 L31 8 L44 16 Z" fill="url(#dhorn)" stroke="#241f31" stroke-width="0.9"/>
-    <path d="M59 20 L65 8 L52 16 Z" fill="url(#dhorn)" stroke="#241f31" stroke-width="0.9"/>
-    <path d="M31 26 L24 22 L30 31 Z" fill="#38284d" stroke="#241f31" stroke-width="0.8"/>
-    <path d="M65 26 L72 22 L66 31 Z" fill="#38284d" stroke="#241f31" stroke-width="0.8"/>
-    <!-- 眼睛 -->
-    <ellipse cx="39" cy="34" rx="3.4" ry="2.8" fill="#ff5a3c" stroke="#241f31" stroke-width="0.8"/>
-    <ellipse cx="57" cy="34" rx="3.4" ry="2.8" fill="#ff5a3c" stroke="#241f31" stroke-width="0.8"/>
-    <circle cx="39.6" cy="34.4" r="1.2" fill="#2a1016"/><circle cx="57.6" cy="34.4" r="1.2" fill="#2a1016"/>
-    <path d="M34 29 L43 31" stroke="#241f31" stroke-width="1.8" stroke-linecap="round"/>
-    <path d="M62 29 L53 31" stroke="#241f31" stroke-width="1.8" stroke-linecap="round"/>
-    <!-- 鼻孔与獠牙 -->
-    <circle cx="44.5" cy="40" r="0.8" fill="#241f31"/><circle cx="51.5" cy="40" r="0.8" fill="#241f31"/>
-    <path d="M43 46 L44.5 49 L46 46 Z" fill="#fdfdf6" stroke="#241f31" stroke-width="0.6"/>
-    <path d="M50 46 L51.5 49 L53 46 Z" fill="#fdfdf6" stroke="#241f31" stroke-width="0.6"/>
+    <circle cx="48" cy="34" r="16.5" fill="url(#db)" stroke="#241f31" stroke-width="1.2"/>
+    <ellipse cx="48" cy="41" rx="9" ry="6" fill="#2c2644" stroke="#241f31" stroke-width="0.9"/>
+    <path d="M38 19 L31 6 L45 16 Z" fill="url(#dhorn)" stroke="#241f31" stroke-width="0.9"/>
+    <path d="M58 19 L65 6 L51 16 Z" fill="url(#dhorn)" stroke="#241f31" stroke-width="0.9"/>
+    <path d="M32 29 L24 26 L31 35 Z" fill="#2e1f42" stroke="#241f31" stroke-width="0.8"/>
+    <path d="M64 29 L72 26 L65 35 Z" fill="#2e1f42" stroke="#241f31" stroke-width="0.8"/>
+    <!-- 怒眉窄眼 -->
+    <path d="M33 28 L43 31" stroke="#241f31" stroke-width="2" stroke-linecap="round"/>
+    <path d="M63 28 L53 31" stroke="#241f31" stroke-width="2" stroke-linecap="round"/>
+    <ellipse cx="39" cy="32" rx="3" ry="2.2" fill="#3a1f1f" stroke="#241f31" stroke-width="0.8"/>
+    <ellipse cx="57" cy="32" rx="3" ry="2.2" fill="#3a1f1f" stroke="#241f31" stroke-width="0.8"/>
+    <circle cx="39.6" cy="32.3" r="0.9" fill="#ff8a3c"/><circle cx="57.6" cy="32.3" r="0.9" fill="#ff8a3c"/>
+    <circle cx="39.9" cy="31.9" r="0.3" fill="#fff"/><circle cx="57.9" cy="31.9" r="0.3" fill="#fff"/>
+    <circle cx="44.5" cy="39" r="0.8" fill="#241f31"/><circle cx="51.5" cy="39" r="0.8" fill="#241f31"/>
+    <path d="M42 44 Q48 47 54 44" fill="none" stroke="#241f31" stroke-width="1" stroke-linecap="round"/>
+    <path d="M46 45 L47.5 48.5 L49 45 Z" fill="#fdfdf6" stroke="#241f31" stroke-width="0.6"/>
   </g>
-  <!-- 帧 2：翅膀扬起、身体轻抬 -->
+  <!-- 帧 2：抬身扬翼 -->
   <g transform="translate(96,0)">
-    <ellipse cx="48" cy="87" rx="21" ry="4.5" fill="#000" opacity="0.18"/>
-    <path d="M66 68 Q82 68 80 56 Q78 48 71 52" fill="none" stroke="#26203e" stroke-width="5" stroke-linecap="round"/>
-    <path d="M71 52 L66 45 L76 48 Z" fill="#26203e" stroke="#241f31" stroke-width="0.8"/>
-    <path d="M31 54 Q10 41 8 18 Q18 26 25 21 Q25 33 33 38 Z" fill="url(#dwing)" stroke="#241f31" stroke-width="1.1"/>
-    <path d="M65 54 Q86 41 88 18 Q78 26 71 21 Q71 33 63 38 Z" fill="url(#dwing)" stroke="#241f31" stroke-width="1.1"/>
+    <ellipse cx="48" cy="87" rx="22" ry="4.5" fill="#000" opacity="0.18"/>
+    <path d="M64 62 Q82 62 84 50 Q85 43 78 46" fill="none" stroke="#1f1934" stroke-width="5" stroke-linecap="round"/>
+    <path d="M78 46 L71 39 L82 42 Z" fill="#1f1934" stroke="#241f31" stroke-width="0.8"/>
+    <path d="M31 48 Q10 36 7 11 Q18 19 25 11 Q25 24 31 28 Q31 38 37 42 Z" fill="url(#dwing)" stroke="#241f31" stroke-width="1.1"/>
+    <path d="M65 48 Q86 36 89 11 Q78 19 71 11 Q71 24 65 28 Q65 38 59 42 Z" fill="url(#dwing)" stroke="#241f31" stroke-width="1.1"/>
     <g transform="translate(0,-2)">
-      <ellipse cx="48" cy="63" rx="20" ry="18" fill="url(#db)" stroke="#241f31" stroke-width="1.2"/>
-      <ellipse cx="48" cy="66" rx="11" ry="10" fill="url(#dbelly)" stroke="#241f31" stroke-width="0.9"/>
-      <path d="M39 63 Q48 66 57 63" fill="none" stroke="#b7ab8d" stroke-width="0.8"/>
-      <path d="M39 69 Q48 72 57 69" fill="none" stroke="#b7ab8d" stroke-width="0.8"/>
-      <ellipse cx="28" cy="62" rx="5.5" ry="6" fill="url(#db)" stroke="#241f31" stroke-width="1"/>
-      <ellipse cx="68" cy="62" rx="5.5" ry="6" fill="url(#db)" stroke="#241f31" stroke-width="1"/>
-      <circle cx="26.5" cy="65" r="1.3" fill="#d9d3e8"/><circle cx="29.5" cy="65" r="1.3" fill="#d9d3e8"/>
-      <circle cx="66.5" cy="65" r="1.3" fill="#d9d3e8"/><circle cx="69.5" cy="65" r="1.3" fill="#d9d3e8"/>
-      <ellipse cx="37" cy="80" rx="7" ry="4.5" fill="#26203e" stroke="#241f31" stroke-width="1"/>
-      <ellipse cx="59" cy="80" rx="7" ry="4.5" fill="#26203e" stroke="#241f31" stroke-width="1"/>
-      <circle cx="48" cy="35" r="18.5" fill="url(#db)" stroke="#241f31" stroke-width="1.2"/>
-      <ellipse cx="48" cy="41" rx="9.5" ry="6.5" fill="url(#dbelly)" stroke="#241f31" stroke-width="0.9"/>
-      <path d="M37 20 L31 8 L44 16 Z" fill="url(#dhorn)" stroke="#241f31" stroke-width="0.9"/>
-      <path d="M59 20 L65 8 L52 16 Z" fill="url(#dhorn)" stroke="#241f31" stroke-width="0.9"/>
-      <path d="M31 26 L24 22 L30 31 Z" fill="#38284d" stroke="#241f31" stroke-width="0.8"/>
-      <path d="M65 26 L72 22 L66 31 Z" fill="#38284d" stroke="#241f31" stroke-width="0.8"/>
-      <ellipse cx="39" cy="34" rx="3.4" ry="2.8" fill="#ff5a3c" stroke="#241f31" stroke-width="0.8"/>
-      <ellipse cx="57" cy="34" rx="3.4" ry="2.8" fill="#ff5a3c" stroke="#241f31" stroke-width="0.8"/>
-      <circle cx="39.6" cy="34.4" r="1.2" fill="#2a1016"/><circle cx="57.6" cy="34.4" r="1.2" fill="#2a1016"/>
-      <path d="M34 29 L43 31" stroke="#241f31" stroke-width="1.8" stroke-linecap="round"/>
-      <path d="M62 29 L53 31" stroke="#241f31" stroke-width="1.8" stroke-linecap="round"/>
-      <circle cx="44.5" cy="40" r="0.8" fill="#241f31"/><circle cx="51.5" cy="40" r="0.8" fill="#241f31"/>
-      <path d="M43 46 L44.5 49 L46 46 Z" fill="#fdfdf6" stroke="#241f31" stroke-width="0.6"/>
-      <path d="M50 46 L51.5 49 L53 46 Z" fill="#fdfdf6" stroke="#241f31" stroke-width="0.6"/>
+      <path d="M34 50 L30 39 L41 46 Z" fill="#1f1934" stroke="#241f31" stroke-width="0.8"/>
+      <path d="M44 47 L44 36 L53 45 Z" fill="#1f1934" stroke="#241f31" stroke-width="0.8"/>
+      <path d="M55 48 L59 38 L63 49 Z" fill="#1f1934" stroke="#241f31" stroke-width="0.8"/>
+      <path d="M29 56 Q29 44 48 42 Q67 44 67 56 L65 72 Q48 79 31 72 Z" fill="url(#db)" stroke="#241f31" stroke-width="1.2"/>
+      <path d="M39 55 L57 55 L55 67 Q48 71 41 67 Z" fill="url(#dbelly)" stroke="#241f31" stroke-width="0.9"/>
+      <ellipse cx="36" cy="80" rx="7" ry="4.2" fill="#1f1934" stroke="#241f31" stroke-width="1"/>
+      <ellipse cx="60" cy="80" rx="7" ry="4.2" fill="#1f1934" stroke="#241f31" stroke-width="1"/>
+      <path d="M32 81 L30 83 M40 81 L42 83 M56 81 L54 83 M64 81 L66 83" stroke="#3a3352" stroke-width="1" stroke-linecap="round"/>
+      <ellipse cx="29" cy="62" rx="5" ry="5.5" fill="url(#db)" stroke="#241f31" stroke-width="1"/>
+      <ellipse cx="67" cy="62" rx="5" ry="5.5" fill="url(#db)" stroke="#241f31" stroke-width="1"/>
+      <circle cx="27.5" cy="65" r="1.2" fill="#3a3352"/><circle cx="30.5" cy="65" r="1.2" fill="#3a3352"/>
+      <circle cx="65.5" cy="65" r="1.2" fill="#3a3352"/><circle cx="68.5" cy="65" r="1.2" fill="#3a3352"/>
+      <circle cx="48" cy="34" r="16.5" fill="url(#db)" stroke="#241f31" stroke-width="1.2"/>
+      <ellipse cx="48" cy="41" rx="9" ry="6" fill="#2c2644" stroke="#241f31" stroke-width="0.9"/>
+      <path d="M38 19 L31 6 L45 16 Z" fill="url(#dhorn)" stroke="#241f31" stroke-width="0.9"/>
+      <path d="M58 19 L65 6 L51 16 Z" fill="url(#dhorn)" stroke="#241f31" stroke-width="0.9"/>
+      <path d="M32 29 L24 26 L31 35 Z" fill="#2e1f42" stroke="#241f31" stroke-width="0.8"/>
+      <path d="M64 29 L72 26 L65 35 Z" fill="#2e1f42" stroke="#241f31" stroke-width="0.8"/>
+      <path d="M33 28 L43 31" stroke="#241f31" stroke-width="2" stroke-linecap="round"/>
+      <path d="M63 28 L53 31" stroke="#241f31" stroke-width="2" stroke-linecap="round"/>
+      <ellipse cx="39" cy="32" rx="3" ry="2.2" fill="#3a1f1f" stroke="#241f31" stroke-width="0.8"/>
+      <ellipse cx="57" cy="32" rx="3" ry="2.2" fill="#3a1f1f" stroke="#241f31" stroke-width="0.8"/>
+      <circle cx="39.6" cy="32.3" r="0.9" fill="#ff8a3c"/><circle cx="57.6" cy="32.3" r="0.9" fill="#ff8a3c"/>
+      <circle cx="39.9" cy="31.9" r="0.3" fill="#fff"/><circle cx="57.9" cy="31.9" r="0.3" fill="#fff"/>
+      <circle cx="44.5" cy="39" r="0.8" fill="#241f31"/><circle cx="51.5" cy="39" r="0.8" fill="#241f31"/>
+      <path d="M42 44 Q48 47 54 44" fill="none" stroke="#241f31" stroke-width="1" stroke-linecap="round"/>
+      <path d="M46 45 L47.5 48.5 L49 45 Z" fill="#fdfdf6" stroke="#241f31" stroke-width="0.6"/>
     </g>
   </g>
 </g></svg>
