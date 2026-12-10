@@ -153,6 +153,7 @@ export default {
     // 击倒动画状态：{ start }。胜利后在怪物格上播 X 标记，播完再摘除。
     this.defeatAnim = null;
     this.defeatTimer = null;
+    this.defeatParticleTimer = null;
     this.$event.emit("registerBlock", { key: this.key, block: this });
   },
 
@@ -182,6 +183,10 @@ export default {
       clearTimeout(this.defeatTimer);
       this.defeatTimer = null;
     }
+    if (this.defeatParticleTimer) {
+      clearTimeout(this.defeatParticleTimer);
+      this.defeatParticleTimer = null;
+    }
     this.defeatAnim = null;
     this.defeated = false;
     this.$renderCache = null;
@@ -202,6 +207,10 @@ export default {
       clearTimeout(this.defeatTimer);
       this.defeatTimer = null;
       this.$event.emit("removeBlock", this.key);
+    }
+    if (this.defeatParticleTimer) {
+      clearTimeout(this.defeatParticleTimer);
+      this.defeatParticleTimer = null;
     }
     // 同层 gotoMap 会先重建新块、再销毁旧块；两者 key 相同。
     // 旧块若无条件 unregister，会把刚注册的新块一起删掉，导致地图可点块全丢。
@@ -323,6 +332,17 @@ export default {
     if (this.defeatAnim || this.defeated) return;
     this.defeated = true;
     this.defeatAnim = { start: Date.now() };
+    // 在怪物倒地的格子喷发击倒粒子：主爆 + 中段余烬两波，地图上能看清落点。
+    const px = this.props.x;
+    const py = this.props.y;
+    const particles = this.$render && this.$render.particles;
+    if (particles) {
+      particles.emit(px, py, { count: 14, color: "#ff6a4d", speed: 2.2, life: 500, size: 0.13 });
+      this.defeatParticleTimer = setTimeout(() => {
+        this.defeatParticleTimer = null;
+        particles.emit(px, py, { count: 6, color: "#ffb066", speed: 1.1, life: 420, size: 0.1 });
+      }, 180);
+    }
     this.defeatTimer = setTimeout(() => {
       this.defeatTimer = null;
       this.defeatAnim = null;
@@ -553,7 +573,9 @@ export default {
     }
     this.$renderCacheKey = cacheKey;
     const size = { height: scale, width: scale };
-    const anchor = { x: -(scale - 1) / 2, y: -(scale - 1) };
+    // 击倒期间身体随进度往下一沉（0.14 格），配合淡出做出倒地感。
+    const slump = defeatT >= 0 ? 0.14 * defeatT : 0;
+    const anchor = { x: -(scale - 1) / 2, y: -(scale - 1) + slump };
     // X 叉号透明度：前 1/4 快速浮现，末段 1/3 淡出。
     const crossAlpha = defeatT >= 0
       ? Math.min(1, defeatT / 0.25) * (1 - Math.max(0, (defeatT - 0.7) / 0.3))
