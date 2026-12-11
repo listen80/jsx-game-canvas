@@ -26,6 +26,10 @@ const toPersistable = (save) => {
   STATIC_SAVE_FIELDS.forEach((field) => {
     delete copy[field]
   })
+  // 已下线的聚合开关（全图开放）：旧档可能残留该布尔，落盘时一并剥离，不再随存档复制。
+  if (copy.settings && typeof copy.settings === "object") {
+    delete copy.settings.freeAccess
+  }
   // 击杀记录只存存在标记；战败记录只留战力快照，剥离没有读取点的名称/时间戳。
   if (copy.killedMonsters && typeof copy.killedMonsters === 'object') {
     Object.keys(copy.killedMonsters).forEach((key) => {

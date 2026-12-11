@@ -3,7 +3,7 @@ import { toggleShowShopList } from "@/events/panel";
 import { openShop } from "@/events/common";
 import { PANEL, PANEL_BORDER, BUTTON_BORDER, TITLE_FONT, SECTION_FONT, BUTTON_FONT } from "@/ui/modal/theme";
 import { isOutsidePanel } from "@/utils/modals";
-import { isFreeAccess, isOpenAllShops } from "@/utils/unlock";
+import { isOpenAllShops } from "@/utils/unlock";
 
 const WIDTH = 11;
 // 列表区从 y=1.85 起，Column 每行占 1 格（条高 0.72），面板高度按条数算。
@@ -17,9 +17,9 @@ export default {
     this.pendingShopIds = new Set();
   },
 
-  // 可见商店：全部商店 / 全图开放列出 config 里的全部店铺，否则只列进过的。
+  // 可见商店：全部商店开关列出 config 里的全部店铺，否则只列进过的。
   visibleShops() {
-    if (isOpenAllShops(this.$state) || isFreeAccess(this.$state)) {
+    if (isOpenAllShops(this.$state)) {
       return (this.$config.save && this.$config.save.allShops) || [];
     }
     const shops = this.$state.save.shops || [];
@@ -113,7 +113,7 @@ export default {
           />
         </view>
         <view position={{ x: 0, y: 0.95 }} size={{ width: WIDTH, height: 0.04 }} bgColor={PANEL.divider} />
-        {this.renderSection(1.12, (isOpenAllShops(this.$state) || isFreeAccess(this.$state)) ? "全部商店" : "可进入的商店")}
+        {this.renderSection(1.12, isOpenAllShops(this.$state) ? "全部商店" : "可进入的商店")}
 
         <Column
           position={{ x: 1.5, y: LIST_Y }}
