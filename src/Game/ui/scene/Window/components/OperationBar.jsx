@@ -119,7 +119,8 @@ export default {
                   fillStyle: "#eee",
                   textAlign: "center",
                 }}
-                bgColor="rgba(15,18,25,0.9)"
+                bgColor="rgba(30,37,52,0.95)"
+                border={{ width: 1, color: "rgba(255,255,255,0.18)" }}
               >
                 {text}
               </view>
