@@ -1,5 +1,5 @@
 import { getBlockKey, isKeyDoor, isSolidTerrain, DARK_WALL, ARROW_DIRS, ARROW_GLYPHS } from "@/utils/block";
-import { FONT_FAMILY } from "../../../Engine";
+import { FONT_FAMILY } from "Engine";
 import { blockDisplayName, ruleText, terrainRule } from "@/utils/rules";
 import { isBattleFailed } from "@/utils/battle";
 import { convertPropertyStr, isMultiply } from "@/utils/format";
@@ -19,8 +19,6 @@ const PROPERTY_NAMES = {
   yellowKey: "黄钥匙",
   blueKey: "蓝钥匙",
   redKey: "红钥匙",
-  greenKey: "绿钥匙",
-  steelKey: "钢钥匙",
   boxKey: "钥匙盒",
 };
 
@@ -385,7 +383,7 @@ export default {
     return false;
   },
 
-  onZhuangji() {
+  onBump() {
     if (!this.data) {
       return false;
     }
@@ -485,7 +483,7 @@ export default {
   },
 
   onClick(e) {
-    // 阻止冒泡到 Floor.onClickx 造成重复寻路
+    // 阻止冒泡到 Floor.onMapClick 造成重复寻路
     e.cancelBubble = true;
     // 先走到图块所在格，落格后再触发事件（Floor.updateTween）
     const floor = this.$state.floorRef;
@@ -493,7 +491,7 @@ export default {
       floor.interactBlock(this.props.x, this.props.y);
     } else {
       // 兜底：拿不到 Floor 时保持旧行为，直接触发
-      this.onZhuangji();
+      this.onBump();
     }
     return true;
   },
@@ -553,20 +551,20 @@ export default {
       sy = this.doorAnim.sy != null ? this.doorAnim.sy : this.data.sy;
     }
     // 击倒动画进度 t（0→1）：怪物图元逐渐透明，X 叉号放大后淡出。
-    let defeatT = -1;
+    let defeatProgress = -1;
     if (this.defeatAnim) {
-      defeatT = Math.min(1, (Date.now() - this.defeatAnim.start) / DEFEAT_ANIM_MS);
+      defeatProgress = Math.min(1, (Date.now() - this.defeatAnim.start) / DEFEAT_ANIM_MS);
     }
     // 怪物图元透明度：战败灰显；击倒动画期间由 1 降到 0.25。
     const bodyAlpha = failedMonster
       ? 0.45
-      : defeatT >= 0
-        ? 1 - 0.75 * defeatT
+      : defeatProgress >= 0
+        ? 1 - 0.75 * defeatProgress
         : 1;
     // 静态格（墙/门/道具/无动画怪）每帧 JSX 结构完全一样。缓存 vnode 直接复用，
     // 避免 150+ 格 × 每帧新建 props 对象造成的 GC 尖峰——拾取/战斗时更明显。
     // 击倒动画按 20 档量化进度进 cacheKey：动画期间每档重画，静止后命中缓存。
-    const defeatBucket = defeatT >= 0 ? Math.floor(defeatT * 20) : -1;
+    const defeatBucket = defeatProgress >= 0 ? Math.floor(defeatProgress * 20) : -1;
     const cacheKey = `${image}|${sx}|${sy}|${failedMonster ? 1 : 0}|${scale}|${defeatBucket}`;
     if (this.$renderCacheKey === cacheKey && this.$renderCache) {
       return this.$renderCache;
@@ -574,14 +572,14 @@ export default {
     this.$renderCacheKey = cacheKey;
     const size = { height: scale, width: scale };
     // 击倒期间身体随进度往下一沉（0.14 格），配合淡出做出倒地感。
-    const slump = defeatT >= 0 ? 0.14 * defeatT : 0;
+    const slump = defeatProgress >= 0 ? 0.14 * defeatProgress : 0;
     const anchor = { x: -(scale - 1) / 2, y: -(scale - 1) + slump };
     // X 叉号透明度：前 1/4 快速浮现，末段 1/3 淡出。
-    const crossAlpha = defeatT >= 0
-      ? Math.min(1, defeatT / 0.25) * (1 - Math.max(0, (defeatT - 0.7) / 0.3))
+    const crossAlpha = defeatProgress >= 0
+      ? Math.min(1, defeatProgress / 0.25) * (1 - Math.max(0, (defeatProgress - 0.7) / 0.3))
       : 0;
     const crossSize = { width: scale, height: scale };
-    const crossFont = `${Math.round(18 + 14 * defeatT)}px ${FONT_FAMILY}`;
+    const crossFont = `${Math.round(18 + 14 * defeatProgress)}px ${FONT_FAMILY}`;
     this.$renderCache = (
       <view
         position={{ x, y }}
@@ -601,7 +599,7 @@ export default {
           style={{ globalAlpha: bodyAlpha }}
         ></view>
         {/* 击倒标记：怪物身上叠加的红色 X 叉号，动画结束后随图块一起摘除 */}
-        {defeatT >= 0 && crossAlpha > 0 && (
+        {defeatProgress >= 0 && crossAlpha > 0 && (
           <view
             position={{ x: 0, y: 0 }}
             size={crossSize}

@@ -1,5 +1,5 @@
 {
-  "name": "mota",
+  "name": "magic-tower",
   "version": "1.0.0",
   "scripts": {
     "build": "rollup -c --environment NODE_ENV:production",

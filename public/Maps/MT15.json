@@ -61,7 +61,7 @@
       "events": [
         {
           "type": "if",
-          "condition": "flags.15loldman:0",
+          "condition": "flags.martialMaster15:0",
           "yes": [
             {
               "type": "talk",
@@ -84,7 +84,7 @@
                 },
                 {
                   "type": "setSaveByStr",
-                  "data": "flags.15loldman:-1"
+                  "data": "flags.martialMaster15:-1"
                 },
                 {
                   "type": "setSaveByStr",
@@ -118,7 +118,7 @@
       "events": [
         {
           "type": "if",
-          "condition": "flags.15lbussinessman:0",
+          "condition": "flags.dancer15:0",
           "yes": [
             {
               "type": "talk",
@@ -140,7 +140,7 @@
                 },
                 {
                   "type": "setSaveByStr",
-                  "data": "flags.15lbussinessman:-1"
+                  "data": "flags.dancer15:-1"
                 },
                 {
                   "type": "setSaveByStr",

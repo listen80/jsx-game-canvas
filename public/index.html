@@ -99,10 +99,20 @@
   <body>
     <div id="boot"><div class="ring"></div></div>
     <div id="game"></div>
+    <!-- importmap：把裸说明符 "Engine" 映射到独立编译的引擎产物。
+         Game.js 内部 `import { ... } from "Engine"` 不在打包时内联，由浏览器端这里解析。 -->
+    <script type="importmap">
+      {
+        "imports": {
+          "Engine": "./Bundle/Engine.js"
+        }
+      }
+    </script>
     <script type="module">
       import Engine from "./Bundle/Engine.js";
-      import Mota from "./Bundle/Game.js";
-      window.mota = new Engine(Mota);
+      import GameApp from "./Bundle/Game.js";
+      window.game = new Engine(GameApp);
     </script>
+    <!-- <script src="Bundle/Game.js"></script> -->
   </body>
 </html>

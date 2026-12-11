@@ -1,7 +1,7 @@
 import EventBlock from "@/ui/event/EventBlock";
 import Hero from "@/ui/event/Hero";
 
-import { findPath } from "../../../../../Engine";
+import { findPath } from "Engine";
 import { getBlockKey, isSolidBlock, isDarkWallBlock, arrowDirOf, blockName } from "@/utils/block";
 import { ruleText, terrainRule } from "@/utils/rules";
 import { eventVisible } from "@/utils/mapBlocks";
@@ -47,8 +47,8 @@ export default {
       this.$state.save.mapsDestroyTerrains ||
       (this.$state.save.mapsDestroyTerrains = {});
 
-    this.mapTerrainsData = this.getMapTerrainsDataX();
-    this.mapEventsData = this.getMapEventsDataX();
+    this.mapTerrainsData = this.getMapTerrainsData();
+    this.mapEventsData = this.getMapEventsData();
 
     // 换层楼梯格（含被 requireFlag 挡住的楼梯）：地形值往往是 0，只看地形的话
     // BFS 会把它们当空地，最短路径顺着走上去就换层了。这里单独记一份坐标集合，
@@ -146,7 +146,7 @@ export default {
     return !!this.mapsDestroyTerrains[this.getKey(this.$state.mapId, x, y)];
   },
 
-  getMapTerrainsDataX() {
+  getMapTerrainsData() {
     const { mapId } = this.$state;
     return this.mapJSON.mapTerrains.map((row, y) => {
       return row.map((mapIndexValue, x) => {
@@ -162,7 +162,7 @@ export default {
     });
   },
 
-  getMapEventsDataX() {
+  getMapEventsData() {
     const { mapId } = this.$state;
     return this.mapJSON.mapEvents
       // 同格候选图块（24 层的魔龙/血影）按 when / unless 二选一，
@@ -247,7 +247,7 @@ export default {
   },
 
   // 点击空地：寻路后一格格走过去，不再瞬移到鼠标位置
-  onClickx(e) {
+  onMapClick(e) {
     if (this.tween || this.modalOpen()) {
       return;
     }
@@ -312,7 +312,7 @@ export default {
     this.$state.heroFrame = 0;
 
     const block = (this.$state.blockRegistry || {})[this.getKey(this.$state.mapId, tx, ty)];
-    if (block && block.onZhuangji && block.onZhuangji() === false) {
+    if (block && block.onBump && block.onBump() === false) {
       // 目标格事件拒绝进入（如无钥匙）：退回起点，避免状态与视觉不一致
       pos.x = fromX;
       pos.y = fromY;
@@ -336,8 +336,8 @@ export default {
       // 站在目标格上：直接触发，无需移动
       if (pos.x === x && pos.y === y) {
         const block = (this.$state.blockRegistry || {})[this.getKey(this.$state.mapId, x, y)];
-        if (block && block.onZhuangji) {
-          block.onZhuangji();
+        if (block && block.onBump) {
+          block.onBump();
         }
         return;
       }
@@ -381,7 +381,7 @@ export default {
       if (pending && pending.x === toX && pending.y === toY) {
         this.pendingInteract = null;
         const block = (this.$state.blockRegistry || {})[this.getKey(this.$state.mapId, toX, toY)];
-        const allowed = block && block.onZhuangji ? block.onZhuangji() : true;
+        const allowed = block && block.onBump ? block.onBump() : true;
         if (allowed === false) {
           // 事件明确拒绝进入：退回发起交互时的格子（点图块寻路可能是多步），
           // 主角最终仍停在原来的位置，不会站上目标图块
@@ -408,8 +408,8 @@ export default {
   },
 
   // 摇杆已移除：移动端与桌面端统一用「点按」交互（触摸抬起 = 鼠标点击），
-  // 都走 onClick → onClickx / interactBlock → BFS 寻路。
-  // 键盘由 Game 根 view 的 onKeyDown 统一分派到 utils/keyboard.js：方向键/WASD
+  // 都走 onClick → onMapClick / interactBlock → BFS 寻路。
+  // 键盘由 Game 根 view 的 onKeyDown 统一分派到 utils/keyboard.js：方向键
   // → 这里的 tryMove(dx, dy) 逐格移动，Enter/空格 → 朝面前一格走一步，Esc/X 关弹窗。
   // 引擎把 KeyDown/KeyUp 绑到 window，键盘事件无坐标，命中根 view 后再冒泡（见
   // Engine/core/EventStream.js），Floor 自身不再单独挂键盘监听。
@@ -506,7 +506,7 @@ export default {
     // 先跑事件链上的条件门提示；无事件的普通墙给通用撞墙文案，两种情况人都不进格。
     if (type === "terrains" && /Wall$/.test(name || "")) {
       if (block.event) {
-        block.onZhuangji();
+        block.onBump();
       } else {
         this.blockedTip(block);
       }
@@ -521,16 +521,16 @@ export default {
     // 事件当场触发，不延后到落格 —— 人物根本没有落到那一格。
     if (isSolidBlock(block)) {
       this.pendingInteract = null;
-      block.onZhuangji();
+      block.onBump();
       return false;
     }
     // 其余门形图块（目前 mapping 里只剩已挂事件的图块会走到这里）：
     // 门前先触发事件，事件通过才走上去。钢门/花形门已在 isSolidBlock 拦住，
-    // 撞上去永远停在门前；带事件的由 onZhuangji 当场处理。
+    // 撞上去永远停在门前；带事件的由 onBump 当场处理。
     if (type === "terrains" && /Door$/.test(name || "")) {
-      const opened = block.onZhuangji();
+      const opened = block.onBump();
       if (opened === false) {
-        return false; // 事件拒绝进入，onZhuangji 已弹 tips；主角停在门前
+        return false; // 事件拒绝进入，onBump 已弹 tips；主角停在门前
       }
       this.pendingInteract = null;
       return this.startStep(pos, tx, ty);
@@ -584,9 +584,9 @@ export default {
     // 持有心之灵杖才出现，24 层魔龙/血影随 flags.sealOpen 切换。onCreate 只
     // 拍一次快照的话，同层内状态一变（打赢、交灵杖）图块就得等重新进层才更新。
     // 一张图事件块只有几十个，逐帧过滤的开销可以忽略，key 不变时 diff 会复用实例。
-    this.mapEventsData = this.getMapEventsDataX();
+    this.mapEventsData = this.getMapEventsData();
     return (
-      <view {...this.mapContainerProps} onClick={this.onClickx} onContextMenu={this.onContextMenu}>
+      <view {...this.mapContainerProps} onClick={this.onMapClick} onContextMenu={this.onContextMenu}>
         {this.mapTerrainsData.map((row, y) => {
           return row.map((value, x) => {
             // 已拆除的格子直接跳过：不要为它生成 EventBlock vnode，

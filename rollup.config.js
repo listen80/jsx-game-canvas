@@ -39,12 +39,16 @@ if (__DEV__) {
 
 export default {
   plugins,
+  // Engine 作为运行时外部依赖：打包时不解析、不内联引擎代码，Game.js 里的
+  // `import { ... } from "Engine"` 原样保留，由 index.html 的 importmap 在浏览器端解析。
+  external: ["Engine"],
   input: {
     Engine: "src/Engine",
     Game: "src/Game",
   },
   output: {
     dir: "public/Bundle",
+    format: "es",
     // 生产包不带 sourcemap：.map 一共近 700KB，部署后既拖慢首屏又暴露源码。
     sourcemap: false,
   },

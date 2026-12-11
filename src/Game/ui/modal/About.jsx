@@ -1,4 +1,4 @@
-import { toggleShowAbout } from "@/events/mota";
+import { toggleShowAbout } from "@/events/panel";
 import { gotoTitle } from "@/events/common";
 import { rankOf } from "@/utils/rank";
 import { isOutsidePanel } from "@/utils/modals";

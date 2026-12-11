@@ -73,7 +73,7 @@ export default {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `mota-save-${stamp}.json`;
+      a.download = `game-save-${stamp}.json`;
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 3000);
       this.$event.emit("message", "存档已导出为 JSON 文件");

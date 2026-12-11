@@ -1,4 +1,4 @@
-import { toggleShowFloorInfo } from "@/events/mota";
+import { toggleShowFloorInfo } from "@/events/panel";
 import { getFloorName } from "@/utils/floorName";
 import { getBlockKey } from "@/utils/block";
 import { forEachMapBlock, eventVisible } from "@/utils/mapBlocks";

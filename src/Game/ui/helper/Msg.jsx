@@ -1,6 +1,5 @@
-import { calcLength } from "../../../Engine";
+import { calcLength, FONT_FAMILY } from "Engine";
 import { PANEL } from "@/ui/modal/theme";
-import { FONT_FAMILY } from "../../../Engine";
 import { anyModalLayerOpen } from "@/utils/modals";
 
 // 提示存活时长与最多同屏条数。

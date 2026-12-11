@@ -1,5 +1,5 @@
 import Table from "@/components/Data/Table";
-import { toggleShowEnemyCodex } from '@/events/mota'
+import { toggleShowEnemyCodex } from '@/events/panel'
 import { predictBattle } from "@/utils/battle";
 import { isOutsidePanel } from "@/utils/modals";
 import {

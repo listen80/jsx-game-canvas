@@ -1,6 +1,6 @@
 import Progress from "@/ui/scene/Loading/Progress";
 import { PANEL, SMALL_FONT, MINI_FONT } from "@/ui/modal/theme";
-import { FONT_FAMILY } from "../../../../Engine";
+import { FONT_FAMILY } from "Engine";
 
 // 加载页与标题页共用一套「海报」骨架：顶部小字、中央标题、进度条、底部提示。
 // 差别只在尺度——标题缩到 56px，空出的中段给进度与状态行，加载再快也不会
