@@ -116,7 +116,7 @@ export default {
                 size={{ height: 1, width: 2.5 }}
                 style={{
                   font: fontSize || HUD_FONT,
-                  fillStyle: "#eef2f7",
+                  fillStyle: "#eee",
                   textAlign: "center",
                 }}
                 bgColor="rgba(15,18,25,0.9)"
