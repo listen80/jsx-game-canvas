@@ -6,19 +6,19 @@ export default {
       <>
         <view
           size={{ width: this.$config.screen.width, height: 1 }}
-          bgImage="Background/blueWall"
+          bgImage="terrains/blueWall"
         ></view>
         <view
           position={{ y: this.$config.screen.height - 1 }}
           size={{ width: this.$config.screen.width, height: 1 }}
-          bgImage="Background/blueWall"
+          bgImage="terrains/blueWall"
         ></view>
         {VERTICAL_WALLS.map((vx) => (
           <view
             key={vx}
             position={{ x: vx, y: 1 }}
             size={{ width: 1, height: this.$config.screen.height - 2 }}
-            bgImage="Background/blueWall"
+            bgImage="terrains/blueWall"
           ></view>
         ))}
       </>
