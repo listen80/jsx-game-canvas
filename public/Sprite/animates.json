@@ -31,5 +31,21 @@
   },
   "portal": {
     "id": "portal"
+  },
+  "curseNet": {
+    "id": "curseNet",
+    "name": "诅咒网"
+  },
+  "lavaNet": {
+    "id": "lavaNet",
+    "name": "熔岩网"
+  },
+  "poisonNet": {
+    "id": "poisonNet",
+    "name": "毒网"
+  },
+  "weakNet": {
+    "id": "weakNet",
+    "name": "虚弱网"
   }
 }

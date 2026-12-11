@@ -86,3 +86,7 @@ id,type,name
 506,animates,steelDoor
 507,animates,portal
 508,animates,starPortal
+509,animates,curseNet
+510,animates,lavaNet
+511,animates,poisonNet
+512,animates,weakNet

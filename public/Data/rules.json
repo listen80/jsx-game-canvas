@@ -18,7 +18,11 @@
     "arrowLeft": "向左箭头",
     "arrowRight": "向右箭头",
     "upFloor": "上楼楼梯",
-    "downFloor": "下楼楼梯"
+    "downFloor": "下楼楼梯",
+    "curseNet": "诅咒网",
+    "lavaNet": "熔岩网",
+    "poisonNet": "毒网",
+    "weakNet": "虚弱网"
   },
   "messages": {
     "outOfBounds": "无法到达那里",
@@ -86,6 +90,22 @@
     },
     "lava": {
       "blockedMessage": ""
+    },
+    "curseNet": {
+      "solid": true,
+      "blockedMessage": "blocked"
+    },
+    "lavaNet": {
+      "solid": true,
+      "blockedMessage": "blocked"
+    },
+    "poisonNet": {
+      "solid": true,
+      "blockedMessage": "blocked"
+    },
+    "weakNet": {
+      "solid": true,
+      "blockedMessage": "blocked"
     }
   }
 }
