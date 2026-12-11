@@ -9,7 +9,6 @@
 const DEFAULTS = {
   blockNames: {
     yellowWall: "黄墙",
-    blueWall: "蓝墙",
     darkWall: "暗墙",
     specialWall: "特殊墙",
     star: "星星",
@@ -24,16 +23,11 @@ const DEFAULTS = {
     yellowDoor: "黄门",
     redDoor: "红门",
     blueDoor: "蓝门",
-    arrowUp: "向上箭头",
-    arrowDown: "向下箭头",
-    arrowLeft: "向左箭头",
-    arrowRight: "向右箭头",
     upFloor: "上楼楼梯",
     downFloor: "下楼楼梯",
   },
   messages: {
     outOfBounds: "无法到达那里",
-    arrowBlocked: "单向通行，只能沿箭头方向前进",
     darkWallFound: "发现暗墙！",
     blocked: "前面是{name}，无法通过",
     keyDoorLocked: "你没有{key}",

@@ -2,7 +2,7 @@ import EventBlock from "@/ui/event/EventBlock";
 import Hero from "@/ui/event/Hero";
 
 import { findPath } from "Engine";
-import { getBlockKey, isSolidBlock, isDarkWallBlock, arrowDirOf, blockName } from "@/utils/block";
+import { getBlockKey, isSolidBlock, isDarkWallBlock, blockName } from "@/utils/block";
 import { ruleText, terrainRule } from "@/utils/rules";
 import { eventVisible } from "@/utils/mapBlocks";
 import { modalBlocksMove } from "@/utils/modals";
@@ -478,17 +478,6 @@ export default {
     }
 
     const { type, name } = block.data || {};
-    // 单向箭头：进入该格必须沿箭头方向移动，离开方向不限（反向穿行被挡）。
-    // 必须在墙判定之前（箭头名字不含 Wall，但要在实心/装饰分支前拦截）。
-    const arrowDir = arrowDirOf(block);
-    if (arrowDir && !wasDestroyed) {
-      if (dx !== arrowDir[0] || dy !== arrowDir[1]) {
-        this.tip(ruleText("arrowBlocked"));
-        return false;
-      }
-      this.pendingInteract = null;
-      return this.startStep(pos, tx, ty);
-    }
     // 暗墙：平时隐形。首次撞上揭示为黄墙（永久记录进存档），之后
     // block.data 已换成黄墙，自然落进下面的普通墙分支。
     if (isDarkWallBlock(block) && !wasDestroyed) {

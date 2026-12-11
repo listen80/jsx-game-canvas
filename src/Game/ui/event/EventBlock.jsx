@@ -1,10 +1,9 @@
-import { getBlockKey, isKeyDoor, isSolidTerrain, DARK_WALL, ARROW_DIRS, ARROW_GLYPHS } from "@/utils/block";
+import { getBlockKey, isKeyDoor, isSolidTerrain, DARK_WALL } from "@/utils/block";
 import { FONT_FAMILY } from "Engine";
 import { blockDisplayName, ruleText, terrainRule } from "@/utils/rules";
 import { isBattleFailed } from "@/utils/battle";
 import { convertPropertyStr, isMultiply } from "@/utils/format";
 import { saveAuto } from "@/utils/save";
-import { TITLE_FONT } from "@/ui/modal/theme";
 
 // 属性中文名：拾取红宝石/血瓶等 update 类道具时拼「攻击+3」这类反馈。
 // 内联常量，避免运行时再拉一份配置 JSON。
@@ -70,15 +69,15 @@ function transform(value, $loader) {
     return { type: "terrains", name: null, image: null, sy: 0, cnName: "", maxTick: 1 };
   }
   const { type, name } = mapInfo;
-  // 暗墙/单向箭头没有图集数据（sprites.terrains 里查不到，直接解构会崩）：
-  // 暗墙渲染为空（隐形障碍，撞上后揭示为黄墙），箭头用文字符号绘制。
-  if (type === "terrains" && (name === DARK_WALL || ARROW_DIRS[name])) {
+  // 暗墙没有图集数据（sprites.terrains 里查不到，直接解构会崩）：
+  // 暗墙渲染为空（隐形障碍，撞上后揭示为黄墙）。
+  if (type === "terrains" && name === DARK_WALL) {
     return {
       type,
       name,
       image: null,
       sy: 0,
-      cnName: name === DARK_WALL ? "暗墙" : "单向门",
+      cnName: "暗墙",
       maxTick: 1,
     };
   }
@@ -512,30 +511,20 @@ export default {
     // boss 图集一帧 3x3 格，其余 1x1。位置按「底部居中」锚定：
     // 魔龙站在 (6,4)，画面向上向左各撑出去，正好填满铁门内 3x3 的空地。
     const scale = (this.data && this.data.frameScale) || 1;
-    // 暗墙/单向箭头没有图集数据：暗墙渲染为空（隐形障碍，撞上才揭示），
-    // 箭头用方向符号绘制。容器保留 onClick，点击寻路照常可达。
+    // 暗墙没有图集数据：渲染为空（隐形障碍，撞上才揭示）。容器保留 onClick，点击寻路照常可达。
     if (this.data && this.data.image === null) {
-      const glyph = ARROW_GLYPHS[this.data.name];
-      const arrowKey = `arrow:${glyph || ""}:${x}:${y}`;
-      if (this.$renderCacheKey === arrowKey && this.$renderCache) {
+      const emptyKey = `dark:${x}:${y}`;
+      if (this.$renderCacheKey === emptyKey && this.$renderCache) {
         return this.$renderCache;
       }
-      this.$renderCacheKey = arrowKey;
+      this.$renderCacheKey = emptyKey;
       const size = { height: scale, width: scale };
       this.$renderCache = (
         <view
           position={{ x, y }}
           onClick={this.onClick}
         >
-          {glyph ? (
-            <view
-              text={glyph}
-              size={size}
-              style={{ font: TITLE_FONT, textAlign: 'center', fillStyle: '#c8a45a' }}
-            />
-          ) : (
-            <view size={size}></view>
-          )}
+          <view size={size}></view>
         </view>
       );
       return this.$renderCache;
