@@ -6,12 +6,6 @@
     "id": "lava",
     "name": "熔岩"
   },
-  "blueWater": {
-    "id": "blueWater"
-  },
-  "water": {
-    "id": "water"
-  },
   "yellowDoor": {
     "id": "yellowDoor",
     "name": "黄门"
@@ -24,10 +18,6 @@
     "id": "redDoor",
     "name": "红门"
   },
-  "greenDoor": {
-    "id": "greenDoor",
-    "name": "绿门"
-  },
   "specialDoor": {
     "id": "specialDoor",
     "name": "特殊门"
@@ -36,53 +26,10 @@
     "id": "steelDoor",
     "name": "钢门"
   },
-  "yellowWall": {
-    "id": "yellowWall"
-  },
-  "blueWall": {
-    "id": "blueWall"
-  },
-  "crystalUp": {
-    "id": "crystalUp"
-  },
-  "crystalBottom": {
-    "id": "crystalBottom"
-  },
   "starPortal": {
     "id": "starPortal"
   },
-  "fire": {
-    "id": "fire"
-  },
   "portal": {
     "id": "portal"
-  },
-  "switch": {
-    "id": "switch"
-  },
-  "lavaNet": {
-    "id": "lavaNet"
-  },
-  "poisonNet": {
-    "id": "poisonNet"
-  },
-  "weakNet": {
-    "id": "weakNet"
-  },
-  "curseNet": {
-    "id": "curseNet",
-    "name": "诅咒网"
-  },
-  "downPortal": {
-    "id": "downPortal"
-  },
-  "leftPortal": {
-    "id": "leftPortal"
-  },
-  "rightPortal": {
-    "id": "rightPortal"
-  },
-  "upPortal": {
-    "id": "upPortal"
   }
 }

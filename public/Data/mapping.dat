@@ -1,9 +1,6 @@
 id,type,name
 1,terrains,yellowWall
 3,terrains,blueWall
-4,animates,star
-5,animates,lava
-
 21,items,yellowKey
 22,items,blueKey
 23,items,redKey
@@ -29,7 +26,6 @@ id,type,name
 71,items,wand0
 72,items,wand1
 73,items,wand2
-
 81,terrains,yellowDoor
 82,terrains,blueDoor
 83,terrains,redDoor
@@ -44,14 +40,12 @@ id,type,name
 92,terrains,arrowLeft
 93,terrains,arrowRight
 94,terrains,specialWall
-
 121,npcs,oldMan
 122,npcs,businessMan
 123,npcs,thief
 124,npcs,fairy
 131,npcs,blueShop
 132,npcs,princess
-
 201,enemys,greenSlime
 202,enemys,redSlime
 203,enemys,blackSlime
@@ -88,3 +82,7 @@ id,type,name
 125,npcs,dancer
 126,npcs,martialMaster
 133,npcs,child
+4,animates,star
+5,animates,lava
+102,animates,portal
+103,animates,starPortal

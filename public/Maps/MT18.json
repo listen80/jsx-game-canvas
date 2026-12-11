@@ -92,7 +92,7 @@
     {
       "x": 11,
       "y": 11,
-      "value": 87,
+      "value": 102,
       "when": "flags.mt18Stair:-1",
       "events": [
         {
