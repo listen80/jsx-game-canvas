@@ -242,6 +242,15 @@
     "exp": 75,
     "special": 0
   },
+  "blackMagician": {
+    "name": "灵法师",
+    "hp": 1500,
+    "atk": 830,
+    "def": 730,
+    "money": 80,
+    "exp": 70,
+    "special": "11,3"
+  },
   "slimeMan": {
     "name": "影子战士",
     "hp": 3100,
