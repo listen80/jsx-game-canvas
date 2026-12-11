@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" shape-rendering="geometricPrecision">
+  <defs>
+    <linearGradient id="towerBody" x1="0" y1="0" x2="0.3" y2="1">
+      <stop stop-color="#4a7cb8"/>
+      <stop offset="0.55" stop-color="#3866a3"/>
+      <stop offset="1" stop-color="#2b5288"/>
+    </linearGradient>
+  </defs>
+  <!-- 塔尖 -->
+  <path d="M16 2 L10.4 10 L21.6 10 Z" fill="#f5c451" stroke="#8a6a1f" stroke-width="0.8" stroke-linejoin="round"/>
+  <!-- 塔身上窄下宽 -->
+  <path d="M11 10 L21 10 L24.5 26 L7.5 26 Z" fill="url(#towerBody)" stroke="#1b355f" stroke-width="0.9" stroke-linejoin="round"/>
+  <!-- 底座 -->
+  <path d="M6 26 L26 26 L26 29 L6 29 Z" fill="#24466f" stroke="#1b355f" stroke-width="0.9" stroke-linejoin="round"/>
+  <!-- 拱窗 -->
+  <path d="M16 14 a2.1 2.1 0 0 1 2.1 2.1 l0 3.8 l-4.2 0 l0 -3.8 a2.1 2.1 0 0 1 2.1 -2.1 Z" fill="#ffe9b0"/>
+  <!-- 拱门 -->
+  <path d="M16 21 a2.5 2.5 0 0 1 2.5 2.5 l0 2.5 l-5 0 l0 -2.5 a2.5 2.5 0 0 1 2.5 -2.5 Z" fill="#16293f"/>
+</svg>

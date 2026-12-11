@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" shape-rendering="geometricPrecision">
+  <defs>
+    <linearGradient id="cursorBody" x1="0" y1="0" x2="0.35" y2="1">
+      <stop stop-color="#4a7cb8"/>
+      <stop offset="0.55" stop-color="#3866a3"/>
+      <stop offset="1" stop-color="#2b5288"/>
+    </linearGradient>
+  </defs>
+  <!-- 标准箭头指针，主体蓝色，背景透明；整体在画布内居中 -->
+  <g transform="translate(1.55, 0.95)">
+    <path d="M 6.5 3.5 L 6.5 23.5 L 12.4 18.4 L 16.3 26.6 L 19.9 24.9 L 15.9 17.2 L 22.4 17.2 Z"
+          fill="url(#cursorBody)" stroke="#223f68" stroke-width="0.9" stroke-linejoin="round"/>
+    <!-- 尾叉内侧高光 -->
+    <path d="M 16.0 19.8 L 17.2 25.1 L 18.9 24.2 Z" fill="#c2d9f3" opacity="0.7"/>
+  </g>
+</svg>
