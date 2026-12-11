@@ -48,8 +48,6 @@ export default {
         stepMs: 140,
         // 无视障碍：右键直接瞬移到目标格（原作弊传送），默认关闭
         cheatMode: false,
-        // 全图开放：罗盘/全楼层免门槛
-        freeAccess: false,
         // 直接洞察：免圣光徽直接可用洞察
         directInsight: false,
         // 全部商店：免门槛列出并进入所有店铺
@@ -61,9 +59,6 @@ export default {
     // 旧存档没有该字段时一律默认关闭，不再按本机/线上环境区分
     if (save.settings.cheatMode === undefined) {
       save.settings.cheatMode = false;
-    }
-    if (save.settings.freeAccess === undefined) {
-      save.settings.freeAccess = false;
     }
     if (save.settings.directInsight === undefined) {
       save.settings.directInsight = false;
@@ -317,7 +312,6 @@ export default {
         {this.renderToggleRow(8.57, "无视障碍", "cheatMode", settings.cheatMode !== false, 6)}
         {this.renderToggleRow(9.29, "全部商店", "openAllShops", !!settings.openAllShops, 7)}
         {this.renderToggleRow(10.01, "无敌模式", "invincible", !!settings.invincible, 8)}
-        {this.renderToggleRow(10.73, "全图开放", "freeAccess", !!settings.freeAccess, 9)}
 
         {this.renderSection(11.45, "录 像")}
         {this.renderRecordRow(12.1, 10)}

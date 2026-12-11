@@ -24,9 +24,6 @@ export const LOCK_MESSAGES = {
   },
 };
 
-// 全塔商店清单由 config.save.allShops 提供；「全图开放」下商店列表直接列出
-// 全部店铺，不再要求玩家先进过某一家。
-
 // 持有道具判定。items 里存的是数量，缺省按 0 算；
 // 数量为 0 的键（用光了的药水）也视为没有。
 export function hasItem($state, key) {
@@ -34,11 +31,8 @@ export function hasItem($state, key) {
   return (Number(items[key]) || 0) > 0;
 }
 
-// 「全图开放」测试开关：由设置面板控制，不再按本机/线上环境判断。
-export const settingsOf = ($state) => ($state.save && $state.save.settings) || {};
-
-export function isFreeAccess($state) {
-  return settingsOf($state).freeAccess === true;
+export function settingsOf($state) {
+  return ($state.save && $state.save.settings) || {};
 }
 
 // 直接洞察：免圣光徽直接可用洞察。
@@ -51,19 +45,16 @@ export function isOpenAllShops($state) {
   return settingsOf($state).openAllShops === true;
 }
 
-// 道具门槛判定。「全图开放」下罗盘免道具；「直接洞察」下圣光徽免道具。
+// 道具门槛判定。「直接洞察」下圣光徽免道具。
 export function hasAbility($state, key) {
-  if (key === "book" && (isDirectInsight($state) || isFreeAccess($state))) {
-    return true;
-  }
-  if (key === "compass" && isFreeAccess($state)) {
+  if (key === "book" && isDirectInsight($state)) {
     return true;
   }
   return hasItem($state, key);
 }
 
 export function hasShops($state) {
-  if (isOpenAllShops($state) || isFreeAccess($state)) {
+  if (isOpenAllShops($state)) {
     return true;
   }
   const shops = ($state.save && $state.save.shops) || [];
@@ -101,11 +92,7 @@ const compareFloors = (a, b) => {
 // 罗盘可去的楼层 = 玩家实际到过的楼层。
 // stats.visited 是按访问顺序追加的，跳来跳去会很乱，这里去重后按层号重排；
 // 当前层兜底并入（旧档 visited 缺失时也不至于连自己在哪都列不出来）。
-// 「全图开放」下传入全部楼层清单（config.save.floors），直接列出所有层。
-export function visitedFloors($state, allFloorIds) {
-  if (isFreeAccess($state) && Array.isArray(allFloorIds) && allFloorIds.length) {
-    return allFloorIds.slice().sort(compareFloors);
-  }
+export function visitedFloors($state) {
   const stats = ($state.save && $state.save.stats) || {};
   const list = Array.isArray(stats.visited) ? stats.visited.slice() : [];
   const current = $state.mapId || ($state.save && $state.save.mapId);
