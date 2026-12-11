@@ -14,7 +14,7 @@ import {
 } from "@/ui/modal/theme";
 
 const WIDTH = 13;
-const HEIGHT = 8.0;
+const HEIGHT = 9.3;
 const ROW = 0.55;
 
 // 剩余图块存活判定：被 removeBlock 摘掉（destroyed）或怪物已击杀（killed）都不算。
@@ -159,6 +159,7 @@ export default {
     const spriteEnemys = sprites.enemys || {};
     const spriteItems = sprites.items || {};
     const hero = (save && save.hero) || {};
+    const pos = (save && save.position) || {};
     const alive = makeAliveChecker(mapId, save);
     const cells = collectCells(map, this.$state, alive);
 
@@ -328,20 +329,23 @@ export default {
         </view>
         <view position={{ x: 0, y: 0.95 }} size={{ width: WIDTH, height: 0.04 }} bgColor={PANEL.divider} />
 
-        {this.renderSection(1.1, "清场评估")}
-        {this.renderStat(1.62, "剩余怪物", monsterText, stuck ? PANEL.danger : PANEL.gold)}
-        {this.renderStat(2.17, "预计耗血", totalDamage ? `约 ${totalDamage}` : "0")}
-        {this.renderStat(2.72, "可获金币 / 经验", `${money} / ${exp}`)}
+        {this.renderSection(1.05, "坐标")}
+        {this.renderStat(1.6, "当前位置", Number.isFinite(pos.x) && Number.isFinite(pos.y) ? `(${pos.x}, ${pos.y})` : "–", PANEL.gold)}
 
-        {this.renderSection(3.34, "剩余道具")}
-        {this.renderStat(3.86, "道具数量", `${itemCount} 件`)}
-        {this.renderStat(4.41, "属性合计", gainText)}
-        {this.renderStat(4.96, "可开出的钥匙", keyParts.length ? keyParts.join(" ") : "无")}
+        {this.renderSection(2.25, "清场评估")}
+        {this.renderStat(2.8, "剩余怪物", monsterText, stuck ? PANEL.danger : PANEL.gold)}
+        {this.renderStat(3.35, "预计耗血", totalDamage ? `约 ${totalDamage}` : "0")}
+        {this.renderStat(3.9, "可获金币 / 经验", `${money} / ${exp}`)}
 
-        {this.renderSection(5.58, "门与楼梯")}
-        {this.renderStat(6.1, "剩余门", doorParts.length ? doorParts.join(" ") : "无")}
-        {this.renderStat(6.65, "上楼", stairText(upStair), stairColor(upStair))}
-        {this.renderStat(7.2, "下楼", stairText(downStair), stairColor(downStair))}
+        {this.renderSection(4.55, "剩余道具")}
+        {this.renderStat(5.1, "道具数量", `${itemCount} 件`)}
+        {this.renderStat(5.65, "属性合计", gainText)}
+        {this.renderStat(6.2, "可开出的钥匙", keyParts.length ? keyParts.join(" ") : "无")}
+
+        {this.renderSection(6.85, "门与楼梯")}
+        {this.renderStat(7.4, "剩余门", doorParts.length ? doorParts.join(" ") : "无")}
+        {this.renderStat(7.95, "上楼", stairText(upStair), stairColor(upStair))}
+        {this.renderStat(8.5, "下楼", stairText(downStair), stairColor(downStair))}
       </view>
     );
   },
