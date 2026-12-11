@@ -14,6 +14,10 @@ const DEFAULTS = {
     specialWall: "特殊墙",
     star: "星星",
     lava: "岩浆",
+    curseNet: "诅咒网",
+    lavaNet: "熔岩网",
+    poisonNet: "毒网",
+    weakNet: "虚弱网",
     steelDoor: "钢门",
     specialDoor: "花形门",
     rubble: "塌方路面",
@@ -74,6 +78,10 @@ const DEFAULTS = {
     // 纯装饰块：原版撞上去没有反馈，这里默认静默；想让它说话改成文本即可
     star: { blockedMessage: "" },
     lava: { blockedMessage: "" },
+    curseNet: { solid: true, blockedMessage: "blocked" },
+    lavaNet: { solid: true, blockedMessage: "blocked" },
+    poisonNet: { solid: true, blockedMessage: "blocked" },
+    weakNet: { solid: true, blockedMessage: "blocked" },
   },
 };
 
