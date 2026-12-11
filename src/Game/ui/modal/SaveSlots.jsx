@@ -76,11 +76,6 @@ export default {
     this.$event.emit(this.isSaveMode() ? "saveToSlot" : "loadFromSlot", this.currentIndex);
   },
 
-  onClear(e) {
-    e.cancelBubble = true;
-    this.$event.emit("clearSaveSlot", this.currentIndex);
-  },
-
   // 导出：镜像 + 槽位打包成 JSON。优先下载文件；浏览器限制下载时提示失败。
   onExport(e) {
     e.cancelBubble = true;
@@ -212,7 +207,7 @@ export default {
 
   render() {
     const width = WIDTH;
-    const height = CARD_Y + CARD_H + ROW_GAP + 1.9;
+    const height = CARD_Y + CARD_H + ROW_GAP + 1.2;
     // 供 onPanelClick 复算面板矩形（见 isOutsidePanel 注释）
     this.panelSize = { width, height };
     const mode = this.isSaveMode() ? "save" : "load";
@@ -248,6 +243,24 @@ export default {
             size={{ width, height: 0.95 }}
             style={{ font: TITLE_FONT, fillStyle: PANEL.gold }}
           />
+          <view
+            text="导出"
+            position={{ x: 0.3, y: 0.225 }}
+            size={{ width: 2.4, height: 0.5 }}
+            bgColor={PANEL.panel}
+            border={BUTTON_BORDER}
+            style={{ font: SMALL_FONT, fillStyle: PANEL.text, textAlign: "center" }}
+            onClick={this.onExport}
+          />
+          <view
+            text="导入"
+            position={{ x: 3.0, y: 0.225 }}
+            size={{ width: 2.4, height: 0.5 }}
+            bgColor={PANEL.panel}
+            border={BUTTON_BORDER}
+            style={{ font: SMALL_FONT, fillStyle: PANEL.text, textAlign: "center" }}
+            onClick={this.onImport}
+          />
         </view>
         <view position={{ x: 0, y: 0.95 }} size={{ width, height: 0.04 }} bgColor={PANEL.divider} />
         {this.renderLine(0.6, 1.08, 17, hint, PANEL.muted, SMALL_FONT, 0.4)}
@@ -264,44 +277,15 @@ export default {
           style={{ font: MINI_FONT, fillStyle: PANEL.muted, textAlign: "center" }}
         />
 
-        {/* 底部操作行：主操作 + 清除 */}
+        {/* 底部主操作按钮：水平居中 */}
         <view
           text={primaryText}
-          position={{ x: 2.6, y: height - 1.25 }}
+          position={{ x: (width - 6.0) / 2, y: height - 0.95 }}
           size={{ width: 6.0, height: 0.7 }}
           bgColor={PANEL.goldBg}
           border={BUTTON_BORDER}
           style={{ font: BUTTON_FONT, fillStyle: PANEL.text, textAlign: "center" }}
           onClick={this.onPrimary}
-        />
-        <view
-          text="清除"
-          position={{ x: 9.6, y: height - 1.25 }}
-          size={{ width: 3.0, height: 0.7 }}
-          bgColor={PANEL.dangerBg}
-          border={BUTTON_BORDER}
-          style={{ font: SMALL_FONT, fillStyle: PANEL.danger, textAlign: "center" }}
-          onClick={this.onClear}
-        />
-
-        {/* 导出 / 导入 */}
-        <view
-          text="导 出"
-          position={{ x: 2.6, y: height - 0.45 }}
-          size={{ width: 6.0, height: 0.7 }}
-          bgColor={PANEL.header}
-          border={BUTTON_BORDER}
-          style={{ font: BUTTON_FONT, fillStyle: PANEL.text, textAlign: "center" }}
-          onClick={this.onExport}
-        />
-        <view
-          text="导 入"
-          position={{ x: 9.6, y: height - 0.45 }}
-          size={{ width: 3.0, height: 0.7 }}
-          bgColor={PANEL.header}
-          border={BUTTON_BORDER}
-          style={{ font: BUTTON_FONT, fillStyle: PANEL.text, textAlign: "center" }}
-          onClick={this.onImport}
         />
       </view>
     );
