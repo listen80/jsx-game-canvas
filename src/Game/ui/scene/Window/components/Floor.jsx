@@ -587,6 +587,12 @@ export default {
     this.mapEventsData = this.getMapEventsData();
     return (
       <view {...this.mapContainerProps} onClick={this.onMapClick} onContextMenu={this.onContextMenu}>
+        {this.mapJSON.ground ? (
+          <view
+            size={{ width: this.mapJSON.width, height: this.mapJSON.height }}
+            bgImage={this.mapJSON.ground}
+          ></view>
+        ) : null}
         {this.mapTerrainsData.map((row, y) => {
           return row.map((value, x) => {
             // 已拆除的格子直接跳过：不要为它生成 EventBlock vnode，

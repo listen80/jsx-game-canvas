@@ -2,7 +2,7 @@
   "name": "第8层",
   "width": 11,
   "height": 11,
-  "ground": "ground",
+  "ground": "terrains/ground",
   "bgm": "area2.mp3",
   "mapTerrains": [
     [
