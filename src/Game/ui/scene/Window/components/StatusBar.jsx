@@ -92,9 +92,9 @@ export default {
                   style={{ font: HUD_FONT_SM, textAlign: "center", textBaseline: "middle", fillStyle: PANEL.text }}
                 />
               ) : itemSy != null ? (
-                <view image="items" size={size} sposition={{ sy: itemSy }} />
+                <view position={{ x: -0.2 }} image="items" size={size} sposition={{ sy: itemSy }} />
               ) : (
-                <view image="icons" size={size} sposition={{ sy }} />
+                <view position={{ x: -0.2 }} image="icons" size={size} sposition={{ sy }} />
               )}
               <view
                 position={{ x: 1.5 }}

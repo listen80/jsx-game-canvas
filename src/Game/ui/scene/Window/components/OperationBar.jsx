@@ -107,9 +107,9 @@ export default {
               onClick={this.onClick}
             >
               {itemSy != null ? (
-                <icon image="items" size={size} sposition={{ sy: itemSy }} />
+                <icon position={{ x: -0.2 }} image="items" size={size} sposition={{ sy: itemSy }} />
               ) : (
-                <icon image="icons" size={size} sposition={sposition} />
+                <icon position={{ x: -0.2 }} image="icons" size={size} sposition={sposition} />
               )}
               <view
                 position={{ x: 1.5 }}
