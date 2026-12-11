@@ -100,7 +100,10 @@ function transform(value, $loader) {
     // boss 图集同样有两帧待机动画（魔龙/血影），MT24 的终局 Boss
     boss: 2,
   };
-  const maxTick = typeToMaxTick[type] || 1;
+  // 门（钥匙门 / 实心门）图集虽挂在 animates 下，但 4 帧是「闭合→半开→大开→门洞」
+  // 的开门序列：静态必须停第一帧闭合态，开门动画由 doorAnim 推进 0→3，不能循环播放。
+  const isDoor = isKeyDoor(name) || isSolidTerrain(name);
+  const maxTick = isDoor ? 1 : typeToMaxTick[type] || 1;
   // 图集行序按表内键下标取（记录里不再存冗余 sy）；boss 帧尺寸 3x3，sy 也要按帧尺寸换算，
   // 否则第二只 boss（血影）会抽到魔龙的第一帧。
   const frameScale = FRAME_SCALE[type] || 1;
@@ -462,22 +465,21 @@ export default {
         this.runEvent();
       }
       return true;
-    } else if (type === "terrains") {
-      // 黄/红/蓝门：撞门时先判钥匙。有钥匙就扣钥匙 + 播开门动画（门在动画
-      // 播完后才消失，期间门仍然实心）；没钥匙弹提示，人物停在门前。
-      if (isKeyDoor(name)) {
-        return this.tryOpenDoor();
-      }
-      // 实心门：不带钥匙逻辑，就是一面墙。带事件链的（MT10 可撞开的钢门、
-      // MT23s 校验三杖的花形门）在上面 `if (this.event)` 已处理过，
-      // 走到这里说明它真的挡死了（如 MT2 等小偷来开的那扇）。
-      // 说什么由规则表 terrains.<name>.blockedMessage 决定（空串则不吭声）。
-      if (isSolidTerrain(name)) {
-        const rule = terrainRule(name, this.mapRules());
-        const message = rule.blockedMessage === undefined ? "blocked" : rule.blockedMessage;
-        this.$event.emit("message", ruleText(message, { name: blockDisplayName(name) }));
-        return false;
-      }
+    }
+    // 门类（钥匙门 / 实心门）：图集已迁到 animates，按名称与规则判定，不再绑定 terrains 类型。
+    // 钥匙门撞门先判钥匙：有钥匙扣钥匙 + 播开门动画（门在动画播完后才消失，期间仍实心）；
+    // 没钥匙弹提示，人物停在门前。实心门不带钥匙逻辑，就是一面墙。
+    // 带事件链的（MT10 可撞开的钢门、MT23s 校验三杖的花形门）在上面 `if (this.event)` 已处理过，
+    // 走到这里说明它真的挡死了（如 MT2 等小偷来开的那扇）。
+    // 说什么由规则表 terrains.<name>.blockedMessage 决定（空串则不吭声）。
+    if (isKeyDoor(name)) {
+      return this.tryOpenDoor();
+    }
+    if (isSolidTerrain(name)) {
+      const rule = terrainRule(name, this.mapRules());
+      const message = rule.blockedMessage === undefined ? "blocked" : rule.blockedMessage;
+      this.$event.emit("message", ruleText(message, { name: blockDisplayName(name) }));
+      return false;
     }
     return true;
   },
