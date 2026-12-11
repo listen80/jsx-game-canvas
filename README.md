@@ -29,17 +29,22 @@ yarn lint
 - **必须通过 HTTP 访问**。`src/Engine/index.js` 的 `checkRunTime()` 只拒绝 `file:` 协议，其余按 `fetch / Promise / requestAnimationFrame / Canvas 2D` 能力检测（不依赖 `navigator.userAgentData`，Firefox / Safari 也能运行）；直接双击 `public/index.html` 会弹窗报错。
 - `yarn start` 使用 `rollup-plugin-serve`，以 `public/` 为静态根目录。
 - `public/Bundle/` 里已有构建产物（`Engine.js`、`Game.js` 及 sourcemap），因此 `public/` 可以直接当静态站点托管。
-- 入口是 `public/index.html`：
+- 入口是 `public/index.html`：先用 importmap 把裸说明符 `Engine` 映射到独立编译的引擎产物，再挂载游戏。
 
 ```html
+<script type="importmap">
+  {
+    "imports": { "Engine": "./Bundle/Engine.js" }
+  }
+</script>
 <script type="module">
   import Engine from "./Bundle/Engine.js";
-  import Mota from "./Bundle/Game.js";
-  window.mota = new Engine(Mota);
+  import GameApp from "./Bundle/Game.js";
+  window.game = new Engine(GameApp);
 </script>
 ```
 
-- 构建为 Rollup 多入口：`Engine` 和 `Game` 分别打包；生产用 terser 压缩，开发用 sourcemap 并启动本地服务。`@` 别名指向 `src/Game`。
+- 构建为 Rollup 多入口：`Engine` 和 `Game` 分别打包。`Engine` 在 Rollup 侧标记为 `external`，打包时不内联引擎代码，`Game.js` 里的 `import { ... } from "Engine"` 原样保留，由浏览器端 importmap 解析；生产用 terser 压缩，开发用 sourcemap 并启动本地服务。`@` 别名指向 `src/Game`。
 
 ## 2. 技术栈
 
@@ -73,9 +78,9 @@ src/
     utils/                http（fetch、CSV）、layout（节点偏移换算）
   Game/                   魔塔游戏层
     index.jsx             根组件：Loading / 场景 / 弹窗 / 全局助手
-    events/               全局事件处理器（common / mota / item / sound）
-    components/           JSX 基础组件：Animate / Select / Scroll / Text /
-                          Grid / Table / Modal
+    events/               全局事件处理器（common / panel / item / sound）
+    components/           JSX 基础组件：Base/Select、Data/Table、Data/Grid、
+                          Layout/Modal、Layout/Column
     ui/
       scene/              Loading / Title / ScrollText / Movie / Window
       modal/              Battle / EnemyInfo / Shop / ShopList / Compass /
@@ -112,7 +117,7 @@ public/
    调用根组件 render()，递归构造一整棵新的 JSX 描述树。
 
 3. patchNode(旧 root, 新 root)
-   按 createtor + props.key 决定复用实例还是销毁重建；
+   按 creator + props.key 决定复用实例还是销毁重建；
    复用时刷新 props 并重跑 render()，新实例触发 onCreate()，被丢弃的触发 onDestroy()。
 
 4. Render.render(newRoot)
@@ -120,7 +125,7 @@ public/
    子节点的 position/size/align 累加为偏移，最后统一乘 pixelRatio 落笔。
 ```
 
-这套设计就是「没有 DOM 的 React」：节点只是普通对象 `{ createtor, props, children }`，组件实例由 `Object.create(null)` 构造，方法被 bind 到实例上；`onCreate()` / `render()` / `onDestroy()` 分别承担挂载、描述、清理。状态不在组件里，而在 `$state.save`，每帧重算整棵树。
+这套设计就是「没有 DOM 的 React」：节点只是普通对象 `{ creator, props, children }`，组件实例由 `Object.create(null)` 构造，方法被 bind 到实例上；`onCreate()` / `render()` / `onDestroy()` 分别承担挂载、描述、清理。状态不在组件里，而在 `$state.save`，每帧重算整棵树。
 
 ### 4.2 组件能拿到什么
 
@@ -147,9 +152,9 @@ public/
 **A3. 键盘控制（`src/Game/utils/keyboard.js`）**
 引擎把 `KeyDown/KeyUp` 映射成 `onKeyDown/onKeyUp` 并绑定到 `window`；键盘事件没有坐标，会派发到根节点，由根组件统一处理，不依赖命中检测：
 
-- 方向键 / WASD → `Floor.tryMove(dx, dy)` 逐格移动；
+- 方向键 → `Floor.tryMove(dx, dy)` 逐格移动；
 - Enter / 空格 / J → 朝面前一格交互（面前是 NPC/门/怪时触发对应事件）；
-- 弹窗（商店/各面板）打开时地图冻结：↑↓（W/S）在弹窗的选项列表里切换，回车确认当前项；没有选项列表的面板只冻结地图，不响应方向键；
+- 弹窗（商店/各面板）打开时地图冻结：↑↓ 在弹窗的选项列表里切换，回车确认当前项；没有选项列表的面板只冻结地图，不响应方向键；
 - Esc / X → 关最上层弹窗；没有任何弹窗时 Esc 打开「关于魔塔」；对话中 Esc 跳过整段、空格翻页；
 - 标题页没有 `Floor`，↑↓ 交给 `titleRef.moveSelection()`、回车交给 `confirm()`。
 
@@ -161,7 +166,7 @@ public/
 | 文件 | 事件 |
 | --- | --- |
 | `events/common.js` | 流程：`startGame`、`endGame`、`loadGame`、`saveGame`、`gotoMap`、`gotoTitle`、`openShop`、`closeShop`；存档槽：`toggleSaveSlots`、`toggleLoadSlots`、`saveToSlot`、`loadFromSlot`、`restoreSnapshot`、`clearSaveSlot`；地图 DSL：`loadMap`、`setSave`、`checkSave`、`setSaveByStr`、`checkSaveByStr`、`requireFlag`、`removeBlock`、`removeMapBlock`；战斗：`battle`、`enemy`、`closeBattle` |
-| `events/mota.js` | `toggleShowEnemyInfo`、`toggleShowCompass`、`toggleShowConfig`、`toggleShowShopList`、`toggleShowAbout`、`toggleShowFloorInfo`、`toggleShowInventory` |
+| `events/panel.js` | `toggleShowEnemyInfo`、`toggleShowCompass`、`toggleShowConfig`、`toggleShowShopList`、`toggleShowAbout`、`toggleShowFloorInfo`、`toggleShowInventory` |
 | `events/item.js` | `getItems`、`getItem` |
 | `events/sound.js` | `playSound` |
 
@@ -200,7 +205,7 @@ public/
 - 作弊模式：**默认关闭**，在设置面板里开启后，地图区域内按鼠标右键（移动端长按）即可瞬移到该格——不寻路、不受墙阻挡、不计步数，落格后照常触发该格事件（楼梯/道具/NPC/怪物）。传送本身不弹消息，目标格自身事件（拾取/开门/战斗/换层）的提示照常。右键事件由 `EventStream` 的 `ContextMenu` 映射产生，画布上已阻止浏览器默认菜单。
 - 战斗：`Battle.calc()` 双方交替出手，伤害为 `max(攻击 - 防御, 0)`；敌人死亡后把 `exp`、`money` 结算给主角并显示胜利提示。战败时血量保留一半（最低 100）、显示「战斗失败」，随后被送回序章 MT0；该怪物按地图格键写入 `save.failedMonsters` 并灰显，之后**禁止再次攻击**（点击弹「曾让你战败，无法再次攻击」，主角不会踏上怪物格）。开战前 `utils/battle.js` 的 `predictBattle()` 会预估耗血：破不了防或预估掉血 ≥ 当前生命时直接拦下，不进战斗；设置里可开「快速战斗」跳过面板直接结算。
 - 寻路：`utils/physics.findPath()` 是四方向 BFS，返回带方向标记 `sy` 的路径；`Floor` 沿路径逐格补间，`Hero` 只负责按 `heroView`/`heroFrame` 渲染。`Floor.findPathTo()` 会把楼梯格与实心交互块（NPC、门）当作障碍，避免顺路踩上楼梯换层、或从 NPC 身上穿过去；目标格本身由 BFS 放行，所以点楼梯、点 NPC 仍会走到位再触发对应事件。
-- 地图交互（先移动、后事件）：点击图块经 `EventBlock.onClick()` 把坐标交给本层 `Floor.interactBlock()`，点击空地经 `onClickx()`——两条入口统一走 BFS 寻路 + 逐格补间，**先走到目标格、落格后（`updateTween()` 的 `pendingInteract`）才调 `EventBlock.onZhuangji()`**。移动端触摸与桌面端鼠标在引擎层已统一为 `onClick`，因此移动与桌面行为完全一致。墙/越界/寻路失败弹 message tips 且不移动；门特殊处理（门前判钥匙，无钥匙弹 tips 不进入）。`onZhuangji()` 按图元类型分派——敌人战斗、道具拾取或改属性、门消耗对应钥匙、楼梯换层，事件都在主角已站上该格后发生。
+- 地图交互（先移动、后事件）：点击图块经 `EventBlock.onClick()` 把坐标交给本层 `Floor.interactBlock()`，点击空地经 `onMapClick()`——两条入口统一走 BFS 寻路 + 逐格补间，**先走到目标格、落格后（`updateTween()` 的 `pendingInteract`）才调 `EventBlock.onBump()`**。移动端触摸与桌面端鼠标在引擎层已统一为 `onClick`，因此移动与桌面行为完全一致。墙/越界/寻路失败弹 message tips 且不移动；门特殊处理（门前判钥匙，无钥匙弹 tips 不进入）。`onBump()` 按图元类型分派——敌人战斗、道具拾取或改属性、门消耗对应钥匙、楼梯换层，事件都在主角已站上该格后发生。
 - UI：状态栏（9 项数值）、右侧操作栏（魔塔/层名/洞察/罗盘/商店/物品/读档/存档/设置）、楼层罗盘、商店列表与购买面板、敌人图鉴（**只显示当前楼层出现的怪物**，按地图图块值经 `mapping.dat` 过滤 `type==='enemys'`、去重并按精灵行号排序；无怪物的层显示「本层没有怪物」）、战斗画面、剧情滚动文字、消息飘字、对话、FPS。
 
 ### 4.6 存档
@@ -214,7 +219,7 @@ public/
 ## 5. 设计取向
 
 1. **JSX 只做描述层**：把 UI 写法保留成 JSX，但运行时完全绕开 DOM，既没有浏览器布局开销，也能把命中检测与绘制统一在同一套节点树上。
-2. **每帧重建 + diff**：状态改变后不改节点，而是重新描述整棵树；`patchNode` 通过 `createtor + key` 复用组件实例，保留组件内部状态，同时触发对应的生命周期。
+2. **每帧重建 + diff**：状态改变后不改节点，而是重新描述整棵树；`patchNode` 通过 `creator + key` 复用组件实例，保留组件内部状态，同时触发对应的生命周期。
 3. **事件先于渲染**：一帧里先用旧树派发事件、再用新树渲染，事件回调里的状态变更当帧即可见。
 4. **资源与逻辑分离**：地图、商店、道具、图元映射全部是 `public/` 下的静态数据，引擎侧只认识 `id` 和字符串 DSL，新增楼层不需要改代码。
 
@@ -230,21 +235,21 @@ public/
 | 新增道具 | `public/Sprite/items.json` + `public/Data/mapping.dat` |
 | 新增商店 | `public/Shops/*.json`，并把 ID 加进 `config.save.shops` |
 | 战斗规则、预判、快速战斗 | `src/Game/ui/modal/Battle.jsx`（11×11 面板、抽帧）、`src/Game/utils/battle.js`（`predictBattle`/战败与击杀标记） |
-| 地图交互规则 | `src/Game/ui/event/EventBlock.jsx` 的 `onZhuangji()` / `runEvent()`；同步 handler 返回 `false` 时 `Floor.updateTween()` 退回交互起点 |
+| 地图交互规则 | `src/Game/ui/event/EventBlock.jsx` 的 `onBump()` / `runEvent()`；同步 handler 返回 `false` 时 `Floor.updateTween()` 退回交互起点 |
 | 拾取/开门/换层的时序 | `src/Game/ui/scene/Window/components/Floor.jsx`（`tryMove` → 补间 → `pendingInteract` → 事件） |
 | 行走补间与点击寻路 | `Floor.jsx` 的 `updateTween()`（smoothstep，速度取 `save.settings.stepMs`）/ `interactBlock()` / `findPathTo()` / `pollPath()` |
 | 标题/商店选项的框与命中 | `src/Game/components/Base/Select.jsx`（`optionSize`、`gap`、`textAlign=center` + `textBaseline=middle`） |
 | 右侧操作栏 / 左侧状态栏 | `OperationBar.jsx` / `StatusBar.jsx`（`gap=0.2` + 动态 `firstY` 垂直居中；命中为像素级） |
 | 存档 / 读档（4 槽 + 第 4 位自动存档） | `src/Game/utils/save.js`（`SLOT_COUNT`、`saveSlot`、`saveAuto`）+ `src/Game/ui/modal/SaveSlots.jsx`；截图在 `events/common.js` 的 `snapshotAuto()` |
-| 全局事件 | `src/Game/events/*.js`（common / mota / item / sound） |
+| 全局事件 | `src/Game/events/*.js`（common / panel / item / sound） |
 | 关于魔塔 / 本层情报弹窗 | `src/Game/ui/modal/About.jsx`、`FloorInfo.jsx`（右栏顶部「魔塔」与楼层名触发） |
 | 冒险称号 | `src/Game/utils/rank.js`（按击杀数分级，About 弹窗使用） |
 | 随身物品弹窗 | `src/Game/ui/modal/Inventory.jsx`（只收剑/盾/特殊道具，特殊道具按 `items.json` 的 `type=special` 自动收集） |
 | 界面配色 / 字号 / 边框 | `src/Game/ui/modal/theme.js`（全局唯一令牌源） |
 | 渲染与输入 | `src/Engine/core/Render.js`、`Draw.js`、`EventStream.js`；偏移换算见 `src/Engine/utils/layout.js` |
-| 键盘控制 | `src/Game/utils/keyboard.js`（方向键/WASD 移动、Enter/空格交互、弹窗内 ↑↓ 选择/回车确认、Esc 取消/无弹窗时打开关于、对话中空格翻页） |
+| 键盘控制 | `src/Game/utils/keyboard.js`（方向键移动、Enter/空格交互、弹窗内 ↑↓ 选择/回车确认、Esc 取消/无弹窗时打开关于、对话中空格翻页） |
 | 作弊模式（右键瞬移 / 移动端长按） | `EventStream.js` 的 `ContextMenu` 映射 + `Floor.onContextMenu()`；开关在 `Config.jsx`，存于 `save.settings.cheatMode` |
-| 主角朝向 / 动画 | `src/Game/ui/event/Hero.jsx`；精灵图 `public/Image/Characters/hero.png`（4 行朝向 × 4 列帧） |
+| 主角朝向 / 动画 | `src/Game/ui/event/Hero.jsx`；精灵图 `public/Image/Characters/hero.svg`（4 行朝向 × 4 列帧） |
 | 怪物 / NPC 帧动画 | `EventBlock.jsx` 的 `transform()` 帧数表、`onCreate()` 的 `createLoop`、`render()` 的 `sposition.sx` |
 | 换层重建（避免图块错位） | `events/common.js` 的 `gotoMap()` + `<Window key=mapId:epoch>` / `<Floor key={mapId}>` / `<EventBlock key={getKey(...)}>` |
 | 楼梯落点计算 | `src/Game/utils/stairs.js`（按目标层里指回本层的楼梯块定位） |

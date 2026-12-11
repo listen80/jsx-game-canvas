@@ -1,4 +1,4 @@
-import { Grid } from "../../../Engine";
+import Grid from "@/components/Data/Grid";
 import { getFloorName, fallbackFloorName } from "@/utils/floorName";
 import { visitedFloors, isFreeAccess } from "@/utils/unlock";
 import { isOutsidePanel } from "@/utils/modals";

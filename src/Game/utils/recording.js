@@ -10,11 +10,11 @@ const RECORDING_KEY = "gameRecording";
 let pendingSnapshot = null;
 
 function getStream() {
-  return window.mota && window.mota.$eventStream;
+  return window.game && window.game.$eventStream;
 }
 
 function getState() {
-  return window.mota && window.mota.$state;
+  return window.game && window.game.$state;
 }
 
 function cloneSave(save) {

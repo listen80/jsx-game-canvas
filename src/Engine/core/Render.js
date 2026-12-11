@@ -5,7 +5,7 @@ import { getNodeOffset } from "../utils/layout";
 import {
   isArray,
   isBoolean,
-  isDisalbedElement,
+  isPrimitiveNode,
   isComponent,
   isElement,
   isUndefined,
@@ -257,7 +257,7 @@ export default class Render extends Draw {
       this.renderElementNode(createdNode, offsetX, offsetY, offsetParent);
       return;
     }
-    if (isDisalbedElement(createdNode)) {
+    if (isPrimitiveNode(createdNode)) {
       this.drawTextPrimitiv(createdNode, offsetX, offsetY, offsetParent);
       return;
     }

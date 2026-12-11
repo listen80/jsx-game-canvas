@@ -61,11 +61,11 @@
       "events": [
         {
           "type": "if",
-          "condition": "flags.3loldman:0",
+          "condition": "flags.martialMaster2:0",
           "yes": [
             {
               "type": "setSaveByStr",
-              "data": "flags.3loldman:-1"
+              "data": "flags.martialMaster2:-1"
             },
             {
               "type": "talk",
@@ -100,11 +100,11 @@
       "events": [
         {
           "type": "if",
-          "condition": "flags.3lbussinessman:0",
+          "condition": "flags.dancer2:0",
           "yes": [
             {
               "type": "setSaveByStr",
-              "data": "flags.3lbussinessman:-1"
+              "data": "flags.dancer2:-1"
             },
             {
               "type": "talk",

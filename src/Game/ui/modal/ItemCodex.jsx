@@ -1,4 +1,4 @@
-import { toggleShowItemCodex } from "@/events/mota";
+import { toggleShowItemCodex } from "@/events/panel";
 import { isOutsidePanel } from "@/utils/modals";
 import {
   PANEL,

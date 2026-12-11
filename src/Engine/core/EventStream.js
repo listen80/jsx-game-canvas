@@ -1,7 +1,7 @@
 import { getNodeOffset } from "../utils/layout";
 import {
   isArray,
-  isDisalbedElement,
+  isPrimitiveNode,
   isComponent,
   isElement,
 } from "../utils/type";
@@ -567,7 +567,7 @@ export default class EventStream {
       this.calcNode(createdNode, offsetX, offsetY, offsetParent);
       return;
     }
-    if (isDisalbedElement(createdNode)) {
+    if (isPrimitiveNode(createdNode)) {
       return;
     }
     if (isArray(createdNode)) {

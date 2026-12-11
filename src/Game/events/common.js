@@ -1,6 +1,6 @@
 import * as save from "@/utils/save";
 
-import { clone } from "../../Engine";
+import { clone } from "Engine";
 import { settingsDefaults } from "@/utils/dev";
 import { getBlockKey, markDestroyed, playDefeatAnimOnBlock } from "@/utils/block";
 import { getFloorName } from "@/utils/floorName";

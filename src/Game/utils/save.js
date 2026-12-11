@@ -1,4 +1,4 @@
-import { setStorage, getStorage, clone } from '../../Engine'
+import { setStorage, getStorage, clone } from "Engine"
 import { convertPropertyStr, isMultiply } from "@/utils/format"
 
 // 24 层早期拆成 MT24 / MT24s 两张地图（魔龙 / 血影），现在只有一张 MT24，

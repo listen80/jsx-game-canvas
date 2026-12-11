@@ -3,22 +3,15 @@ id,type,name
 3,terrains,blueWall
 4,animates,star
 5,animates,lava
-6,terrains,ice
 
 21,items,yellowKey
 22,items,blueKey
 23,items,redKey
-24,items,greenKey
-25,items,steelKey
 26,items,boxKey
 27,items,redJewel
 28,items,blueJewel
-29,items,greenJewel
-30,items,yellowJewel
 31,items,redPotion
 32,items,bluePotion
-33,items,greenPotion
-34,items,yellowPotion
 35,items,sword1
 36,items,shield1
 39,items,sword3

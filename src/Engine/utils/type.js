@@ -17,10 +17,10 @@ export const isBoolean = (o) => typeof o === "boolean";
 export const isObject = (o) => getType(o) === "Object";
 
 export const isComponent = (createNode) =>
-  createNode && isObject(createNode.createtor);
+  createNode && isObject(createNode.creator);
 
 export const isElement = (createNode) =>
-  createNode && isString(createNode.createtor);
+  createNode && isString(createNode.creator);
 
-export const isDisalbedElement = (createNode) =>
+export const isPrimitiveNode = (createNode) =>
   isPrimitive(createNode) || isUndefined(createNode) || isBoolean(createNode);

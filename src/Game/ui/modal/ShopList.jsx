@@ -1,5 +1,5 @@
-import { Column } from "../../../Engine";
-import { toggleShowShopList } from "@/events/mota";
+import Column from "@/components/Layout/Column";
+import { toggleShowShopList } from "@/events/panel";
 import { openShop } from "@/events/common";
 import { PANEL, PANEL_BORDER, BUTTON_BORDER, TITLE_FONT, SECTION_FONT, BUTTON_FONT } from "@/ui/modal/theme";
 import { isOutsidePanel } from "@/utils/modals";

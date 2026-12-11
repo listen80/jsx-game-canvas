@@ -1,5 +1,5 @@
 import Table from "@/components/Data/Table";
-import { toggleShowEnemyInfo, toggleShowEnemyCodex } from '@/events/mota'
+import { toggleShowEnemyInfo, toggleShowEnemyCodex } from '@/events/panel'
 import { getBlockKey } from "@/utils/block";
 import { predictBattle } from "@/utils/battle";
 import { forEachMapBlock } from "@/utils/mapBlocks";

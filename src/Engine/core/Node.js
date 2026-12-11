@@ -1,16 +1,16 @@
 import {
   isArray,
   isComponent,
-  isDisalbedElement,
+  isPrimitiveNode,
   isElement,
 } from "../utils/type";
 
-export function createNode(createtor, props, ...children) {
+export function createNode(creator, props, ...children) {
   const $parent = this; // 创建的组件
   // class component
   // view node
   return {
-    createtor,
+    creator,
     props,
     children,
     get $parent() {
@@ -50,7 +50,7 @@ export function createLoop(start = 0, end = 1, step = 1, interval = 1, repeat = 
 function createInstance(next) {
   const $instance = Object.create(null);
   const $parent = next.$parent;
-  const entries = Object.entries(next.createtor);
+  const entries = Object.entries(next.creator);
 
   entries.forEach(([key, value]) => {
     if (value.bind) {
@@ -81,7 +81,7 @@ function createInstance(next) {
 
 function destroyInstance(pre) {
   // && isBoolean(pre)
-  if (!isDisalbedElement(pre)) {
+  if (!isPrimitiveNode(pre)) {
     if (isComponent(pre)) {
       // 组件
       destroyInstance(pre.$node);
@@ -98,7 +98,7 @@ function destroyInstance(pre) {
 }
 
 // next
-// { createtor, children, }
+// { creator, children, }
 // createNode上面更新实例
 
 function updateInstance(pre, next) {
@@ -133,7 +133,7 @@ export function patchNode(preNode, nextNode) {
   // array
   // class component
   // view node
-  if (isDisalbedElement(nextNode)) {
+  if (isPrimitiveNode(nextNode)) {
     destroyInstance(preNode);
   } else if (isElement(nextNode)) {
     if (isElement(preNode)) {
@@ -145,7 +145,7 @@ export function patchNode(preNode, nextNode) {
   } else if (isComponent(nextNode)) {
     if (
       preNode &&
-      preNode.createtor === nextNode.createtor &&
+      preNode.creator === nextNode.creator &&
       preNode.props?.key === nextNode.props?.key
     ) {
       updateInstance(preNode, nextNode);

@@ -14,7 +14,6 @@ const DEFAULTS = {
     specialWall: "特殊墙",
     star: "星星",
     lava: "岩浆",
-    ice: "冰面",
     steelDoor: "钢门",
     specialDoor: "花形门",
     rubble: "塌方路面",
@@ -75,7 +74,6 @@ const DEFAULTS = {
     // 纯装饰块：原版撞上去没有反馈，这里默认静默；想让它说话改成文本即可
     star: { blockedMessage: "" },
     lava: { blockedMessage: "" },
-    ice: { blockedMessage: "" },
   },
 };
 

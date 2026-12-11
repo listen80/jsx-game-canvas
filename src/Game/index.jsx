@@ -26,14 +26,14 @@ import ItemCodex from "@/ui/modal/ItemCodex"; // 全量物品图鉴（从随身�
 
 import commonEvent from "@/events/common"; // 全局事件
 import soundEvent from "@/events/sound"; // 全局声音事件
-import motaEvent from "@/events/mota"; // 全局魔塔
+import panelEvent from "@/events/panel"; // 面板开关事件
 import itemEvent from "@/events/item"; // 道具拾取（getItem/getItems）
-import { handleKeyDown } from "@/utils/keyboard"; // 键盘操作（方向键/WASD/Esc），走引擎 onKeyDown 派发
+import { handleKeyDown } from "@/utils/keyboard"; // 键盘操作（方向键/Esc），走引擎 onKeyDown 派发
 import { installRules } from "@/utils/rules"; // 图元交互规则表（Data/rules.json）
 
 export default {
   onCreate() {
-    this.$event.registry(commonEvent, motaEvent, soundEvent, itemEvent);
+    this.$event.registry(commonEvent, panelEvent, soundEvent, itemEvent);
 
     // 图元交互规则（撞击提示文案、哪些块实心、钥匙叫什么）全部放在
     // Data/rules.json，加载完成后自动接替代码内置兜底；文件缺失或解析失败

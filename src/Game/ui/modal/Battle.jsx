@@ -1,4 +1,4 @@
-import { clone } from "../../../Engine";
+import { clone } from "Engine";
 import { markBattleFailed, markBattleKilled, getOpeningDamage, describeSpecial, isInvincible } from "@/utils/battle";
 import { playDefeatAnimOnBlock } from "@/utils/block";
 import {
