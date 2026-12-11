@@ -13,7 +13,6 @@ export default {
     this.wrapProps = { size };
     // 静态背景单独一层并离屏缓存：整屏 pattern 不再每帧重绘。
     this.bgProps = {
-      bgImage: "Background/ground",
       size,
       cacheKey: "window-background",
     };
