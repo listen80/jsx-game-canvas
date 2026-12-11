@@ -40,7 +40,7 @@ export function isBattleFailed($state, key) {
   return true;
 }
 
-export function markBattleFailed($state, key, name) {
+export function markBattleFailed($state, key) {
   if (!key || !$state || !$state.save) {
     return;
   }
@@ -48,11 +48,10 @@ export function markBattleFailed($state, key, name) {
     $state.save.failedMonsters = {};
   }
   const hero = $state.save.hero || {};
+  // 只记战败时的战力快照；isBattleFailed 检测成长后自动解除禁打。
+  // 只用 atk/def/lv：战败时 hp 已被扣到 0，不能作为成长基准。
+  // 名称/时间戳没有读取点，不进存档。
   $state.save.failedMonsters[key] = {
-    name: name || "",
-    at: Date.now(),
-    // 记录战败时的战力快照；isBattleFailed 检测成长后自动解除禁打。
-    // 只用 atk/def/lv：战败时 hp 已被扣到 0，不能作为成长基准。
     hero: {
       atk: Number(hero.atk) || 0,
       def: Number(hero.def) || 0,
@@ -61,21 +60,18 @@ export function markBattleFailed($state, key, name) {
   };
 }
 
-// 击杀记录：按「地图格」记录被击败的怪物。
+// 击杀记录：按「地图格」记录被击败的怪物，只存存在标记。
 // 普通地形怪击杀后会被 removeBlock 摘掉（mapsDestroyTerrains 有标记），
 // 但守门怪的事件链只移除别的格（开门），自身没有标记，
 // 洞察图鉴无法据此判断「已死亡」。这里单独记一份，供图鉴过滤。
-export function markBattleKilled($state, key, name) {
+export function markBattleKilled($state, key) {
   if (!key || !$state || !$state.save) {
     return;
   }
   if (!$state.save.killedMonsters) {
     $state.save.killedMonsters = {};
   }
-  $state.save.killedMonsters[key] = {
-    name: name || "",
-    at: Date.now(),
-  };
+  $state.save.killedMonsters[key] = true;
 }
 
 

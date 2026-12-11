@@ -14,7 +14,32 @@ const normalizeSave = (save) => {
 }
 
 export function saveGame (save) {
-  return setStorage('game', save)
+  return setStorage('game', toPersistable(save))
+}
+
+// 纯模板静态清单（楼层全集 / 商店全集）运行时从 $config.save 取，不随存档复制，
+// 减小落盘体积；读档时缺省回退模板默认值。内存里的 $state.save 仍保留这些字段。
+const STATIC_SAVE_FIELDS = ['floors', 'allShops']
+
+const toPersistable = (save) => {
+  const copy = clone(save)
+  STATIC_SAVE_FIELDS.forEach((field) => {
+    delete copy[field]
+  })
+  // 击杀记录只存存在标记；战败记录只留战力快照，剥离没有读取点的名称/时间戳。
+  if (copy.killedMonsters && typeof copy.killedMonsters === 'object') {
+    Object.keys(copy.killedMonsters).forEach((key) => {
+      copy.killedMonsters[key] = true
+    })
+  }
+  if (copy.failedMonsters && typeof copy.failedMonsters === 'object') {
+    Object.keys(copy.failedMonsters).forEach((key) => {
+      const rec = copy.failedMonsters[key]
+      const hero = (rec && rec.hero) || { atk: 0, def: 0, lv: 0 }
+      copy.failedMonsters[key] = { hero }
+    })
+  }
+  return copy
 }
 
 export function loadGame () {
@@ -120,7 +145,7 @@ export function listSlots () {
 export function saveSlot (index, data, shot) {
   const raw = readSlots()
   raw[index] = {
-    save: clone(data),
+    save: toPersistable(data),
     shot: shot || null,
     savedAt: Date.now(),
   }
