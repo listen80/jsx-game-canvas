@@ -1,38 +1,14 @@
 {
-  "game": {
-    "id": "game"
-  },
-  "house": {
-    "id": "house"
-  },
-  "level": {
-    "id": "level"
-  },
-  "hp": {
-    "id": "hp"
-  },
-  "sword": {
-    "id": "sword"
-  },
-  "shield": {
-    "id": "shield"
-  },
-  "exp": {
-    "id": "exp"
-  },
-  "shop": {
-    "id": "shop"
-  },
-  "save": {
-    "id": "save"
-  },
-  "load": {
-    "id": "load"
-  },
-  "settings": {
-    "id": "settings"
-  },
-  "items": {
-    "id": "items"
-  }
+  "game": {},
+  "house": {},
+  "level": {},
+  "hp": {},
+  "sword": {},
+  "shield": {},
+  "exp": {},
+  "shop": {},
+  "save": {},
+  "load": {},
+  "settings": {},
+  "items": {}
 }

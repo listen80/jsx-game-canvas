@@ -593,9 +593,11 @@ export default {
     const sprites = $loader.getResource("sprites");
     const enemies = sprites.enemys;
     // 终局 Boss 放在 boss.json，不在 enemys.json；按 id 查不到时回退到 boss 桶。
-    const enemyData = typeof data === "string"
+    // 条目内不再冗余写 id，这里把外层 key（英文 id）补回，供战斗回查行号与叫声匹配。
+    const rawEnemy = typeof data === "string"
       ? enemies[data] || (sprites.boss && sprites.boss[data])
       : data;
+    const enemyData = rawEnemy ? { id: data, ...rawEnemy } : rawEnemy;
     if (!enemyData) {
       next && next();
       return;

@@ -1,6 +1,5 @@
 {
   "greenSlime": {
-    "id": "greenSlime",
     "name": "绿头怪",
     "hp": 50,
     "atk": 20,
@@ -10,7 +9,6 @@
     "special": 0
   },
   "redSlime": {
-    "id": "redSlime",
     "name": "红头怪",
     "hp": 70,
     "atk": 15,
@@ -20,7 +18,6 @@
     "special": 0
   },
   "blackSlime": {
-    "id": "blackSlime",
     "name": "青头怪",
     "hp": 200,
     "atk": 35,
@@ -30,7 +27,6 @@
     "special": 0
   },
   "slimelord": {
-    "id": "slimelord",
     "name": "怪王",
     "hp": 700,
     "atk": 250,
@@ -40,7 +36,6 @@
     "special": 0
   },
   "bat": {
-    "id": "bat",
     "name": "小蝙蝠",
     "hp": 100,
     "atk": 20,
@@ -50,7 +45,6 @@
     "special": 0
   },
   "bigBat": {
-    "id": "bigBat",
     "name": "大蝙蝠",
     "hp": 150,
     "atk": 65,
@@ -60,7 +54,6 @@
     "special": 0
   },
   "redBat": {
-    "id": "redBat",
     "name": "红蝙蝠",
     "hp": 550,
     "atk": 160,
@@ -70,7 +63,6 @@
     "special": 0
   },
   "skeleton": {
-    "id": "skeleton",
     "name": "骷髅人",
     "hp": 110,
     "atk": 25,
@@ -80,7 +72,6 @@
     "special": 0
   },
   "skeletonSoilder": {
-    "id": "skeletonSoilder",
     "name": "骷髅士兵",
     "hp": 150,
     "atk": 40,
@@ -90,7 +81,6 @@
     "special": 0
   },
   "skeletonCaptain": {
-    "id": "skeletonCaptain",
     "name": "骷髅队长",
     "hp": 400,
     "atk": 90,
@@ -100,7 +90,6 @@
     "special": 0
   },
   "rock": {
-    "id": "rock",
     "name": "石头人",
     "hp": 500,
     "atk": 115,
@@ -110,7 +99,6 @@
     "special": 0
   },
   "zombie": {
-    "id": "zombie",
     "name": "兽面人",
     "hp": 300,
     "atk": 75,
@@ -120,7 +108,6 @@
     "special": 0
   },
   "zombieKnight": {
-    "id": "zombieKnight",
     "name": "兽面武士",
     "hp": 900,
     "atk": 450,
@@ -130,7 +117,6 @@
     "special": 0
   },
   "bluePriest": {
-    "id": "bluePriest",
     "name": "初级法师",
     "hp": 125,
     "atk": 50,
@@ -140,7 +126,6 @@
     "special": 0
   },
   "redPriest": {
-    "id": "redPriest",
     "name": "高级法师",
     "hp": 100,
     "atk": 200,
@@ -150,7 +135,6 @@
     "special": 0
   },
   "brownWizard": {
-    "id": "brownWizard",
     "name": "麻衣法师",
     "hp": 250,
     "atk": 120,
@@ -160,7 +144,6 @@
     "special": "22,100"
   },
   "redWizard": {
-    "id": "redWizard",
     "name": "红衣法师",
     "hp": 500,
     "atk": 400,
@@ -170,7 +153,6 @@
     "special": "22,300"
   },
   "yellowGuard": {
-    "id": "yellowGuard",
     "name": "初级卫兵",
     "hp": 450,
     "atk": 150,
@@ -180,7 +162,6 @@
     "special": 0
   },
   "blueGuard": {
-    "id": "blueGuard",
     "name": "中级卫兵",
     "hp": 1250,
     "atk": 500,
@@ -190,7 +171,6 @@
     "special": 0
   },
   "redGuard": {
-    "id": "redGuard",
     "name": "高级卫兵",
     "hp": 1500,
     "atk": 560,
@@ -200,7 +180,6 @@
     "special": 0
   },
   "swordsman": {
-    "id": "swordsman",
     "name": "双手剑士",
     "hp": 1200,
     "atk": 620,
@@ -210,7 +189,6 @@
     "special": 0
   },
   "whiteKing": {
-    "id": "whiteKing",
     "name": "白衣武士",
     "hp": 1300,
     "atk": 300,
@@ -220,7 +198,6 @@
     "special": "11,4"
   },
   "soldier": {
-    "id": "soldier",
     "name": "冥战士",
     "hp": 2000,
     "atk": 680,
@@ -230,7 +207,6 @@
     "special": 0
   },
   "ghostSkeleton": {
-    "id": "ghostSkeleton",
     "name": "冥队长",
     "hp": 2500,
     "atk": 900,
@@ -240,7 +216,6 @@
     "special": 0
   },
   "yellowKnight": {
-    "id": "yellowKnight",
     "name": "金卫士",
     "hp": 850,
     "atk": 350,
@@ -250,7 +225,6 @@
     "special": 0
   },
   "redKnight": {
-    "id": "redKnight",
     "name": "金队长",
     "hp": 900,
     "atk": 750,
@@ -260,7 +234,6 @@
     "special": 0
   },
   "darkKnight": {
-    "id": "darkKnight",
     "name": "灵武士",
     "hp": 1200,
     "atk": 980,
@@ -270,7 +243,6 @@
     "special": 0
   },
   "blackMagician": {
-    "id": "blackMagician",
     "name": "灵法师",
     "hp": 1500,
     "atk": 830,
@@ -280,7 +252,6 @@
     "special": "11,3"
   },
   "slimeMan": {
-    "id": "slimeMan",
     "name": "影子战士",
     "hp": 3100,
     "atk": 1150,
@@ -290,7 +261,6 @@
     "special": 0
   },
   "redKing": {
-    "id": "redKing",
     "name": "红衣魔王",
     "hp": 15000,
     "atk": 1000,
@@ -300,7 +270,6 @@
     "special": 0
   },
   "vampire": {
-    "id": "vampire",
     "name": "冥灵魔王",
     "hp": 30000,
     "atk": 1700,

@@ -40,7 +40,7 @@ const CATEGORIES = [
     // 从元数据取，新增特殊道具改 json 就会自动出现；row 为图集行序（表内键下标）。
     pick: (meta) =>
       Object.keys(meta)
-        .map((id, row) => ({ ...meta[id], row }))
+        .map((id, row) => ({ id, ...meta[id], row }))
         .filter((item) => item.type === "special"),
   },
 ];
@@ -79,7 +79,7 @@ export default {
         const columns = category.columns
           .map((column) => ({
             items: column.ids
-              .map((id) => (meta[id] ? { ...meta[id], row: Math.max(0, itemOrder.indexOf(id)) } : null))
+              .map((id) => (meta[id] ? { id, ...meta[id], row: Math.max(0, itemOrder.indexOf(id)) } : null))
               .filter(Boolean),
           }))
           .filter((column) => column.items.length);
@@ -94,7 +94,7 @@ export default {
       }
       const items = category.pick
         ? category.pick(meta)
-        : category.ids.map((id) => meta[id] ? { ...meta[id], row: Math.max(0, Object.keys(meta).indexOf(id)) } : null).filter(Boolean);
+        : category.ids.map((id) => meta[id] ? { id, ...meta[id], row: Math.max(0, Object.keys(meta).indexOf(id)) } : null).filter(Boolean);
       if (!items.length) {
         return;
       }

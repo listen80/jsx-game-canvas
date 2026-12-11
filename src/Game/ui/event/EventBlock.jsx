@@ -113,6 +113,7 @@ function transform(value, $loader) {
 
   const data = {
     ...spritesInfo,
+    id: name,
     image: type,
     sy: row * frameScale,
     frameScale,
