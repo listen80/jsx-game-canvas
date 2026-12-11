@@ -102,7 +102,9 @@ function transform(value, $loader) {
   };
   // 门（钥匙门 / 实心门）图集虽挂在 animates 下，但 4 帧是「闭合→半开→大开→门洞」
   // 的开门序列：静态必须停第一帧闭合态，开门动画由 doorAnim 推进 0→3，不能循环播放。
-  const isDoor = isKeyDoor(name) || isSolidTerrain(name);
+  // door 标记由规则表显式声明；solid 只代表「撞上去过不去」，不代表是门——
+  // 四网也是 solid 阻挡墙，但 4 帧是循环待机动画，不能被当成门钉死在第一帧。
+  const isDoor = isKeyDoor(name) || terrainRule(name).door === true;
   const maxTick = isDoor ? 1 : typeToMaxTick[type] || 1;
   // 图集行序按表内键下标取（记录里不再存冗余 sy）；boss 帧尺寸 3x3，sy 也要按帧尺寸换算，
   // 否则第二只 boss（血影）会抽到魔龙的第一帧。

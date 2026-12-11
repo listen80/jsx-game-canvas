@@ -75,10 +75,12 @@
     },
     "steelDoor": {
       "solid": true,
+      "door": true,
       "blockedMessage": "这扇钢门打不开，换条路走吧。"
     },
     "specialDoor": {
       "solid": true,
+      "door": true,
       "blockedMessage": "这扇门打不开，得找人帮忙。"
     },
     "specialWall": {
