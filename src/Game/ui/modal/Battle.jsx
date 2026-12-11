@@ -80,13 +80,12 @@ export default {
       const callback = this.callback
       // closeBattle 会清空 battleBlockKey，先存下当前怪物所在格再关窗。
       const blockKey = this.$state.battleBlockKey
-      const enemyName = this.enemy && (this.enemy.cnName || this.enemy.name)
       this.$event.emit('closeBattle')
       if (this.lose) {
         // 战败：记录这只怪，之后禁止再次攻击（避免反复送死）。
         // 血量不能只留 1：序章没有怪可刷，1 血回序章后连低层都爬不回去，
         // 会形成软锁。给一个保底血量，让玩家能重新爬楼、刷低级怪升级。
-        markBattleFailed(this.$state, blockKey, enemyName)
+        markBattleFailed(this.$state, blockKey)
         const hero = this.$state.save.hero
         hero.hp = Math.max(100, Math.floor((Number(hero.hp) || 0) / 2))
         this.$event.emit('message', '战斗失败，你被送回了序章')
@@ -102,7 +101,7 @@ export default {
         // 守门怪（冥队长等）的事件链只清理门/铁框，不移除自身，不补这一步
         // 击杀后怪物会残留在地图上。普通怪的链里本就有 removeBlock(自身)，
         // markDestroyed 幂等，重复执行无害。
-        markBattleKilled(this.$state, blockKey, enemyName)
+        markBattleKilled(this.$state, blockKey)
         // 正常战斗：弹窗关闭后才在怪物格上播击倒动画，播完再持久化摘除；
         // 拿不到活动实例（已销毁/换层）时兜底直接摘格。
         if (blockKey && !playDefeatAnimOnBlock(this.$state, blockKey)) {

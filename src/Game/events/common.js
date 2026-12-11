@@ -53,10 +53,13 @@ const captureShot = ($render, $config) => {
     if (!$render || !$render.canvas) {
       return null;
     }
-    const ratio = ($config && $config.screen && $config.screen.pixelRatio) || 32;
+    // 缩略图只在小卡片里展示，分辨率/质量压到够用即可，避免每张存档背一张
+    // 几十 KB 的 base64 截图（这是历史上存档体积的大头）。
+    const W = 256;
+    const H = 144;
     const canvas = document.createElement("canvas");
-    canvas.width = Math.round(16 * ratio);
-    canvas.height = Math.round(9 * ratio);
+    canvas.width = W;
+    canvas.height = H;
     const source = $render.canvas;
     // 整屏是 2.3:1 的宽画布，直接压进 16:9 会纵向拉伸。
     // 这里按 16:9 从中间裁一块（略偏左，把左侧状态栏排除掉一点），保持真实比例。
@@ -64,8 +67,8 @@ const captureShot = ($render, $config) => {
     const cropX = Math.max(0, Math.min(source.width - cropW, Math.round(source.width * 0.47 - cropW / 2)));
     canvas
       .getContext("2d")
-      .drawImage(source, cropX, 0, cropW, source.height, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL("image/jpeg", 0.7);
+      .drawImage(source, cropX, 0, cropW, source.height, 0, 0, W, H);
+    return canvas.toDataURL("image/jpeg", 0.5);
   } catch (error) {
     return null;
   }
@@ -195,7 +198,7 @@ const startBattle = (emit, enemy, { $state, $sound, $render, $config }, next) =>
     if (result.win) {
       // 记击杀：普通怪靠 removeBlock 把自身格摘掉，但守门怪的事件链只移除别的格
       // （开门），自身格仍在地图上。洞察图鉴据此判定「已死亡」。
-      markBattleKilled($state, blockKey, enemyName(enemy));
+      markBattleKilled($state, blockKey);
       // 击倒粒子由怪物图块自身在倒地格喷发（playDefeatAnim），快速/正常战斗同一套。
       // 守门怪（冥队长/红王/白王…）的 DSL 事件链只清理门与铁框，不移除自身；
       // 这里统一在胜利后摘掉怪物所在格。普通怪的链里本就有 removeBlock(自身)，
