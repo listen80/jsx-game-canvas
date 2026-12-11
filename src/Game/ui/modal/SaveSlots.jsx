@@ -23,7 +23,10 @@ const CARD_Y = 1.7;
 const ARROW_W = 1.6;
 const ARROW_H = 1.6;
 const ARROW_Y = 2.5;
-const STATS_X = 0.7;
+// 卡片内统一左/右内边距；标题与数值列共用 PAD_X，时间贴右边距对齐。
+const PAD_X = 0.5;
+const TIME_W = 3.2;
+const STATS_X = PAD_X;
 const ROW_GAP = 0.5;
 
 export default {
@@ -146,10 +149,10 @@ export default {
   renderStats(data, hero) {
     return (
       <>
-        {this.renderLine(STATS_X, 0.7, 6.0, `楼层　${this.floorName(data.mapId)}`)}
-        {this.renderLine(STATS_X, 1.32, 6.0, `等级　${hero.lv || 0}`)}
-        {this.renderLine(STATS_X, 1.94, 6.0, `金币　${data.money || 0}`)}
-        {this.renderLine(STATS_X, 2.56, 6.0, `经验　${hero.exp || 0}`)}
+        {this.renderLine(STATS_X, 1.15, 6.0, `楼层　${this.floorName(data.mapId)}`)}
+        {this.renderLine(STATS_X, 1.77, 6.0, `等级　${hero.lv || 0}`)}
+        {this.renderLine(STATS_X, 2.39, 6.0, `金币　${data.money || 0}`)}
+        {this.renderLine(STATS_X, 3.01, 6.0, `经验　${hero.exp || 0}`)}
       </>
     );
   },
@@ -167,10 +170,15 @@ export default {
         bgColor={slot ? PANEL.stripe : PANEL.emptyBg}
         border={BUTTON_BORDER}
       >
-        {this.renderLine(0.3, 0.28, 4.0, title, isAuto ? PANEL.muted : PANEL.gold, BUTTON_FONT, 0.5)}
-        {slot
-          ? this.renderLine(5.0, 0.34, 5.0, this.formatTime(slot.savedAt), PANEL.muted, MINI_FONT, 0.4)
-          : null}
+        {this.renderLine(PAD_X, 0.3, 4.0, title, isAuto ? PANEL.muted : PANEL.gold, BUTTON_FONT, 0.5)}
+        {slot ? (
+          <view
+            text={this.formatTime(slot.savedAt)}
+            position={{ x: CARD_W - TIME_W - PAD_X, y: 0.3 }}
+            size={{ width: TIME_W, height: 0.5 }}
+            style={{ font: MINI_FONT, fillStyle: PANEL.muted, textAlign: "right" }}
+          />
+        ) : null}
 
         {slot ? (
           this.renderStats(data, hero)
