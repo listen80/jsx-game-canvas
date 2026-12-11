@@ -1,6 +1,5 @@
 {
   "magicDragon": {
-    "id": "magicDragon",
     "name": "魔龙",
     "hp": 99999,
     "atk": 9999,
@@ -10,7 +9,6 @@
     "special": 0
   },
   "octopus": {
-    "id": "octopus",
     "name": "血影",
     "hp": 40000,
     "atk": 4000,

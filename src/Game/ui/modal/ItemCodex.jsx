@@ -48,7 +48,7 @@ export default {
 
   rebuild(meta) {
     // 图集行序按表内键下标取（记录里不再存冗余 sy）；同类型内保持表内原顺序。
-    this.allItems = Object.keys(meta || {}).map((id, row) => ({ ...meta[id], row }))
+    this.allItems = Object.keys(meta || {}).map((id, row) => ({ id, ...meta[id], row }))
       .sort((a, b) => {
         const order = (TYPE_ORDER[a.type] ?? 9) - (TYPE_ORDER[b.type] ?? 9);
         return order !== 0 ? order : a.row - b.row;

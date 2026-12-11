@@ -310,7 +310,8 @@ function main() {
   fs.readdirSync(spriteDir).filter((f) => f.endsWith('.json')).forEach((file) => {
     const name = file.replace(/\.json$/, '');
     const table = readJSON(path.join(spriteDir, file));
-    spriteTables[name] = Object.values(table);
+    // 条目内不再冗余写 id：外层 key 即资源 id，这里补回 id 供后续校验取用，行序即 sy 顺序。
+    spriteTables[name] = Object.entries(table).map(([id, row]) => ({ id, ...row }));
     // special 在 JSON 里可为数字 0，或战前伤害编码串「类型,参数」（如 "22,100"）；
     // 非这两类即脏值，战斗特殊效果会静默失效。
     spriteTables[name].forEach((row) => {

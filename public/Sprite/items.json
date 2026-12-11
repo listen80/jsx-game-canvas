@@ -1,141 +1,116 @@
 {
   "yellowKey": {
-    "id": "yellowKey",
     "name": "黄钥匙",
     "type": "normal"
   },
   "blueKey": {
-    "id": "blueKey",
     "name": "蓝钥匙",
     "type": "normal"
   },
   "redKey": {
-    "id": "redKey",
     "name": "红钥匙",
     "type": "normal"
   },
   "book": {
-    "id": "book",
     "name": "圣光徽",
     "type": "special"
   },
   "cross": {
-    "id": "cross",
     "name": "幸运十字架",
     "type": "special"
   },
   "compass": {
-    "id": "compass",
     "name": "风之罗盘",
     "type": "special"
   },
   "redJewel": {
-    "id": "redJewel",
     "name": "红宝石",
     "type": "update",
     "property": "hero.atk:3"
   },
   "blueJewel": {
-    "id": "blueJewel",
     "name": "蓝宝石",
     "type": "update",
     "property": "hero.def:3"
   },
   "redPotion": {
-    "id": "redPotion",
     "name": "小血瓶",
     "type": "update",
     "property": "hero.hp:200"
   },
   "bluePotion": {
-    "id": "bluePotion",
     "name": "大血瓶",
     "type": "update",
     "property": "hero.hp:500"
   },
   "sword1": {
-    "id": "sword1",
     "name": "铁剑",
     "type": "update",
     "property": "hero.atk:10"
   },
   "sword3": {
-    "id": "sword3",
     "name": "青锋剑",
     "type": "update",
     "property": "hero.atk:70"
   },
   "sword5": {
-    "id": "sword5",
     "name": "星光神剑",
     "type": "update",
     "property": "hero.atk:150"
   },
   "shield1": {
-    "id": "shield1",
     "name": "铁盾",
     "type": "update",
     "property": "hero.def:10"
   },
   "shield3": {
-    "id": "shield3",
     "name": "黄金盾",
     "type": "update",
     "property": "hero.def:70"
   },
   "shield5": {
-    "id": "shield5",
     "name": "光芒神盾",
     "type": "update",
     "property": "hero.def:150"
   },
   "smallFly": {
-    "id": "smallFly",
     "name": "小飞羽",
     "type": "update",
     "property": "hero.hp:800;lv:1;atk:7;def:7"
   },
   "bigFly": {
-    "id": "bigFly",
     "name": "大飞羽",
     "type": "update",
     "property": "hero.hp:4000;lv:3;atk:30;def:30"
   },
   "boxKey": {
-    "id": "boxKey",
     "name": "钥匙盒",
     "type": "update",
     "property": "items.yellowKey:1;blueKey:1;redKey:1"
   },
   "moneyPocket": {
-    "id": "moneyPocket",
     "name": "钱袋",
     "type": "update",
     "property": "money:300"
   },
   "pickaxe": {
-    "id": "pickaxe",
     "name": "锄头",
     "type": "special"
   },
   "holyWater": {
-    "id": "holyWater",
     "name": "圣水",
     "type": "special",
     "property": "hero.hp:*2"
   },
   "wand0": {
-    "id": "wand0",
     "name": "冰之灵杖",
     "type": "special"
   },
   "wand1": {
-    "id": "wand1",
     "name": "炎之灵杖",
     "type": "special"
   },
   "wand2": {
-    "id": "wand2",
     "name": "心之灵杖",
     "type": "special"
   }

@@ -1,51 +1,35 @@
 {
-  "star": {
-    "id": "star"
-  },
+  "star": {},
   "lava": {
-    "id": "lava",
     "name": "熔岩"
   },
   "yellowDoor": {
-    "id": "yellowDoor",
     "name": "黄门"
   },
   "blueDoor": {
-    "id": "blueDoor",
     "name": "蓝门"
   },
   "redDoor": {
-    "id": "redDoor",
     "name": "红门"
   },
   "specialDoor": {
-    "id": "specialDoor",
     "name": "特殊门"
   },
   "steelDoor": {
-    "id": "steelDoor",
     "name": "钢门"
   },
-  "starPortal": {
-    "id": "starPortal"
-  },
-  "portal": {
-    "id": "portal"
-  },
+  "starPortal": {},
+  "portal": {},
   "curseNet": {
-    "id": "curseNet",
     "name": "诅咒网"
   },
   "lavaNet": {
-    "id": "lavaNet",
     "name": "熔岩网"
   },
   "poisonNet": {
-    "id": "poisonNet",
     "name": "毒网"
   },
   "weakNet": {
-    "id": "weakNet",
     "name": "虚弱网"
   }
 }
