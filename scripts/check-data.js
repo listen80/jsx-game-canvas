@@ -65,7 +65,7 @@ function walkEvents(list, visit) {
 // ---- 地图结构校验 ---------------------------------------------------------
 // 通行模型与 Floor.tryMove 的实际语义对齐：墙/装饰/暗墙不可通；门、NPC、敌人、
 // 道具、楼梯可通（玩家开完/打完/拿完就能过）；箭头在 reachSet 里按单向处理。
-const ARROW_BY_ID = { 90: [0, -1], 91: [0, 1], 92: [-1, 0], 93: [1, 0] };
+const ARROW_BY_ID = { 7: [0, -1], 8: [0, 1], 9: [-1, 0], 10: [1, 0] };
 // flags.* 的约定：写入 -1 表示「已触发」，读取用 :0 判首次；数量型（items/
 // money/exp/hero.*）的语义是「够扣」，:-N 才是「至少 N 个」，:0 与正数恒真。
 const QUANTITY_CONTEXTS = ['items', 'money', 'exp', 'hero'];
