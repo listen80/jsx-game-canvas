@@ -91,7 +91,8 @@ export default {
               <view
                 position={{ x: 1.5 }}
                 size={{ height: 1, width: 2.5 }}
-                bgColor="rgba(15,18,25,0.9)"
+                bgColor="rgba(30,37,52,0.95)"
+                border={{ width: 1, color: "rgba(255,255,255,0.18)" }}
                 text={v}
                 style={{ fillStyle: "#eee" }}
               ></view>
