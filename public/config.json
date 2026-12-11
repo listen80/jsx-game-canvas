@@ -95,7 +95,8 @@
     },
     "preloadMaps": ["MT_START", "MT_END"],
     "images": [
-      "Characters/hero"
+      "Characters/hero",
+      "Background/blueWall"
     ],
     "sounds": [
       "bgm/area1.mp3",
