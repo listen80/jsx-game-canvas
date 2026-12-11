@@ -35,12 +35,12 @@ export function settingsOf($state) {
   return ($state.save && $state.save.settings) || {};
 }
 
-// 直接洞察：免圣光徽直接可用洞察。
+// 洞察全开：免圣光徽直接可用洞察。
 export function isDirectInsight($state) {
   return settingsOf($state).directInsight === true;
 }
 
-// 全部商店：免门槛列出并进入所有店铺。
+// 商店全开：免门槛列出并进入所有店铺。
 export function isOpenAllShops($state) {
   return settingsOf($state).openAllShops === true;
 }
@@ -50,7 +50,7 @@ export function isFreeCompass($state) {
   return settingsOf($state).freeCompass === true;
 }
 
-// 道具门槛判定。「直接洞察」下圣光徽免道具；「罗盘全开」下风之罗盘免道具。
+// 道具门槛判定。「洞察全开」下圣光徽免道具；「罗盘全开」下风之罗盘免道具。
 export function hasAbility($state, key) {
   if (key === "book" && isDirectInsight($state)) {
     return true;

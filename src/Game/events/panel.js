@@ -22,7 +22,7 @@ const toggleUnlocked = ($state, $event, flag, unlocked, message) => {
 };
 
 export default {
-  // 洞察要圣光徽（「直接洞察」开关免道具）
+  // 洞察要圣光徽（「洞察全开」开关免道具）
   [toggleShowEnemyInfo](data, { $state, $event }) {
     toggleUnlocked($state, $event, "showEnemyInfo", hasAbility($state, "book"), LOCK_MESSAGES.insight);
   },

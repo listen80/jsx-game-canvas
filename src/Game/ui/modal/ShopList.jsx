@@ -17,7 +17,7 @@ export default {
     this.pendingShopIds = new Set();
   },
 
-  // 可见商店：全部商店开关列出 config 里的全部店铺，否则只列进过的。
+  // 可见商店：商店全开开关列出 config 里的全部店铺，否则只列进过的。
   visibleShops() {
     if (isOpenAllShops(this.$state)) {
       return (this.$config.save && this.$config.save.allShops) || [];
@@ -113,7 +113,7 @@ export default {
           />
         </view>
         <view position={{ x: 0, y: 0.95 }} size={{ width: WIDTH, height: 0.04 }} bgColor={PANEL.divider} />
-        {this.renderSection(1.12, isOpenAllShops(this.$state) ? "全部商店" : "可进入的商店")}
+        {this.renderSection(1.12, isOpenAllShops(this.$state) ? "商店全开" : "可进入的商店")}
 
         <Column
           position={{ x: 1.5, y: LIST_Y }}
