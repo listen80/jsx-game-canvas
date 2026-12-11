@@ -72,8 +72,8 @@ const DEFAULTS = {
     yellowDoor: { solid: true, keyItem: "yellowKey", keyName: "黄色钥匙", blockedMessage: "keyDoorLocked" },
     redDoor: { solid: true, keyItem: "redKey", keyName: "红色钥匙", blockedMessage: "keyDoorLocked" },
     blueDoor: { solid: true, keyItem: "blueKey", keyName: "蓝色钥匙", blockedMessage: "keyDoorLocked" },
-    steelDoor: { solid: true, blockedMessage: "这扇钢门打不开，换条路走吧。" },
-    specialDoor: { solid: true, blockedMessage: "这扇门打不开，得找人帮忙。" },
+    steelDoor: { solid: true, door: true, blockedMessage: "这扇钢门打不开，换条路走吧。" },
+    specialDoor: { solid: true, door: true, blockedMessage: "这扇门打不开，得找人帮忙。" },
     specialWall: { solid: true, blockedMessage: "这面墙被封死了，无法通过。" },
     // 纯装饰块：原版撞上去没有反馈，这里默认静默；想让它说话改成文本即可
     star: { blockedMessage: "" },
