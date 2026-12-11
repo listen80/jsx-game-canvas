@@ -50,6 +50,8 @@ export default {
         cheatMode: false,
         // 直接洞察：免圣光徽直接可用洞察
         directInsight: false,
+        // 罗盘全开：免风之罗盘，罗盘列出全部楼层
+        freeCompass: false,
         // 全部商店：免门槛列出并进入所有店铺
         openAllShops: false,
         quickBattle: false,
@@ -62,6 +64,9 @@ export default {
     }
     if (save.settings.directInsight === undefined) {
       save.settings.directInsight = false;
+    }
+    if (save.settings.freeCompass === undefined) {
+      save.settings.freeCompass = false;
     }
     if (save.settings.openAllShops === undefined) {
       save.settings.openAllShops = false;
@@ -105,6 +110,8 @@ export default {
       );
     } else if (key === "directInsight") {
       this.$event.emit("message", settings.directInsight ? "直接洞察：开" : "直接洞察：关");
+    } else if (key === "freeCompass") {
+      this.$event.emit("message", settings.freeCompass ? "罗盘全开：开" : "罗盘全开：关");
     } else if (key === "openAllShops") {
       this.$event.emit("message", settings.openAllShops ? "全部商店：开" : "全部商店：关");
     } else {
@@ -308,10 +315,11 @@ export default {
         {this.renderToggleRow(6.38, "快速战斗", "quickBattle", !!settings.quickBattle, 4)}
 
         {this.renderSection(7.2, "测 试")}
-        {this.renderToggleRow(7.85, "直接洞察", "directInsight", !!settings.directInsight, 5)}
-        {this.renderToggleRow(8.57, "无视障碍", "cheatMode", settings.cheatMode !== false, 6)}
-        {this.renderToggleRow(9.29, "全部商店", "openAllShops", !!settings.openAllShops, 7)}
-        {this.renderToggleRow(10.01, "无敌模式", "invincible", !!settings.invincible, 8)}
+        {this.renderToggleRow(7.85, "无视障碍", "cheatMode", settings.cheatMode !== false, 5)}
+        {this.renderToggleRow(8.57, "直接洞察", "directInsight", !!settings.directInsight, 6)}
+        {this.renderToggleRow(9.29, "罗盘全开", "freeCompass", !!settings.freeCompass, 7)}
+        {this.renderToggleRow(10.01, "全部商店", "openAllShops", !!settings.openAllShops, 8)}
+        {this.renderToggleRow(10.73, "无敌模式", "invincible", !!settings.invincible, 9)}
 
         {this.renderSection(11.45, "录 像")}
         {this.renderRecordRow(12.1, 10)}

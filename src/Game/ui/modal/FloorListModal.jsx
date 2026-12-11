@@ -1,6 +1,6 @@
 import Grid from "@/components/Data/Grid";
 import { getFloorName, fallbackFloorName } from "@/utils/floorName";
-import { visitedFloors } from "@/utils/unlock";
+import { visitedFloors, isFreeCompass } from "@/utils/unlock";
 import { isOutsidePanel } from "@/utils/modals";
 import {
   PANEL,
@@ -56,9 +56,10 @@ export function createFloorListModal({
       }
     },
 
-    // 罗盘可去的楼层 = 玩家实际到过的楼层。
+    // 罗盘可去的楼层 = 玩家实际到过的楼层；罗盘全开下列全部层。
     visibleFloors() {
-      return visitedFloors(this.$state);
+      const all = this.$config && this.$config.save && this.$config.save.floors;
+      return visitedFloors(this.$state, all);
     },
 
     // 地图 JSON 按需加载；这里只补 name，不走 gotoMap，避免切层/播 BGM。
@@ -191,7 +192,7 @@ export function createFloorListModal({
             />
           </view>
           <view position={{ x: 0, y: 0.95 }} size={{ width, height: 0.04 }} bgColor={PANEL.divider} />
-          {this.renderSection(1.12, "已到过的楼层")}
+          {this.renderSection(1.12, isFreeCompass(this.$state) ? "全部楼层" : "已到过的楼层")}
 
           <Grid
             align="center"
