@@ -46,34 +46,6 @@ const applySoundSettings = ($sound, settings) => {
   $sound.setEnabled("se", settings.se !== false && urlMute !== "se");
 };
 
-// 打开存档弹窗之前同步抓一张当前游戏画面的缩略图。
-// 若等弹窗渲染后再抓，截到的会是覆盖着半透明遮罩的画面。
-const captureShot = ($render, $config) => {
-  try {
-    if (!$render || !$render.canvas) {
-      return null;
-    }
-    // 缩略图只在小卡片里展示，分辨率/质量压到够用即可，避免每张存档背一张
-    // 几十 KB 的 base64 截图（这是历史上存档体积的大头）。
-    const W = 256;
-    const H = 144;
-    const canvas = document.createElement("canvas");
-    canvas.width = W;
-    canvas.height = H;
-    const source = $render.canvas;
-    // 整屏是 2.3:1 的宽画布，直接压进 16:9 会纵向拉伸。
-    // 这里按 16:9 从中间裁一块（略偏左，把左侧状态栏排除掉一点），保持真实比例。
-    const cropW = Math.min(source.width, Math.round((source.height * 16) / 9));
-    const cropX = Math.max(0, Math.min(source.width - cropW, Math.round(source.width * 0.47 - cropW / 2)));
-    canvas
-      .getContext("2d")
-      .drawImage(source, cropX, 0, cropW, source.height, 0, 0, W, H);
-    return canvas.toDataURL("image/jpeg", 0.5);
-  } catch (error) {
-    return null;
-  }
-};
-
 // 读档共用：用模板补齐旧存档缺失字段，并把声音开关同步到音频控制器。
 // settings 是全局偏好、不随存档走，因此从独立键恢复而非用存档里的旧值覆盖。
 const applyStoredSave = ($state, $config, $sound, stored) => {
@@ -136,14 +108,12 @@ const restoreSnapshot = "restoreSnapshot";
 // 自动存档点：战斗开始/开门/换层等"有代价的不可逆操作"前快照到第 6 存档位。
 // 读档触发的 gotoMap 会重拍，用 skipAutoOnce 跳过这次重拍，保住快照本身
 // （例如战败换层时不让战败后的状态覆盖掉开打前的自动存档）。
-const snapshotAuto = ($state, $render, $config) => {
+const snapshotAuto = ($state) => {
   if ($state.skipAutoOnce) {
     $state.skipAutoOnce = false;
     return;
   }
-  // 顺手抓当前画面做缩略图：读档弹窗里自动存档也能看到「当时在哪儿」，
-  // 不再是灰底「自动记录 · 无截图」。抓不到（无渲染器）就退化成无图。
-  save.saveAuto($state.save, captureShot($render, $config));
+  save.saveAuto($state.save);
 };
 
 const battle = "battle";
@@ -189,7 +159,7 @@ const startBattle = (emit, enemy, { $state, $sound, $render, $config }, next) =>
   }
 
   // 战斗开始前留自动存档：打输了/误触怪物，第 4 位可以取回开打前的状态
-  snapshotAuto($state, $render, $config);
+  snapshotAuto($state);
 
   if ($state.save.settings && $state.save.settings.quickBattle) {
     // 快速战斗不弹面板，结算后直接续接后续事件（如 removeBlock 清掉怪物格）。
@@ -272,12 +242,8 @@ export default {
     this.emit("message", ruleText("saveOk"));
   },
 
-  // 存档/读档弹窗：开存档前先截当前画面，避免截到弹窗遮罩。
-  [toggleSaveSlots](data, { $state, $event, $render, $config }) {
-    const opening = toggleModal($state, $event, "showSaveSlots");
-    if (opening) {
-      $state.saveShot = captureShot($render, $config);
-    }
+  [toggleSaveSlots](data, { $state, $event }) {
+    toggleModal($state, $event, "showSaveSlots");
   },
 
   [toggleLoadSlots](data, { $state, $event }) {
@@ -295,7 +261,7 @@ export default {
       return;
     }
     try {
-      save.saveSlot(index, $state.save, $state.saveShot);
+      save.saveSlot(index, $state.save);
       // 同步「继续」用的最近存档，标题页行为不变
       save.saveGame($state.save);
       $state.showSaveSlots = false;
@@ -447,7 +413,7 @@ export default {
             snapshotWhenPainted();
             return;
           }
-          snapshotAuto($state, $render, $config);
+          snapshotAuto($state);
           // 进层自动剧情（地图 JSON 的 onEnter）放在快照之后：自动存档的缩略图
           // 里不该混进对话框。是否重放由数据自己用 flag 兜——这里不做去重，
           // 否则读档进同一层时那句「封印没解开」就再也看不到了。
