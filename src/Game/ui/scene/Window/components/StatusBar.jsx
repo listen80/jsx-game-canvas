@@ -1,4 +1,4 @@
-import { PANEL, HUD_FONT, HUD_FONT_SM } from "@/ui/modal/theme";
+import { HUD_FONT } from "@/ui/modal/theme";
 import { centeredColumnLayout } from "@/utils/layout";
 
 // 状态栏各条目仅取值与图标帧不同，其余布局/事件完全一致。
@@ -12,9 +12,8 @@ const STATUS_ROWS = [
   { sy: 3, value: (save) => hero(save).hp || 0, describe: (v) => `当前生命：${v} 点` },
   { sy: 4, value: (save) => hero(save).atk || 0, describe: (v) => `当前攻击力：${v} 点` },
   { sy: 5, value: (save) => hero(save).def || 0, describe: (v) => `当前防御力：${v} 点` },
-  // 经验原来用 icons 第 6 行（绿色上箭头），和楼梯/出口图标撞脸，
-  // 直接写成「EXP」两个字母，一眼区分于等级/生命/攻防。
-  { label: "EXP", value: (save) => hero(save).exp || 0, describe: (v) => `当前经验：${v} 点` },
+  // 经验用 icons 第 7 行（紫色经验星），与等级/生命/攻防图标区分开。
+  { sy: 6, value: (save) => hero(save).exp || 0, describe: (v) => `当前经验：${v} 点` },
   // 金币与钥匙直接复用地图事件同款 items 精灵（钱袋/三色钥匙），
   // 不再维护 icons 图集里的重复副本。
   {
@@ -73,7 +72,7 @@ export default {
 
     return (
       <view {...wrapProps}>
-        {STATUS_ROWS.map(({ sy, item, label, value, describe }, index) => {
+        {STATUS_ROWS.map(({ sy, item, value, describe }, index) => {
           const v = value(save);
           const itemSy = item ? (itemsTable[item] ? Math.max(0, itemOrder.indexOf(item)) : 0) : null;
           return (
@@ -84,14 +83,7 @@ export default {
               data={describe(v)}
               onClick={this.onClick}
             >
-              {label ? (
-                <view
-                  text={label}
-                  position={{ x: 0, y: 0 }}
-                  size={size}
-                  style={{ font: HUD_FONT_SM, textAlign: "center", textBaseline: "middle", fillStyle: PANEL.text }}
-                />
-              ) : itemSy != null ? (
+              {itemSy != null ? (
                 <view position={{ x: 0.2 }} image="items" size={size} sposition={{ sy: itemSy }} />
               ) : (
                 <view position={{ x: 0.2 }} image="icons" size={size} sposition={{ sy }} />
@@ -99,9 +91,9 @@ export default {
               <view
                 position={{ x: 1.5 }}
                 size={{ height: 1, width: 2.5 }}
-                bgColor={PANEL.hudBg}
+                bgColor="rgba(15,18,25,0.9)"
                 text={v}
-                style={{ fillStyle: PANEL.gold }}
+                style={{ fillStyle: "#eee" }}
               ></view>
             </view>
           );
