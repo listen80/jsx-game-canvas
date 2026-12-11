@@ -1,4 +1,4 @@
-import { PANEL, HUD_FONT, HUD_FONT_SM } from "@/ui/modal/theme";
+import { HUD_FONT, HUD_FONT_SM } from "@/ui/modal/theme";
 import { getFloorName } from "@/utils/floorName";
 import { centeredColumnLayout } from "@/utils/layout";
 
@@ -116,11 +116,10 @@ export default {
                 size={{ height: 1, width: 2.5 }}
                 style={{
                   font: fontSize || HUD_FONT,
-                  fillStyle: PANEL.text,
+                  fillStyle: "#eef2f7",
                   textAlign: "center",
                 }}
-                // text={text}
-                bgColor={PANEL.hudBg}
+                bgColor="rgba(15,18,25,0.9)"
               >
                 {text}
               </view>
