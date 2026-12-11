@@ -72,6 +72,8 @@
     "stepMs": 140,
     "cheatMode": false,
     "freeAccess": false,
+    "directInsight": false,
+    "openAllShops": false,
     "quickBattle": false,
     "invincible": false
   },
