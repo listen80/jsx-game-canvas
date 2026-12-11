@@ -384,8 +384,8 @@ function main() {
       if (!info) { add('error', `${where} (${x},${y})`, `地形 id ${v} 不在 mapping.dat`); return; }
       const dataFile = path.join(ROOT, 'Sprite', `${info.type}.json`);
       if (!exists(dataFile)) { add('error', `${where} (${x},${y})`, `图集 ${info.type}.json 不存在`); return; }
-      // 暗墙/箭头刻意没有图集图素：EventBlock 走 image:null 的文字/隐形分支。
-      const noSprite = ['darkWall', 'arrowUp', 'arrowDown', 'arrowLeft', 'arrowRight'];
+      // 暗墙刻意没有图集图素：EventBlock 走 image:null 的隐形分支。
+      const noSprite = ['darkWall'];
       if (noSprite.indexOf(info.name) === -1) {
         const table = spriteTables[info.type] || [];
         if (!table.some((row2) => row2.id === info.name)) {
