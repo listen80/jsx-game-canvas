@@ -142,11 +142,10 @@ export function listSlots () {
   return Array.from({ length: SLOT_COUNT }, (_, index) => validSlot(raw[index]))
 }
 
-export function saveSlot (index, data, shot) {
+export function saveSlot (index, data) {
   const raw = readSlots()
   raw[index] = {
     save: toPersistable(data),
-    shot: shot || null,
     savedAt: Date.now(),
   }
   scheduleSlotsWrite()
@@ -162,8 +161,8 @@ export function loadSlot (index) {
 // 占用第 4 存档位（手动存档只剩 1-3 位），读档弹窗里可随时取回。
 export const AUTO_SLOT_INDEX = SLOT_COUNT - 1
 
-export function saveAuto (save, shot) {
-  return saveSlot(AUTO_SLOT_INDEX, save, shot)
+export function saveAuto (save) {
+  return saveSlot(AUTO_SLOT_INDEX, save)
 }
 
 export function clearSlot (index) {
