@@ -46,10 +46,14 @@ export default {
         // FPS 默认不显示：只有玩家在设置里主动打开才画右上角数字
         showFps: false,
         stepMs: 140,
-        // 任意飞翔：右键直接瞬移到目标格（原作弊传送），默认关闭
+        // 无视障碍：右键直接瞬移到目标格（原作弊传送），默认关闭
         cheatMode: false,
-        // 全图开放：洞察/罗盘/商店免门槛，罗盘列全部楼层、商店列全部店铺
+        // 全图开放：罗盘/全楼层免门槛
         freeAccess: false,
+        // 直接洞察：免圣光徽直接可用洞察
+        directInsight: false,
+        // 全部商店：免门槛列出并进入所有店铺
+        openAllShops: false,
         quickBattle: false,
         invincible: false,
       };
@@ -60,6 +64,12 @@ export default {
     }
     if (save.settings.freeAccess === undefined) {
       save.settings.freeAccess = false;
+    }
+    if (save.settings.directInsight === undefined) {
+      save.settings.directInsight = false;
+    }
+    if (save.settings.openAllShops === undefined) {
+      save.settings.openAllShops = false;
     }
     // 旧存档默认关闭快速战斗，保留原来的战斗面板体验
     if (save.settings.quickBattle === undefined) {
@@ -98,6 +108,10 @@ export default {
         "message",
         settings.invincible ? "无敌模式：开（一击必杀）" : "无敌模式：关"
       );
+    } else if (key === "directInsight") {
+      this.$event.emit("message", settings.directInsight ? "直接洞察：开" : "直接洞察：关");
+    } else if (key === "openAllShops") {
+      this.$event.emit("message", settings.openAllShops ? "全部商店：开" : "全部商店：关");
     } else {
       this.$event.emit("message", settings[key] ? "已开启" : "已关闭");
     }
@@ -259,7 +273,7 @@ export default {
 
   render() {
     const width = 13;
-    const height = 12.4;
+    const height = 13.6;
     // 供 onPanelClick 复算面板矩形（见 isOutsidePanel）
     this.panelSize = { width, height };
     const settings = this.getSettings();
@@ -299,16 +313,18 @@ export default {
         {this.renderToggleRow(6.38, "快速战斗", "quickBattle", !!settings.quickBattle, 4)}
 
         {this.renderSection(7.2, "测 试")}
-        {this.renderToggleRow(7.85, "任意飞翔", "cheatMode", settings.cheatMode !== false, 5)}
-        {this.renderToggleRow(8.67, "全图开放", "freeAccess", !!settings.freeAccess, 6)}
-        {this.renderToggleRow(9.49, "无敌模式", "invincible", !!settings.invincible, 7)}
+        {this.renderToggleRow(7.85, "直接洞察", "directInsight", !!settings.directInsight, 5)}
+        {this.renderToggleRow(8.57, "无视障碍", "cheatMode", settings.cheatMode !== false, 6)}
+        {this.renderToggleRow(9.29, "全部商店", "openAllShops", !!settings.openAllShops, 7)}
+        {this.renderToggleRow(10.01, "无敌模式", "invincible", !!settings.invincible, 8)}
+        {this.renderToggleRow(10.73, "全图开放", "freeAccess", !!settings.freeAccess, 9)}
 
-        {this.renderSection(10.31, "录 像")}
-        {this.renderRecordRow(10.96, 8)}
+        {this.renderSection(11.45, "录 像")}
+        {this.renderRecordRow(12.1, 10)}
 
         <view
           text="提示：录像会连起点存档一起保存，回放自动从录制时的状态重演"
-          position={{ x: 0.5, y: 11.8 }}
+          position={{ x: 0.5, y: 13.0 }}
           size={{ width: 12, height: 0.5 }}
           style={{ font: SMALL_FONT, textAlign: "left", fillStyle: PANEL.muted }}
         />

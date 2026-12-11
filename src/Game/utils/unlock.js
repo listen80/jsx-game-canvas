@@ -35,21 +35,35 @@ export function hasItem($state, key) {
 }
 
 // 「全图开放」测试开关：由设置面板控制，不再按本机/线上环境判断。
+export const settingsOf = ($state) => ($state.save && $state.save.settings) || {};
+
 export function isFreeAccess($state) {
-  const settings = ($state.save && $state.save.settings) || {};
-  return settings.freeAccess === true;
+  return settingsOf($state).freeAccess === true;
 }
 
-// 道具门槛判定。「全图开放」下洞察（圣光徽）与罗盘（风之罗盘）免道具开放。
+// 直接洞察：免圣光徽直接可用洞察。
+export function isDirectInsight($state) {
+  return settingsOf($state).directInsight === true;
+}
+
+// 全部商店：免门槛列出并进入所有店铺。
+export function isOpenAllShops($state) {
+  return settingsOf($state).openAllShops === true;
+}
+
+// 道具门槛判定。「全图开放」下罗盘免道具；「直接洞察」下圣光徽免道具。
 export function hasAbility($state, key) {
-  if (isFreeAccess($state) && (key === "book" || key === "compass")) {
+  if (key === "book" && (isDirectInsight($state) || isFreeAccess($state))) {
+    return true;
+  }
+  if (key === "compass" && isFreeAccess($state)) {
     return true;
   }
   return hasItem($state, key);
 }
 
 export function hasShops($state) {
-  if (isFreeAccess($state)) {
+  if (isOpenAllShops($state) || isFreeAccess($state)) {
     return true;
   }
   const shops = ($state.save && $state.save.shops) || [];

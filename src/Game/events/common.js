@@ -95,7 +95,7 @@ const applyStoredSave = ($state, $config, $sound, stored) => {
   if (LEGACY_DEFAULT_SHOPS.every((id) => $state.save.shops.includes(id))) {
     $state.save.shops = [];
   }
-  $state.save.settings = save.loadSettings(settingsDefaults($config.save.settings));
+  $state.save.settings = save.loadSettings(settingsDefaults($config.save.settings), $state.save.settings);
   $state.save.stats = Object.assign({}, $config.save.stats, $state.save.stats);
   if (!Array.isArray($state.save.stats.visited)) {
     $state.save.stats.visited = [];
@@ -231,7 +231,7 @@ export default {
       /* 隐私模式等 localStorage 不可用时忽略 */
     }
     $state.save = clone($config.save);
-    // 开新游戏沿用全局设置偏好，不重置为默认
+    // 设置随存档走：新档取默认模板，旧独立键偏好做一次性回填迁移。
     $state.save.settings = save.loadSettings(settingsDefaults($config.save.settings));
     $state.save.stats.startedAt = Date.now();
     applySoundSettings($sound, $state.save.settings);

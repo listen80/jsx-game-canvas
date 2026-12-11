@@ -21,27 +21,28 @@ export function loadGame () {
   return normalizeSave(getStorage('game'))
 }
 
-// 设置是全局偏好，不随任何存档走：在 A 档调好的速度/音效，读 B 档或开新游戏
-// 都应保留。config.save.settings 只作默认值模板，用户的改动存独立键。
+// 设置随存档走：速度/音效/各测试开关都挂在 save.settings 上，跟存档一起存读。
+// 旧版曾把设置存独立键 gameSettings，这里只在存档里没有 settings 时做一次性回填迁移。
 const SETTINGS_KEY = 'gameSettings'
 
-export function loadSettings (defaults) {
-  const stored = getStorage(SETTINGS_KEY)
-  const settings = Object.assign({}, defaults, stored && typeof stored === 'object' ? stored : {})
-  // 一次性迁移：FPS 的默认值由「开」改成「关」，而旧版设置面板里任何一次改动
-  // （调速度、关音效）都会把当时的 showFps=true 一起写进 gameSettings，
-  // 于是"默认关"对老玩家不生效。这里按 settingsVersion 判一次：旧存值不带版本号，
-  // 首次读到时强制回到默认（关），之后以玩家自己的开关为准。
-  if (stored && typeof stored === 'object' && stored.settingsVersion === undefined) {
-    settings.showFps = defaults && defaults.showFps === true;
-    settings.settingsVersion = 1
+export function loadSettings (defaults, savedSettings) {
+  const settings = Object.assign({}, defaults, savedSettings && typeof savedSettings === 'object' ? savedSettings : {})
+  const legacy = getStorage(SETTINGS_KEY)
+  if ((!savedSettings || !Object.keys(savedSettings).length) && legacy && typeof legacy === 'object') {
+    Object.assign(settings, legacy)
   }
+  // 一次性迁移：FPS 的默认值由「开」改成「关」，旧存值不带版本号时强制回到默认。
+  if (legacy && typeof legacy === 'object' && legacy.settingsVersion === undefined) {
+    settings.showFps = defaults && defaults.showFps === true
+  }
+  settings.settingsVersion = 1
   return settings
 }
 
 export function saveSettings (settings) {
+  // settings 已是当前存档对象的引用，随 saveGame/saveSlot 落盘，不再写独立键。
   settings.settingsVersion = 1
-  return setStorage(SETTINGS_KEY, settings)
+  return settings
 }
 
 // 四个存档位：0～2 手动，第 4 位（index 3）留给自动存档。
