@@ -60,6 +60,7 @@ id,type,name
 227,enemys,darkKnight
 228,enemys,redKing
 229,enemys,whiteKing
+230,enemys,blackMagician
 300,npcs,oldMan
 301,npcs,businessMan
 302,npcs,thief

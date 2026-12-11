@@ -152,7 +152,7 @@ const enemyName = (enemy) =>
 
 // 有专属叫声资源的怪物（public/Sound/enemy/，文件名 = mapping.dat 的怪物 id）。
 // 其余怪物没有录音，不存在对应文件就不播，避免无谓的 404 下载。
-const ENEMY_CRIES = ["brownWizard", "redWizard", "whiteKing"];
+const ENEMY_CRIES = ["blackMagician", "brownWizard", "redWizard", "whiteKing"];
 
 // 战斗入口共用流程：战败怪物拦截 → 打不过则提示并拒绝进入 → 快速战斗直接结算。
 // 返回 false 时 EventBlock 会让主角停在原地，事件链不再往下走。
