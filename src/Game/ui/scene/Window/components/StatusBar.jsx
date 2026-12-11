@@ -84,15 +84,15 @@ export default {
               onClick={this.onClick}
             >
               {itemSy != null ? (
-                <view position={{ x: 0.2 }} image="items" size={size} sposition={{ sy: itemSy }} />
+                <view position={{ x: 0 }} image="items" size={size} sposition={{ sy: itemSy }} />
               ) : (
-                <view position={{ x: 0.2 }} image="icons" size={size} sposition={{ sy }} />
+                <view position={{ x: 0 }} image="icons" size={size} sposition={{ sy }} />
               )}
               <view
-                position={{ x: 1.5 }}
+                position={{ x: 1.3 }}
                 size={{ height: 1, width: 2.5 }}
                 bgColor="rgba(30,37,52,0.95)"
-                border={{ width: 1, color: "rgba(255,255,255,0.18)" }}
+                border={{ width: 1, color: "rgba(255,255,255,0.32)" }}
                 text={v}
                 style={{ fillStyle: "#eee" }}
               ></view>

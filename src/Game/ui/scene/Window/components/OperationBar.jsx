@@ -107,12 +107,12 @@ export default {
               onClick={this.onClick}
             >
               {itemSy != null ? (
-                <icon position={{ x: 0.2 }} image="items" size={size} sposition={{ sy: itemSy }} />
+                <icon position={{ x: 0 }} image="items" size={size} sposition={{ sy: itemSy }} />
               ) : (
-                <icon position={{ x: 0.2 }} image="icons" size={size} sposition={sposition} />
+                <icon position={{ x: 0 }} image="icons" size={size} sposition={sposition} />
               )}
               <view
-                position={{ x: 1.5 }}
+                position={{ x: 1.3 }}
                 size={{ height: 1, width: 2.5 }}
                 style={{
                   font: fontSize || HUD_FONT,
@@ -120,7 +120,7 @@ export default {
                   textAlign: "center",
                 }}
                 bgColor="rgba(30,37,52,0.95)"
-                border={{ width: 1, color: "rgba(255,255,255,0.18)" }}
+                border={{ width: 1, color: "rgba(255,255,255,0.32)" }}
               >
                 {text}
               </view>
