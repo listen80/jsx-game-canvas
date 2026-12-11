@@ -86,22 +86,26 @@ const scanFlagText = (text, table) => {
 // 可以按「事后可通」建模，否则会误报一批设计上可解锁的内容格。
 const SOLID_TERRAINS = new Set(['steelDoor', 'specialDoor']);
 
+// 钥匙门：开完就能过，BFS 视为可通（与引擎 tryOpenDoor 行为一致）。
+const KEY_DOORS = new Set(['yellowDoor', 'redDoor', 'blueDoor']);
+
 function isWalkable(value, mappingById, x, y, removable) {
   if (!value) return true;
   const info = mappingById[value];
   if (!info) return false;
-  if (info.type === 'terrains') {
-    // 暗墙揭示后是黄墙，永远不可通；单向箭头单独在 reachSet 里判方向。
-    if (/Wall$/.test(info.name) || info.name === 'darkWall') return false;
-    if (SOLID_TERRAINS.has(info.name) && !removable.has(`${x},${y}`)) return false;
-    // 塌方路面（rubble）：引擎里是非实心的 terrains 装饰，撞上去挡住并提示；
-    // 有 removeMapBlock 拆它的（MT4 小偷用榔头修 18 层路面）算事后可通。
-    if (info.name === 'rubble' && !removable.has(`${x},${y}`)) return false;
-    return true;
-  }
+  const { type, name } = info;
+  // 暗墙揭示后是黄墙，永远不可通；单向箭头单独在 reachSet 里判方向。
+  if (/Wall$/.test(name) || name === 'darkWall') return false;
+  // 实心门：非 removable 不可通；有开路事件拆掉后才算通路。
+  if (SOLID_TERRAINS.has(name) && !removable.has(`${x},${y}`)) return false;
+  // 塌方路面（rubble）：引擎里是非实心的 terrains 装饰，撞上去挡住并提示；
+  // 有 removeMapBlock 拆它的（MT4 小偷用榔头修 18 层路面）算事后可通。
+  if (name === 'rubble' && !removable.has(`${x},${y}`)) return false;
+  // 钥匙门：开完即可通行。
+  if (KEY_DOORS.has(name)) return true;
   // 星星/熔岩这类动画装饰平时不可踩；被 removeMapBlock 清掉后就是通路
   // （MT4 小偷修 MT18 路面的 (6,9)/(6,10) 就是这种）。
-  if (info.type === 'animates') return removable.has(`${x},${y}`);
+  if (type === 'animates') return removable.has(`${x},${y}`);
   return true;
 }
 

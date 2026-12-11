@@ -96,7 +96,8 @@ export function isSolidBlock(block) {
   if (type === "boss") {
     return true;
   }
-  if (type === "terrains" && isSolidTerrain(name)) {
+  // 门：图集已迁到 animates，实心判定按规则表 solid，不再绑定 terrains 类型。
+  if ((type === "terrains" || type === "animates") && isSolidTerrain(name)) {
     return true;
   }
   return false;

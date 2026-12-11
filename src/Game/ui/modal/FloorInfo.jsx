@@ -182,7 +182,7 @@ export default {
         Object.keys(gain).forEach((key) => {
           gain[key] += one[key];
         });
-      } else if (info.type === "terrains") {
+      } else if (info.type === "terrains" || info.type === "animates") {
         if (info.name === "yellowDoor") {
           doors.yellow += 1;
         } else if (info.name === "blueDoor") {

@@ -26,12 +26,12 @@ id,type,name
 71,items,wand0
 72,items,wand1
 73,items,wand2
-81,terrains,yellowDoor
-82,terrains,blueDoor
-83,terrains,redDoor
+81,animates,yellowDoor
+82,animates,blueDoor
+83,animates,redDoor
 84,terrains,rubble
-85,terrains,specialDoor
-86,terrains,steelDoor
+85,animates,specialDoor
+86,animates,steelDoor
 87,terrains,upFloor
 88,terrains,downFloor
 89,terrains,darkWall

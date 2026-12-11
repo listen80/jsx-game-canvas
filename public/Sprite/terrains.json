@@ -19,26 +19,6 @@
     "id": "upFloor",
     "tileId": 24
   },
-  "yellowDoor": {
-    "id": "yellowDoor",
-    "tileId": 25
-  },
-  "blueDoor": {
-    "id": "blueDoor",
-    "tileId": 26
-  },
-  "redDoor": {
-    "id": "redDoor",
-    "tileId": 27
-  },
-  "specialDoor": {
-    "id": "specialDoor",
-    "tileId": 29
-  },
-  "steelDoor": {
-    "id": "steelDoor",
-    "tileId": 30
-  },
   "rubble": {
     "id": "rubble",
     "tileId": 31
