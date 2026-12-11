@@ -64,8 +64,8 @@ id,type,name
 301,npcs,businessMan
 302,npcs,thief
 303,npcs,fairy
-304,npcs,dancer
-305,npcs,martialMaster
+304,npcs,shieldSoldier
+305,npcs,knight
 307,npcs,princess
 308,npcs,child
 400,boss,magicDragon

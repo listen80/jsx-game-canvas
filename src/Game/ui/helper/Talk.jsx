@@ -35,8 +35,8 @@ const NPC_NAMES = {
   thief: "小偷",
   fairy: "仙子",
   princess: "公主",
-  martialMaster: "武师",
-  dancer: "舞娘",
+  knight: "骑士",
+  shieldSoldier: "盾牌兵",
   child: "小孩",
 };
 
