@@ -93,7 +93,7 @@ export default {
         // 战败换层的 gotoMap 会在换层前重拍自动存档——那样开打前的快照就被
         // 覆盖成战败后的惨状。跳过这次重拍，第 4 位自动存档保持在开打前。
         this.$state.skipAutoOnce = true
-        this.$event.emit('gotoMap', { mapId: 'MT0', position: { x: 6, y: 10 } })
+        this.$event.emit('gotoMap', { mapId: 'MT0', position: { x: 5, y: 9 } })
       } else if (this.stalemate) {
         // 僵局：双方都破不了防，伤害恒为 0。允许撤退，敌人保留、事件链不推进
         this.$event.emit('message', '攻击不足，已撤退')

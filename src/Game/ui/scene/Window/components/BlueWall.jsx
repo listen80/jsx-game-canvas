@@ -1,3 +1,5 @@
+const VERTICAL_WALLS = [0, 5, 17, 22];
+
 export default {
   render() {
     return (
@@ -11,16 +13,14 @@ export default {
           size={{ width: this.$config.screen.width, height: 1 }}
           bgImage="Background/blueWall"
         ></view>
-        <view
-          position={{ y: 1 }}
-          size={{ width: 1, height: this.$config.screen.height - 2 }}
-          bgImage="Background/blueWall"
-        ></view>
-        <view
-          position={{ x: this.$config.screen.width - 1, y: 1 }}
-          size={{ width: 1, height: this.$config.screen.height - 2 }}
-          bgImage="Background/blueWall"
-        ></view>
+        {VERTICAL_WALLS.map((vx) => (
+          <view
+            key={vx}
+            position={{ x: vx, y: 1 }}
+            size={{ width: 1, height: this.$config.screen.height - 2 }}
+            bgImage="Background/blueWall"
+          ></view>
+        ))}
       </>
     );
   },

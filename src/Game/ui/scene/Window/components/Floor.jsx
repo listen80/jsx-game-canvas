@@ -22,12 +22,12 @@ const easeStep = (p) => p * p * (3 - 2 * p);
 export default {
   name: "Floor",
   onCreate() {
-    this.position = { x: 5, y: 0 };
+    this.position = { x: 6, y: 1 };
     this.mapContainerProps = {
       position: this.position,
       size: {
-        width: 13,
-        height: 13,
+        width: 11,
+        height: 11,
       },
       // 引擎据此在这个容器内部绘制粒子与光照暗角：坐标与图块同系，
       // 且被后渲染的对话/弹窗/消息层正常遮挡（弹窗不再被压暗）。
