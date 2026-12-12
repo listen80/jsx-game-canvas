@@ -21,6 +21,17 @@ export default class Draw {
       // 换算，目标矩形仍用设计坐标（由外层 setTransform 统一缩放到物理像素）。
       // 普通 PNG 图集没有该标记，倍率恒为 1，行为完全不变。
       const rasterScale = imgElement.$rasterScale || 1;
+      // 整图（如存档楼层预览离屏 canvas）不是图集：源矩形取整幅，不按格切片。
+      if (imgElement.$wholeImage) {
+        context.drawImage(
+          imgElement,
+          offsetX * pixelRatio,
+          offsetY * pixelRatio,
+          width * pixelRatio,
+          height * pixelRatio
+        );
+        return;
+      }
       context.drawImage(
         imgElement,
         sx * pixelRatio * rasterScale,
