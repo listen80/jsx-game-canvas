@@ -36,7 +36,7 @@ const NPC_NAMES = {
   fairy: "仙子",
   princess: "公主",
   knight: "骑士",
-  shieldSoldier: "盾牌兵",
+  shieldSoldier: "步兵",
   child: "小孩",
 };
 
