@@ -62,7 +62,7 @@ const DEFEAT_ANIM_MS = 520;
 // 按 32px 抽 boss 帧只能切到左上角一小块，MT24 的魔龙就显示成一个红斑。
 const FRAME_SCALE = { boss: 3 };
 
-function transform(value, $loader) {
+export function transform(value, $loader) {
   const mapInfo = $loader.getResource("mapping")[value];
   // 数据竞态 / 脏格值在 mapping 里查不到时，先按空图元返回，不能直接解构崩溃。
   if (!mapInfo) {

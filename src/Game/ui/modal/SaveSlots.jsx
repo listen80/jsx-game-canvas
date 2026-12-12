@@ -12,6 +12,7 @@ import { listSlots, exportSave, importSave, AUTO_SLOT_INDEX, SLOT_COUNT } from "
 import { getFloorName } from "@/utils/floorName";
 import { isOutsidePanel } from "@/utils/modals";
 import openImportDialog from "@/utils/importDialog";
+import { renderSavePreview, previewFingerprint } from "@/utils/savePreview";
 
 // 存档 / 读档共用一个弹窗：走马灯一次只展示当前选中的槽位，左右箭头切换，
 // 避免四个卡片连同图片同时渲染造成卡顿。每个槽位：标题 + 时间 + 四行数值。
@@ -26,12 +27,19 @@ const ARROW_Y = 2.5;
 // 卡片内统一左/右内边距；标题与数值列共用 PAD_X，时间贴右边距对齐。
 const PAD_X = 0.5;
 const TIME_W = 3.2;
-const STATS_X = PAD_X;
+// 左侧实时地图缩略图（正方，避免整层被拉伸变形），数值列在其右侧。
+const THUMB_X = PAD_X;
+const THUMB_Y = 1.2;
+const THUMB_W = 2.0;
+const THUMB_H = 2.0;
+const STATS_X = 3.0;
 const ROW_GAP = 0.5;
 
 export default {
   onCreate() {
     this.currentIndex = 0;
+    // 内存内的离屏地图预览缓存：{ [index]: { fp, ready } }，不写入存档 / 本地存储。
+    this.previewCache = Object.create(null);
   },
 
   isSaveMode() {
@@ -134,6 +142,29 @@ export default {
     return getFloorName(mapId, maps[mapId]);
   },
 
+  // 按存档快照实时栅格化所在楼层为离屏小图，注册进图片表供缩略图取用。
+  // 图集未就绪返回 null 待下一帧重试；指纹不变则复用缓存，不重复栅格化。
+  ensurePreview(index, save) {
+    if (!save) {
+      return null;
+    }
+    const key = `savePreview${index}`;
+    const fp = previewFingerprint(save);
+    const cached = this.previewCache[index];
+    if (cached && cached.fp === fp && cached.ready) {
+      return key;
+    }
+    const canvas = renderSavePreview(this.$loader, save, 16);
+    if (!canvas) {
+      this.previewCache[index] = { fp, ready: false };
+      return null;
+    }
+    const images = this.$loader.getResource("image") || {};
+    images[key] = canvas;
+    this.previewCache[index] = { fp, ready: true };
+    return key;
+  },
+
   renderLine(x, y, width, text, color = PANEL.text, font = SECTION_FONT, height = 0.44) {
     return (
       <view
@@ -149,10 +180,10 @@ export default {
   renderStats(data, hero) {
     return (
       <>
-        {this.renderLine(STATS_X, 1.15, 6.0, `楼层　${this.floorName(data.mapId)}`)}
-        {this.renderLine(STATS_X, 1.77, 6.0, `等级　${hero.lv || 0}`)}
-        {this.renderLine(STATS_X, 2.39, 6.0, `金币　${data.money || 0}`)}
-        {this.renderLine(STATS_X, 3.01, 6.0, `经验　${hero.exp || 0}`)}
+        {this.renderLine(STATS_X, 1.15, 9.5, `楼层　${this.floorName(data.mapId)}`)}
+        {this.renderLine(STATS_X, 1.77, 9.5, `等级　${hero.lv || 0}`)}
+        {this.renderLine(STATS_X, 2.39, 9.5, `金币　${data.money || 0}`)}
+        {this.renderLine(STATS_X, 3.01, 9.5, `经验　${hero.exp || 0}`)}
       </>
     );
   },
@@ -162,6 +193,7 @@ export default {
     const hero = (data && data.hero) || {};
     const isAuto = index === AUTO_SLOT_INDEX;
     const title = isAuto ? "自动存档" : `存档 ${index + 1}`;
+    const previewKey = slot ? this.ensurePreview(index, data) : null;
 
     return (
       <view
@@ -181,7 +213,23 @@ export default {
         ) : null}
 
         {slot ? (
-          this.renderStats(data, hero)
+          <>
+            <view
+              position={{ x: THUMB_X, y: THUMB_Y }}
+              size={{ width: THUMB_W, height: THUMB_H }}
+              bgColor={PANEL.emptyBg}
+              border={BUTTON_BORDER}
+            >
+              {previewKey ? (
+                <view
+                  image={previewKey}
+                  position={{ x: 0, y: 0 }}
+                  size={{ width: THUMB_W, height: THUMB_H }}
+                />
+              ) : null}
+            </view>
+            {this.renderStats(data, hero)}
+          </>
         ) : (
           <view
             text={isAuto ? "暂无自动存档" : "空存档 · 点击下方按钮保存"}
