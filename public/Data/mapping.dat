@@ -5,6 +5,7 @@ id,type,name
 5,terrains,downFloor
 6,terrains,darkWall
 11,terrains,specialWall
+12,terrains,sealedFloor
 100,items,yellowKey
 101,items,blueKey
 102,items,redKey

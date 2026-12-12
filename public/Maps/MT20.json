@@ -170,7 +170,23 @@
     {
       "x": 5,
       "y": 7,
+      "value": 12,
+      "unless": "flags.crossGiven:-1",
+      "events": [
+        {
+          "type": "requireFlag",
+          "data": {
+            "check": "flags.crossGiven:-1",
+            "message": "这道楼梯被封印着，去把十字架交给仙子，或许能解开它。"
+          }
+        }
+      ]
+    },
+    {
+      "x": 5,
+      "y": 7,
       "value": 4,
+      "when": "flags.crossGiven:-1",
       "events": [
         {
           "type": "loadMap",

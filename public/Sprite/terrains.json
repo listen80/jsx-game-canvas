@@ -4,5 +4,6 @@
   "downFloor": {},
   "upFloor": {},
   "rubble": {},
-  "specialWall": {}
+  "specialWall": {},
+  "sealedFloor": {}
 }
