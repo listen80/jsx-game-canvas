@@ -1,15 +1,6 @@
 import * as save from "@/utils/save";
 import { isOutsidePanel } from "@/utils/modals";
 import {
-  isRecording,
-  isReplaying,
-  hasRecording,
-  startRecording,
-  stopRecording,
-  playRecording,
-} from "@/utils/recording";
-
-import {
   PANEL,
   PANEL_BORDER,
   BUTTON_BORDER,
@@ -132,21 +123,6 @@ export default {
     this.$event.emit("message", "行走速度：" + next.label);
   },
 
-  onRecord(e) {
-    e.cancelBubble = true;
-    const action = e.props?.recordAction;
-    if (action === "toggle") {
-      if (isRecording()) {
-        stopRecording(this.$event);
-      } else {
-        // 带上 $state：录制时要把起点存档一起存下来，回放才能自动复原
-        startRecording(this.$event, this.$state);
-      }
-    } else if (action === "play") {
-      playRecording(this.$event);
-    }
-  },
-
   onClose(e) {
     if (e) {
       e.cancelBubble = true;
@@ -233,49 +209,10 @@ export default {
     );
   },
 
-  renderRecordRow(y, rowIndex) {
-    const recording = isRecording();
-    const replaying = isReplaying();
-    const canPlay = hasRecording() && !recording && !replaying;
-    return (
-      <view
-        position={{ x: 0.5, y }}
-        size={{ width: 12, height: ROW_H }}
-        bgColor={rowIndex % 2 ? PANEL.stripe : undefined}
-      >
-        <view
-          text={replaying ? "回放中" : recording ? "录制中" : "输入序列录像"}
-          position={{ x: 0.25, y: 0 }}
-          size={{ width: 4.5, height: ROW_H }}
-          style={{ font: SECTION_FONT, textAlign: "left", fillStyle: recording ? PANEL.gold : PANEL.text }}
-        />
-        <view
-          text={recording ? "停存" : "录制"}
-          recordAction="toggle"
-          position={{ x: 5.0, y: 0.06 }}
-          size={{ width: 2.9, height: 0.6 }}
-          bgColor={recording ? PANEL.goldBg : PANEL.offBg}
-          border={recording ? ACTIVE_BORDER : BUTTON_BORDER}
-          style={{ font: SMALL_FONT, fillStyle: recording ? PANEL.gold : PANEL.text }}
-          onClick={this.onRecord}
-        />
-        <view
-          text="回放"
-          recordAction="play"
-          position={{ x: 9.0, y: 0.06 }}
-          size={{ width: 2.4, height: 0.6 }}
-          bgColor={canPlay ? PANEL.onBg : PANEL.offBg}
-          border={BUTTON_BORDER}
-          style={{ font: SMALL_FONT, fillStyle: canPlay ? PANEL.on : PANEL.muted }}
-          onClick={this.onRecord}
-        />
-      </view>
-    );
-  },
-
   render() {
     const width = 13;
-    const height = 13.6;
+    // 内容末行（商店全开）底部 11.45，下留 0.55 边距。
+    const height = 12.0;
     // 供 onPanelClick 复算面板矩形（见 isOutsidePanel）
     this.panelSize = { width, height };
     const settings = this.getSettings();
@@ -320,16 +257,6 @@ export default {
         {this.renderToggleRow(9.29, "洞察全开", "directInsight", !!settings.directInsight, 7)}
         {this.renderToggleRow(10.01, "罗盘全开", "freeCompass", !!settings.freeCompass, 8)}
         {this.renderToggleRow(10.73, "商店全开", "openAllShops", !!settings.openAllShops, 9)}
-
-        {this.renderSection(11.45, "录 像")}
-        {this.renderRecordRow(12.1, 10)}
-
-        <view
-          text="提示：录像会连起点存档一起保存，回放自动从录制时的状态重演"
-          position={{ x: 0.5, y: 13.0 }}
-          size={{ width: 12, height: 0.5 }}
-          style={{ font: SMALL_FONT, textAlign: "left", fillStyle: PANEL.muted }}
-        />
       </view>
     );
   },
