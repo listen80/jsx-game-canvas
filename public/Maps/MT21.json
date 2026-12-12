@@ -167,22 +167,7 @@
         }
       ]
     },
-    {
-      "x": 5,
-      "y": 6,
-      "value": 11,
-      "unless": "flags.crossGiven:-1",
-      "events": [
         {
-          "type": "requireFlag",
-          "data": {
-            "check": "flags.crossGiven:-1",
-            "message": "禁止入内。去问问仙子，有没有办法消除这道障碍。"
-          }
-        }
-      ]
-    },
-    {
       "x": 5,
       "y": 1,
       "value": 207,
