@@ -24,8 +24,8 @@ const SEC_H = 0.55;
 const ROW_H = 0.72;
 const GAP = 0.1;
 
-// 设置面板：声音 / 画面 / 操作三个分区，开关与速度都可直接点选。
-// 运行时读 save.settings，改动另存到独立 localStorage 键（不随存档走）；
+// 设置面板：声音 / 画面 / 操作 / 测试四个分区，开关与速度都可直接点选。
+// 设置随存档走：改动直接挂在 save.settings 上，跟存档一起存读（saveSettings 不再写独立键）；
 // 点按钮或「返回」关闭。
 export default {
   getSettings() {

@@ -18,17 +18,18 @@
 ## 1. 快速开始
 
 ```bash
-yarn install
-yarn start     # 开发模式，http://localhost:9008
-yarn build     # 生产构建，输出到 public/Bundle/
-yarn lint
+npm install    # 或 yarn install
+npm start      # 开发模式，http://localhost:9008
+npm run build  # 生产构建，输出到 public/Bundle/
+npm run lint   # 代码风格检查
+npm run check  # 27 层地图数据体检
 ```
 
-用 npm 也行：`npm install` / `npm start` / `npm run build` / `npm run check`（`check` 跑 27 层地图数据体检）。
+脚本对 yarn / npm 通用：`yarn start` / `yarn build` / `yarn lint` 等价于上面的 `npm` 命令。
 
 - **必须通过 HTTP 访问**。`src/Engine/index.js` 的 `checkRunTime()` 只拒绝 `file:` 协议，其余按 `fetch / Promise / requestAnimationFrame / Canvas 2D` 能力检测（不依赖 `navigator.userAgentData`，Firefox / Safari 也能运行）；直接双击 `public/index.html` 会弹窗报错。
-- `yarn start` 使用 `rollup-plugin-serve`，以 `public/` 为静态根目录。
-- `public/Bundle/` 里已有构建产物（`Engine.js`、`Game.js` 及 sourcemap），因此 `public/` 可以直接当静态站点托管。
+- `npm start` 使用 `rollup-plugin-serve`，以 `public/` 为静态根目录。
+- `public/Bundle/` 里提交了生产构建产物（`Engine.js`、`Game.js`，terser 压缩、不带 sourcemap），因此 `public/` 可以直接当静态站点托管；克隆后如需重打包再跑 `npm run build`。
 - 入口是 `public/index.html`：先用 importmap 把裸说明符 `Engine` 映射到独立编译的引擎产物，再挂载游戏。
 
 ```html
@@ -44,7 +45,7 @@ yarn lint
 </script>
 ```
 
-- 构建为 Rollup 多入口：`Engine` 和 `Game` 分别打包。`Engine` 在 Rollup 侧标记为 `external`，打包时不内联引擎代码，`Game.js` 里的 `import { ... } from "Engine"` 原样保留，由浏览器端 importmap 解析；生产用 terser 压缩，开发用 sourcemap 并启动本地服务。`@` 别名指向 `src/Game`。
+- 构建为 Rollup 多入口：`Engine` 和 `Game` 分别打包。`Engine` 在 Rollup 侧标记为 `external`，打包时不内联引擎代码，`Game.js` 里的 `import { ... } from "Engine"` 原样保留，由浏览器端 importmap 解析；生产用 terser 压缩，`sourcemap` 关闭（`@` 别名指向 `src/Game`）。
 
 ## 2. 技术栈
 
@@ -55,7 +56,7 @@ yarn lint
 | 渲染 | Canvas 2D，逻辑坐标以「格」为单位，`pixelRatio = 32` |
 | 状态 | 普通对象 `$state.save`，无状态管理库 |
 | 存档 | `localStorage`（`game` + `gameSlots`） |
-| 资源 | 静态 JSON / CSV 文本 / PNG 图集 / MP3，全部 `fetch` 加载 |
+| 资源 | 静态 JSON / CSV 文本 / SVG 图集 / MP3，全部 `fetch` 加载 |
 | 音频 | `Audio` 对象封装（`Sound`，可开关 BGM/音效） |
 
 逻辑屏幕为 **23 × 13 格**（`config.json`），对应 736 × 416 像素；地图区域是其中 13 × 13 格，位于 x=5 起始处。`public/index.html` 在窄屏（≤575px）用 CSS 把画布旋转 90° 以适配手机横屏。
@@ -91,7 +92,8 @@ src/
                           keyboard / mapBlocks / stairs / floorName / rank
 public/
   config.json             游戏总配置：标题、屏幕、初始存档、楼层表、资源清单
-  Maps/                   MT0（序章）、MT1~MT24、MT23e/s/w 分支地图 JSON，另有示例过场 MT_MOVIE.json
+  Maps/                   MT_START（序章过场）、MT0（序章）、MT1~MT24、MT23e/s/w 分支地图，
+                          另有结局过场 MT_END 与示例过场 MT_MOVIE.json
   Shops/                  6 个商店 JSON
   Data/                   mapping.dat（图元映射）、propertyNames.json
   Sprite/                 图集 SVG + .json 属性表（enemys/items/animates/icons/npcs/terrains/boss）
@@ -201,8 +203,13 @@ public/
 
 ### 4.5 玩法与数值
 
-- 主角属性：`lv / hp / atk / def / exp / money`，外加黄、蓝、红三种钥匙；存档里还有 `floors`、`shops`、`flags`、`mapsDestroyTerrains`、`failedMonsters`（战败过的怪物，禁止再次攻击）、`killedMonsters`（击杀记录，供洞察判断存活），以及设置 `settings`（BGM/音效/FPS/行走速度/作弊模式/快速战斗）和统计 `stats`（击杀、步数、探索楼层、开始时间）。
-- 作弊模式：**默认关闭**，在设置面板里开启后，地图区域内按鼠标右键（移动端长按）即可瞬移到该格——不寻路、不受墙阻挡、不计步数，落格后照常触发该格事件（楼梯/道具/NPC/怪物）。传送本身不弹消息，目标格自身事件（拾取/开门/战斗/换层）的提示照常。右键事件由 `EventStream` 的 `ContextMenu` 映射产生，画布上已阻止浏览器默认菜单。
+- 主角属性：`lv / hp / atk / def / exp / money`，外加黄、蓝、红三种钥匙；存档里还有 `floors`、`shops`、`flags`、`mapsDestroyTerrains`、`failedMonsters`（战败过的怪物，禁止再次攻击）、`killedMonsters`（击杀记录，供洞察判断存活），以及设置 `settings`（BGM/音效/FPS/行走速度/快速战斗，外加五个测试开关：无视障碍/无敌模式/洞察全开/罗盘全开/商店全开）和统计 `stats`（击杀、步数、探索楼层、开始时间）。
+- 测试区开关：**默认全部关闭**，随存档一起存读，在设置面板「测试」分区逐项点选——
+  - **无视障碍**（`cheatMode`）：地图区域内按鼠标右键（移动端长按）即可瞬移到目标格，不寻路、不受墙阻挡、不计步数，落格后照常触发该格事件（楼梯/道具/NPC/怪物）。传送本身不弹消息，目标格自身事件的提示照常。右键事件由 `EventStream` 的 `ContextMenu` 映射产生，画布上已阻止浏览器默认菜单。
+  - **无敌模式**（`invincible`）：开战即一击必杀，直接结算胜利。
+  - **洞察全开**（`directInsight`）：免圣光徽（`items.book`），洞察图鉴直接可用。
+  - **罗盘全开**（`freeCompass`）：免风之罗盘（`items.compass`），罗盘列出配置全部楼层。
+  - **商店全开**（`openAllShops`）：免进店记录门槛，列出并可进入所有店铺。
 - 战斗：`Battle.calc()` 双方交替出手，伤害为 `max(攻击 - 防御, 0)`；敌人死亡后把 `exp`、`money` 结算给主角并显示胜利提示。战败时血量保留一半（最低 100）、显示「战斗失败」，随后被送回序章 MT0；该怪物按地图格键写入 `save.failedMonsters` 并灰显，之后**禁止再次攻击**（点击弹「曾让你战败，无法再次攻击」，主角不会踏上怪物格）。开战前 `utils/battle.js` 的 `predictBattle()` 会预估耗血：破不了防或预估掉血 ≥ 当前生命时直接拦下，不进战斗；设置里可开「快速战斗」跳过面板直接结算。
 - 寻路：`utils/physics.findPath()` 是四方向 BFS，返回带方向标记 `sy` 的路径；`Floor` 沿路径逐格补间，`Hero` 只负责按 `heroView`/`heroFrame` 渲染。`Floor.findPathTo()` 会把楼梯格与实心交互块（NPC、门）当作障碍，避免顺路踩上楼梯换层、或从 NPC 身上穿过去；目标格本身由 BFS 放行，所以点楼梯、点 NPC 仍会走到位再触发对应事件。
 - 地图交互（先移动、后事件）：点击图块经 `EventBlock.onClick()` 把坐标交给本层 `Floor.interactBlock()`，点击空地经 `onMapClick()`——两条入口统一走 BFS 寻路 + 逐格补间，**先走到目标格、落格后（`updateTween()` 的 `pendingInteract`）才调 `EventBlock.onBump()`**。移动端触摸与桌面端鼠标在引擎层已统一为 `onClick`，因此移动与桌面行为完全一致。墙/越界/寻路失败弹 message tips 且不移动；门特殊处理（门前判钥匙，无钥匙弹 tips 不进入）。`onBump()` 按图元类型分派——敌人战斗、道具拾取或改属性、门消耗对应钥匙、楼梯换层，事件都在主角已站上该格后发生。
@@ -212,7 +219,7 @@ public/
 
 - **存档槽**：`localStorage.gameSlots` 存 4 个槽位（`SLOT_COUNT = 4`），每项 `{save, shot, savedAt}`；第 4 位是自动存档（`AUTO_SLOT_INDEX = SLOT_COUNT - 1`），在战斗、开门、换层等关键操作前自动写入。换层时的快照刻意挪到「进入新层、画面渲染完成」之后拍，缩略图才是新楼层。
 - **镜像与「继续」**：写槽位时同步写 `localStorage.game` 作为「最近存档」镜像；标题页「继续」优先读镜像，镜像缺失时回退到最近写入的槽位，保证「高亮继续」与「点得动继续」一致。
-- `config.save` 默认层是 `MT0`（序章），出生点 `(6,10)`，主角初始 `hp:1000 / atk:10 / def:10`。读档时与模板合并，旧存档缺的新字段由模板补齐。换层时 `gotoMap` 同步 `$state.save.mapId`，存档不会回错层；`Loader.loadMap()` 会把 `loading` 置 true，换层期间显示 Loading 场景。
+- `config.save` 初始 `mapId` 是 `MT_START`（序章传说过场），按钮「去救公主」后载入 `MT0`，主角出生点 `(5,9)`，初始 `hp:1000 / atk:10 / def:10`。读档时与模板合并，旧存档缺的新字段由模板补齐。换层时 `gotoMap` 同步 `$state.save.mapId`，存档不会回错层；`Loader.loadMap()` 会把 `loading` 置 true，换层期间显示 Loading 场景。
 
 ---
 
@@ -248,7 +255,7 @@ public/
 | 界面配色 / 字号 / 边框 | `src/Game/ui/modal/theme.js`（全局唯一令牌源） |
 | 渲染与输入 | `src/Engine/core/Render.js`、`Draw.js`、`EventStream.js`；偏移换算见 `src/Engine/utils/layout.js` |
 | 键盘控制 | `src/Game/utils/keyboard.js`（方向键移动、Enter/空格交互、弹窗内 ↑↓ 选择/回车确认、Esc 取消/无弹窗时打开关于、对话中空格翻页） |
-| 作弊模式（右键瞬移 / 移动端长按） | `EventStream.js` 的 `ContextMenu` 映射 + `Floor.onContextMenu()`；开关在 `Config.jsx`，存于 `save.settings.cheatMode` |
+| 无视障碍（右键瞬移 / 移动端长按） | `EventStream.js` 的 `ContextMenu` 映射 + `Floor.onContextMenu()`；开关在 `Config.jsx`，存于 `save.settings.cheatMode` |
 | 主角朝向 / 动画 | `src/Game/ui/event/Hero.jsx`；精灵图 `public/Image/Characters/hero.svg`（4 行朝向 × 4 列帧） |
 | 怪物 / NPC 帧动画 | `EventBlock.jsx` 的 `transform()` 帧数表、`onCreate()` 的 `createLoop`、`render()` 的 `sposition.sx` |
 | 换层重建（避免图块错位） | `events/common.js` 的 `gotoMap()` + `<Window key=mapId:epoch>` / `<Floor key={mapId}>` / `<EventBlock key={getKey(...)}>` |
@@ -267,8 +274,11 @@ public/
 | --- | --- |
 | [`PROCESS.md`](PROCESS.md) | 一页纸现状：工程坐标、资产盘点、已完成模块、主线覆盖、已知缺口与下一步 |
 | [`docs/开发日志与进度.md`](docs/开发日志与进度.md) | 过程记录：逐轮实测结论、修复过的缺陷、代码优化清单 |
-| [`docs/变更说明-2026-12-07.md`](docs/变更说明-2026-12-07.md) | 按条目编号的逐日变更说明（当日最新，含每项的做法与验收） |
+| [`docs/变更说明-2026-12-08.md`](docs/变更说明-2026-12-08.md) | 按条目编号的逐日变更说明（当日最新，含每项的做法与验收） |
+| [`docs/变更说明-2026-12-07.md`](docs/变更说明-2026-12-07.md) | 前一日的逐条变更说明 |
 | `docs/变更说明-2026-12-05/06.md` | 更早两天的逐条变更说明 |
+| [`docs/复查报告-2026-12-06.md`](docs/复查报告-2026-12-06.md) | 阶段性复查结论与遗留问题清单 |
 | [`docs/地图生成指南.md`](docs/地图生成指南.md) | 地图 JSON 字段、图元 ID、事件 DSL 写法 |
 | [`docs/静态资源使用.md`](docs/静态资源使用.md) | 图集 / 图片 / 音频 / 字体等资源清单与加载方式 |
 | [`docs/地图审查报告.md`](docs/地图审查报告.md) | 27 张地图的数据体检结论 |
+| [`docs/无敌模式改动与验证报告.docx`](docs/无敌模式改动与验证报告.docx) | 无敌模式改动点与实测验证记录 |

@@ -71,7 +71,7 @@
     "showFps": false,
     "stepMs": 140,
     "cheatMode": false,
-    "freeAccess": false,
+    "freeCompass": false,
     "directInsight": false,
     "openAllShops": false,
     "quickBattle": false,

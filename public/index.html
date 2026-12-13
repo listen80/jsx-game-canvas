@@ -19,7 +19,7 @@
     <!-- QQ应用模式 -->
     <meta name="x5-page-mode" content="app" />
 
-    <title>Game</title>
+    <title>魔塔</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <link rel="icon" href="favicon.ico" />
     <style>
@@ -107,13 +107,13 @@
     <script type="importmap">
       {
         "imports": {
-          "Engine": "./Bundle/Engine.js"
+          "Engine": "./Bundle/Engine.js?v=16"
         }
       }
     </script>
     <script type="module">
-      import Engine from "./Bundle/Engine.js";
-      import GameApp from "./Bundle/Game.js";
+      import Engine from "./Bundle/Engine.js?v=16";
+      import GameApp from "./Bundle/Game.js?v=16";
       window.game = new Engine(GameApp);
     </script>
     <!-- <script src="Bundle/Game.js"></script> -->
