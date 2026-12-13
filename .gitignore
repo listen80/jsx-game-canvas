@@ -33,6 +33,8 @@ bundle.js
 .vscode/
 .workbuddy
 docs/screenshots
+Temp/
+output/
 
 # 生产包不带 sourcemap（rollup.config.js 已设 sourcemap:false）
 public/Bundle/*.map
