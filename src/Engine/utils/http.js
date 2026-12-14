@@ -13,7 +13,7 @@ function fetchWithTimeout (url) {
   const clear = () => clearTimeout(timer)
   return fetch(url, { signal: controller.signal }).then(
     (response) => { clear(); return response },
-    (error) => { clear(); throw error }
+    (error) => { clear(); throw error },
   )
 }
 

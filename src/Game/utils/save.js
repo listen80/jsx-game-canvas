@@ -1,5 +1,5 @@
-import { setStorage, getStorage, clone } from "Engine"
-import { convertPropertyStr, isMultiply } from "@/utils/format"
+import { setStorage, getStorage, clone } from 'Engine'
+import { convertPropertyStr, isMultiply } from '@/utils/format'
 
 // 24 层早期拆成 MT24 / MT24s 两张地图（魔龙 / 血影），现在只有一张 MT24，
 // Boss 由地图事件按 flags.sealOpen 二选一。旧存档若还指向已删除的 MT24s，
@@ -27,7 +27,7 @@ const toPersistable = (save) => {
     delete copy[field]
   })
   // 已下线的聚合开关（全图开放）：旧档可能残留该布尔，落盘时一并剥离，不再随存档复制。
-  if (copy.settings && typeof copy.settings === "object") {
+  if (copy.settings && typeof copy.settings === 'object') {
     delete copy.settings.freeAccess
   }
   // 击杀记录只存存在标记；战败记录只留战力快照，剥离没有读取点的名称/时间戳。
@@ -272,7 +272,7 @@ export const setSave = ($state, data, next) => {
 // 限时条件：DSL 里写 timeLimit:N（单位秒），语义是「开局至今不超过 N 秒」。
 // 这是纯判定用的伪字段，不落在 save 里，也不参与 setSave——否则会写进存档
 // 并在下次读档后残留一个毫无意义的数值。
-export const TIME_LIMIT_KEY = "timeLimit"
+export const TIME_LIMIT_KEY = 'timeLimit'
 
 // 游戏时长（秒）。以 stats.startedAt 为起点：开局写入、读档沿用存档里的值，
 // 所以读档不能用来规避限时。缺失 startedAt（极旧存档）按 0 处理。
@@ -289,7 +289,7 @@ export const checkSave = ($state, data) => {
     const entries = Object.entries(keyValues)
     // timeLimit 没有命名空间（形如 timeLimit:1500，context 为空串）。
     // 超时直接判不满足，其余字段继续按「够扣」语义检查。
-    const limit = context === ""
+    const limit = context === ''
       ? entries.find(([key]) => key === TIME_LIMIT_KEY)
       : null
     if (limit && elapsedSeconds($state) > limit[1]) {

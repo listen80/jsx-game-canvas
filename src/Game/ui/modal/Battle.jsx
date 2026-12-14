@@ -1,6 +1,6 @@
-import { clone } from "Engine";
-import { markBattleFailed, markBattleKilled, getOpeningDamage, describeSpecial, isInvincible } from "@/utils/battle";
-import { playDefeatAnimOnBlock } from "@/utils/block";
+import { clone } from 'Engine'
+import { markBattleFailed, markBattleKilled, getOpeningDamage, describeSpecial, isInvincible } from '@/utils/battle'
+import { playDefeatAnimOnBlock } from '@/utils/block'
 import {
   PANEL,
   PANEL_BORDER,
@@ -9,10 +9,10 @@ import {
   SECTION_FONT,
   LIST_FONT,
   BUTTON_FONT,
-} from "@/ui/modal/theme";
+} from '@/ui/modal/theme'
 
-const WIDTH = 11;
-const HEIGHT = 11;
+const WIDTH = 11
+const HEIGHT = 11
 
 export default {
   onCreate () {
@@ -42,7 +42,7 @@ export default {
     }
 
     // 11×11 方形面板，在 23×13 的屏幕上水平、垂直都居中
-    const { width, height } = this.$config.screen;
+    const { width, height } = this.$config.screen
     this.styles = {
       battle: {
         x: (width - WIDTH) / 2,
@@ -132,7 +132,7 @@ export default {
     if (this.invincible && enemy.hp > 0) {
       this.tick++
       if (this.tick === tick) {
-        this.$sound && this.$sound.play("se", "attack.mp3");
+        this.$sound && this.$sound.play('se', 'attack.mp3')
         enemy.hp = 0
         const { exp, money } = enemy
         hero.exp += exp
@@ -155,7 +155,7 @@ export default {
       this.tick++
       if (this.tick === tick) {
         // 本回合有攻击动作，播挥击音（无论是否破防，出手即响）
-        this.$sound && this.$sound.play("se", "attack.mp3");
+        this.$sound && this.$sound.play('se', 'attack.mp3')
         if (this.turn) {
           const atk = enemy.atk - hero.def
           if (atk > 0 && !this.invincible) {
@@ -226,8 +226,8 @@ export default {
     const hero = this.$state.save.hero
     const s = this.styles.battle
     // 图集行序按表内键下标取（记录里不再存冗余 sy），按 enemy.id 回查行号
-    const enemysTable = this.$loader.getResource("sprites").enemys || {};
-    const enemyRow = enemy.id ? Math.max(0, Object.keys(enemysTable).indexOf(enemy.id)) : 0;
+    const enemysTable = this.$loader.getResource('sprites').enemys || {}
+    const enemyRow = enemy.id ? Math.max(0, Object.keys(enemysTable).indexOf(enemy.id)) : 0
 
     return (
       <view
@@ -317,4 +317,3 @@ export default {
     )
   },
 }
-

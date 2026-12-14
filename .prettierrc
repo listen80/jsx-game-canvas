@@ -1,5 +1,10 @@
 {
-  "jsxBracketSameLine": false,
+  "semi": true,
+  "singleQuote": true,
   "jsxSingleQuote": true,
-  "sortAttributes": true
+  "jsxBracketSameLine": false,
+  "sortAttributes": true,
+  "printWidth": 120,
+  "tabWidth": 2,
+  "trailingComma": "all"
 }

@@ -6,7 +6,8 @@
     "start": "rollup -c --environment NODE_ENV:development -w --sourcemap",
     "serve": "node scripts/serve.js",
     "check": "node scripts/check-data.js",
-    "lint": "eslint --ext .js,.jsx -f node_modules/eslint-friendly-formatter ."
+    "lint": "eslint --ext .js,.jsx -f node_modules/eslint-friendly-formatter .",
+    "lint:fix": "eslint --ext .js,.jsx --fix ."
   },
   "devDependencies": {
     "@babel/core": "^7.15.8",

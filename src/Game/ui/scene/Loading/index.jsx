@@ -1,6 +1,6 @@
-import Progress from "@/ui/scene/Loading/Progress";
-import { PANEL, SMALL_FONT, MINI_FONT } from "@/ui/modal/theme";
-import { FONT_FAMILY } from "Engine";
+import Progress from '@/ui/scene/Loading/Progress'
+import { PANEL, SMALL_FONT, MINI_FONT } from '@/ui/modal/theme'
+import { FONT_FAMILY } from 'Engine'
 
 // 加载页与标题页共用一套「海报」骨架：顶部小字、中央标题、进度条、底部提示。
 // 差别只在尺度——标题缩到 56px，空出的中段给进度与状态行，加载再快也不会
@@ -8,52 +8,52 @@ import { FONT_FAMILY } from "Engine";
 // 文本对齐同标题页：position 给左上角 + size 给矩形 + style 显式写对齐，
 // 不叠 align/verticalAlign（引擎两处都会偏移，叠加会算两遍）。
 const TIPS = [
-  "黄钥匙开黄门，蓝钥匙开蓝门，红钥匙开红门",
-  "先看清怪物的攻防再决定打不打，别白白掉血",
-  "金币能在商店买属性，经验可以在老人那里换",
-  "走到楼梯上就能换层，上层下层各有一格",
-];
+  '黄钥匙开黄门，蓝钥匙开蓝门，红钥匙开红门',
+  '先看清怪物的攻防再决定打不打，别白白掉血',
+  '金币能在商店买属性，经验可以在老人那里换',
+  '走到楼梯上就能换层，上层下层各有一格',
+]
 
 const TEXT_CENTER = {
-  textAlign: "center",
-  textBaseline: "middle",
-};
+  textAlign: 'center',
+  textBaseline: 'middle',
+}
 
 export default {
-  onCreate() {
+  onCreate () {
     // 主字体加载期间画布还没开帧，index.html 里那层启动转圈顶住黑屏；
     // 进到加载页即说明字体已就绪、首个画面就要画出来，收掉遮罩。
-    if (typeof document !== "undefined") {
-      const boot = document.getElementById("boot");
+    if (typeof document !== 'undefined') {
+      const boot = document.getElementById('boot')
       if (boot && boot.parentNode) {
-        boot.parentNode.removeChild(boot);
+        boot.parentNode.removeChild(boot)
       }
     }
 
-    const { width, height } = this.$config.screen;
-    this.w = width;
-    this.h = height;
+    const { width, height } = this.$config.screen
+    this.w = width
+    this.h = height
 
     // 状态行整行居中；百分比由 Progress 贴在进度条右端外侧，两者不重叠
     this.status = {
       position: { x: 0, y: 6.02 },
       size: { width, height: 0.44 },
-      text: "",
+      text: '',
       style: { ...TEXT_CENTER, font: SMALL_FONT, fillStyle: PANEL.muted },
-    };
+    }
 
     this.tipProps = {
       position: { x: 2.5, y: 8.05 },
       size: { width: width - 5, height: 0.44 },
-      text: "",
-      style: { ...TEXT_CENTER, font: MINI_FONT, fillStyle: "rgba(215,221,229,0.72)" },
-    };
+      text: '',
+      style: { ...TEXT_CENTER, font: MINI_FONT, fillStyle: 'rgba(215,221,229,0.72)' },
+    }
   },
 
   // 三点呼吸：相位错开，像塔底的一点火光在等
-  renderBreath() {
-    const phase = Math.floor(Date.now() / 420) % 3;
-    const alpha = [0.25, 0.55, 0.9];
+  renderBreath () {
+    const phase = Math.floor(Date.now() / 420) % 3
+    const alpha = [0.25, 0.55, 0.9]
     return (
       <>
         {[0, 1, 2].map((index) => (
@@ -70,14 +70,14 @@ export default {
           ></view>
         ))}
       </>
-    );
+    )
   },
 
-  render() {
-    const { w, h } = this;
-    const dots = ".".repeat(1 + (Math.floor(Date.now() / 360) % 3));
-    this.status.text = `正在唤醒沉睡的魔塔${dots}`;
-    this.tipProps.text = TIPS[Math.floor(Date.now() / 4200) % TIPS.length];
+  render () {
+    const { w, h } = this
+    const dots = '.'.repeat(1 + (Math.floor(Date.now() / 360) % 3))
+    this.status.text = `正在唤醒沉睡的魔塔${dots}`
+    this.tipProps.text = TIPS[Math.floor(Date.now() / 4200) % TIPS.length]
 
     return (
       <>
@@ -97,14 +97,14 @@ export default {
         <view
           position={{ x: 1.0, y: 0.45 }}
           size={{ width: w - 2, height: h - 0.9 }}
-          border={{ width: 1, color: "rgba(255,209,102,0.22)" }}
+          border={{ width: 1, color: 'rgba(255,209,102,0.22)' }}
         ></view>
 
         <view
           position={{ x: 0, y: 0.92 }}
           size={{ width: w, height: 0.45 }}
           text="T H E   T O W E R   O F   M O T A"
-          style={{ ...TEXT_CENTER, font: MINI_FONT, fillStyle: "rgba(255,209,102,0.55)" }}
+          style={{ ...TEXT_CENTER, font: MINI_FONT, fillStyle: 'rgba(255,209,102,0.55)' }}
         ></view>
 
         <view {...this.status}></view>
@@ -113,6 +113,6 @@ export default {
         <view {...this.tipProps}></view>
 
       </>
-    );
+    )
   },
-};
+}

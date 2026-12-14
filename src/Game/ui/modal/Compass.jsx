@@ -1,7 +1,7 @@
-import { createFloorListModal } from "@/ui/modal/FloorListModal";
+import { createFloorListModal } from '@/ui/modal/FloorListModal'
 
 export default createFloorListModal({
-  title: "选择楼层",
+  title: '选择楼层',
   width: 11,
   gridWidth: 11,
   gridHeight: null,
@@ -10,5 +10,5 @@ export default createFloorListModal({
   itemWidth: 3,
   itemHeight: 0.7,
   gap: 0.15,
-  toggleEvent: "toggleShowCompass",
-});
+  toggleEvent: 'toggleShowCompass',
+})

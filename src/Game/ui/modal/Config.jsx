@@ -1,5 +1,5 @@
-import * as save from "@/utils/save";
-import { isOutsidePanel } from "@/utils/modals";
+import * as save from '@/utils/save'
+import { isOutsidePanel } from '@/utils/modals'
 import {
   PANEL,
   PANEL_BORDER,
@@ -11,25 +11,25 @@ import {
   SECTION_FONT,
   BUTTON_FONT,
   SMALL_FONT,
-} from "@/ui/modal/theme";
+} from '@/ui/modal/theme'
 
 const SPEEDS = [
-  { label: "慢", stepMs: 220 },
-  { label: "中", stepMs: 140 },
-  { label: "快", stepMs: 90 },
-];
+  { label: '慢', stepMs: 220 },
+  { label: '中', stepMs: 140 },
+  { label: '快', stepMs: 90 },
+]
 
 // 排版度量：分区条高、行高、分区/行之间的纵向间隙，统一从顶部游标顺排。
-const SEC_H = 0.55;
-const ROW_H = 0.72;
-const GAP = 0.1;
+const SEC_H = 0.55
+const ROW_H = 0.72
+const GAP = 0.1
 
 // 设置面板：声音 / 画面 / 操作 / 测试四个分区，开关与速度都可直接点选。
 // 设置随存档走：改动直接挂在 save.settings 上，跟存档一起存读（saveSettings 不再写独立键）；
 // 点按钮或「返回」关闭。
 export default {
-  getSettings() {
-    const save = this.$state.save;
+  getSettings () {
+    const save = this.$state.save
     if (!save.settings) {
       save.settings = {
         bgm: true,
@@ -47,115 +47,115 @@ export default {
         openAllShops: false,
         quickBattle: false,
         invincible: false,
-      };
+      }
     }
     // 旧存档没有该字段时一律默认关闭，不再按本机/线上环境区分
     if (save.settings.cheatMode === undefined) {
-      save.settings.cheatMode = false;
+      save.settings.cheatMode = false
     }
     if (save.settings.directInsight === undefined) {
-      save.settings.directInsight = false;
+      save.settings.directInsight = false
     }
     if (save.settings.freeCompass === undefined) {
-      save.settings.freeCompass = false;
+      save.settings.freeCompass = false
     }
     if (save.settings.openAllShops === undefined) {
-      save.settings.openAllShops = false;
+      save.settings.openAllShops = false
     }
     // 旧存档默认关闭快速战斗，保留原来的战斗面板体验
     if (save.settings.quickBattle === undefined) {
-      save.settings.quickBattle = false;
+      save.settings.quickBattle = false
     }
     // 无敌是主动开的特权，旧存档一律默认关
     if (save.settings.invincible === undefined) {
-      save.settings.invincible = false;
+      save.settings.invincible = false
     }
-    return save.settings;
+    return save.settings
   },
 
-  onToggle(e) {
-    e.cancelBubble = true;
-    const key = e.props?.toggleKey;
+  onToggle (e) {
+    e.cancelBubble = true
+    const key = e.props?.toggleKey
     if (!key) {
-      return;
+      return
     }
-    const settings = this.getSettings();
-    settings[key] = !settings[key];
-    save.saveSettings(settings);
-    if (key === "bgm" || key === "se") {
-      this.$sound.setEnabled(key, settings[key]);
+    const settings = this.getSettings()
+    settings[key] = !settings[key]
+    save.saveSettings(settings)
+    if (key === 'bgm' || key === 'se') {
+      this.$sound.setEnabled(key, settings[key])
       // 重新打开背景音乐时立刻恢复当前层 BGM，不必等到下次换层
-      if (key === "bgm" && settings.bgm && this.$state.map && this.$state.map.bgm) {
-        this.$sound.play("bgm", this.$state.map.bgm);
+      if (key === 'bgm' && settings.bgm && this.$state.map && this.$state.map.bgm) {
+        this.$sound.play('bgm', this.$state.map.bgm)
       }
     }
-    if (key === "quickBattle") {
+    if (key === 'quickBattle') {
       this.$event.emit(
-        "message",
-        settings.quickBattle ? "快速战斗：开" : "快速战斗：关"
-      );
-    } else if (key === "invincible") {
+        'message',
+        settings.quickBattle ? '快速战斗：开' : '快速战斗：关',
+      )
+    } else if (key === 'invincible') {
       this.$event.emit(
-        "message",
-        settings.invincible ? "无敌模式：开（一击必杀）" : "无敌模式：关"
-      );
-    } else if (key === "directInsight") {
-      this.$event.emit("message", settings.directInsight ? "洞察全开：开" : "洞察全开：关");
-    } else if (key === "freeCompass") {
-      this.$event.emit("message", settings.freeCompass ? "罗盘全开：开" : "罗盘全开：关");
-    } else if (key === "openAllShops") {
-      this.$event.emit("message", settings.openAllShops ? "商店全开：开" : "商店全开：关");
+        'message',
+        settings.invincible ? '无敌模式：开（一击必杀）' : '无敌模式：关',
+      )
+    } else if (key === 'directInsight') {
+      this.$event.emit('message', settings.directInsight ? '洞察全开：开' : '洞察全开：关')
+    } else if (key === 'freeCompass') {
+      this.$event.emit('message', settings.freeCompass ? '罗盘全开：开' : '罗盘全开：关')
+    } else if (key === 'openAllShops') {
+      this.$event.emit('message', settings.openAllShops ? '商店全开：开' : '商店全开：关')
     } else {
-      this.$event.emit("message", settings[key] ? "已开启" : "已关闭");
+      this.$event.emit('message', settings[key] ? '已开启' : '已关闭')
     }
   },
 
   // 单按钮在 慢 / 中 / 快 之间循环切换
-  onSpeed(e) {
+  onSpeed (e) {
     if (e) {
-      e.cancelBubble = true;
+      e.cancelBubble = true
     }
-    const settings = this.getSettings();
-    const index = SPEEDS.findIndex((item) => item.stepMs === settings.stepMs);
-    const next = SPEEDS[(index + 1) % SPEEDS.length];
-    settings.stepMs = next.stepMs;
-    save.saveSettings(settings);
-    this.$event.emit("message", "行走速度：" + next.label);
+    const settings = this.getSettings()
+    const index = SPEEDS.findIndex((item) => item.stepMs === settings.stepMs)
+    const next = SPEEDS[(index + 1) % SPEEDS.length]
+    settings.stepMs = next.stepMs
+    save.saveSettings(settings)
+    this.$event.emit('message', '行走速度：' + next.label)
   },
 
-  onClose(e) {
+  onClose (e) {
     if (e) {
-      e.cancelBubble = true;
+      e.cancelBubble = true
     }
-    this.$event.emit("toggleShowConfig");
+    this.$event.emit('toggleShowConfig')
   },
 
   // 面板内部点击不冒泡到遮罩
-  onPanelClick(e) {
+  onPanelClick (e) {
     if (e) {
-      e.cancelBubble = true;
+      e.cancelBubble = true
     }
     // 命中框可能落在面板外（见 isOutsidePanel 注释），按真实矩形兜底关闭
     if (isOutsidePanel(e, this.$config.screen, this.panelSize)) {
-      this.$event.emit("toggleShowConfig");
+      this.$event.emit('toggleShowConfig')
     }
   },
 
-  renderSection(y, title) {
+  renderSection (y, title) {
     return (
       <view position={{ x: 0.5, y }} size={{ width: 12, height: 0.55 }} bgColor={PANEL.header}>
         <view
           text={title}
           position={{ x: 0.25, y: 0 }}
           size={{ width: 11.5, height: 0.55 }}
-          style={{ font: SECTION_FONT, textAlign: "left", fillStyle: PANEL.gold }}
+          style={{ font: SECTION_FONT, textAlign: 'left', fillStyle: PANEL.gold }}
         />
       </view>
-    );
+    )
   },
 
-  renderToggleRow(y, label, toggleKey, value, rowIndex) {
-    const on = !!value;
+  renderToggleRow (y, label, toggleKey, value, rowIndex) {
+    const on = !!value
     return (
       <view
         position={{ x: 0.5, y }}
@@ -166,10 +166,10 @@ export default {
           text={label}
           position={{ x: 0.25, y: 0 }}
           size={{ width: 8.4, height: ROW_H }}
-          style={{ font: SECTION_FONT, textAlign: "left", fillStyle: PANEL.text }}
+          style={{ font: SECTION_FONT, textAlign: 'left', fillStyle: PANEL.text }}
         />
         <view
-          text={on ? "开" : "关"}
+          text={on ? '开' : '关'}
           toggleKey={toggleKey}
           position={{ x: 9.0, y: 0.06 }}
           size={{ width: 2.5, height: 0.6 }}
@@ -179,11 +179,11 @@ export default {
           onClick={this.onToggle}
         />
       </view>
-    );
+    )
   },
 
-  renderSpeedRow(y, current, rowIndex) {
-    const speed = SPEEDS.find((item) => item.stepMs === current) || SPEEDS[1];
+  renderSpeedRow (y, current, rowIndex) {
+    const speed = SPEEDS.find((item) => item.stepMs === current) || SPEEDS[1]
     return (
       <view
         position={{ x: 0.5, y }}
@@ -194,7 +194,7 @@ export default {
           text="行走速度"
           position={{ x: 0.25, y: 0 }}
           size={{ width: 4.6, height: ROW_H }}
-          style={{ font: SECTION_FONT, textAlign: "left", fillStyle: PANEL.text }}
+          style={{ font: SECTION_FONT, textAlign: 'left', fillStyle: PANEL.text }}
         />
         <view
           text={speed.label}
@@ -206,16 +206,16 @@ export default {
           onClick={this.onSpeed}
         />
       </view>
-    );
+    )
   },
 
-  render() {
-    const width = 13;
+  render () {
+    const width = 13
     // 内容末行（商店全开）底部 11.45，下留 0.55 边距。
-    const height = 12.0;
+    const height = 12.0
     // 供 onPanelClick 复算面板矩形（见 isOutsidePanel）
-    this.panelSize = { width, height };
-    const settings = this.getSettings();
+    this.panelSize = { width, height }
+    const settings = this.getSettings()
 
     return (
       <view
@@ -240,24 +240,24 @@ export default {
         </view>
         <view position={{ x: 0, y: 1 }} size={{ width, height: 0.04 }} bgColor={PANEL.divider} />
 
-        {this.renderSection(1.15, "声 音")}
-        {this.renderToggleRow(1.8, "背景音乐", "bgm", settings.bgm !== false, 0)}
-        {this.renderToggleRow(2.62, "音  效", "se", settings.se !== false, 1)}
+        {this.renderSection(1.15, '声 音')}
+        {this.renderToggleRow(1.8, '背景音乐', 'bgm', settings.bgm !== false, 0)}
+        {this.renderToggleRow(2.62, '音  效', 'se', settings.se !== false, 1)}
 
-        {this.renderSection(3.44, "画 面")}
-        {this.renderToggleRow(4.09, "显示 FPS", "showFps", settings.showFps === true, 2)}
+        {this.renderSection(3.44, '画 面')}
+        {this.renderToggleRow(4.09, '显示 FPS', 'showFps', settings.showFps === true, 2)}
 
-        {this.renderSection(4.91, "操 作")}
+        {this.renderSection(4.91, '操 作')}
         {this.renderSpeedRow(5.56, settings.stepMs, 3)}
-        {this.renderToggleRow(6.38, "快速战斗", "quickBattle", !!settings.quickBattle, 4)}
+        {this.renderToggleRow(6.38, '快速战斗', 'quickBattle', !!settings.quickBattle, 4)}
 
-        {this.renderSection(7.2, "测 试")}
-        {this.renderToggleRow(7.85, "无视障碍", "cheatMode", settings.cheatMode !== false, 5)}
-        {this.renderToggleRow(8.57, "无敌模式", "invincible", !!settings.invincible, 6)}
-        {this.renderToggleRow(9.29, "洞察全开", "directInsight", !!settings.directInsight, 7)}
-        {this.renderToggleRow(10.01, "罗盘全开", "freeCompass", !!settings.freeCompass, 8)}
-        {this.renderToggleRow(10.73, "商店全开", "openAllShops", !!settings.openAllShops, 9)}
+        {this.renderSection(7.2, '测 试')}
+        {this.renderToggleRow(7.85, '无视障碍', 'cheatMode', settings.cheatMode !== false, 5)}
+        {this.renderToggleRow(8.57, '无敌模式', 'invincible', !!settings.invincible, 6)}
+        {this.renderToggleRow(9.29, '洞察全开', 'directInsight', !!settings.directInsight, 7)}
+        {this.renderToggleRow(10.01, '罗盘全开', 'freeCompass', !!settings.freeCompass, 8)}
+        {this.renderToggleRow(10.73, '商店全开', 'openAllShops', !!settings.openAllShops, 9)}
       </view>
-    );
+    )
   },
-};
+}
