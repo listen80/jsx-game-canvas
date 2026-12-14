@@ -1,24 +1,24 @@
-import StatusBar from "@/ui/scene/Window/components/StatusBar";
-import OperationBar from "@/ui/scene/Window/components/OperationBar";
-import BlueWall from "@/ui/scene/Window/components/BlueWall";
-import Floor from "@/ui/scene/Window/components/Floor";
+import StatusBar from '@/ui/scene/Window/components/StatusBar'
+import OperationBar from '@/ui/scene/Window/components/OperationBar'
+import BlueWall from '@/ui/scene/Window/components/BlueWall'
+import Floor from '@/ui/scene/Window/components/Floor'
 
 export default {
-  name: "window",
-  onCreate() {
+  name: 'window',
+  onCreate () {
     const size = {
       width: this.$config.screen.width,
       height: this.$config.screen.height,
-    };
-    this.wrapProps = { size };
+    }
+    this.wrapProps = { size }
     // 静态背景单独一层并离屏缓存：整屏 pattern 不再每帧重绘。
     this.bgProps = {
       size,
-      cacheKey: "window-background",
-    };
+      cacheKey: 'window-background',
+    }
   },
 
-  render() {
+  render () {
     return (
       <view {...this.wrapProps}>
         <view {...this.bgProps} />
@@ -27,6 +27,6 @@ export default {
         <OperationBar />
         <Floor key={this.$state.mapId} />
       </view>
-    );
+    )
   },
-};
+}

@@ -1,14 +1,14 @@
-const VERTICAL_WALLS = [0, 5, 17, 22];
+const VERTICAL_WALLS = [0, 5, 17, 22]
 
 export default {
-  onCreate() {
+  onCreate () {
     // 边框背景图名统一从资源配置（config.resource.images）读取，组件内不写死路径。
-    const images = this.$config.resource.images || [];
-    this.wallBg = images.find((name) => name.endsWith("blueWall")) || null;
+    const images = this.$config.resource.images || []
+    this.wallBg = images.find((name) => name.endsWith('blueWall')) || null
   },
 
-  render() {
-    const { wallBg } = this;
+  render () {
+    const { wallBg } = this
     return (
       <>
         <view
@@ -29,6 +29,6 @@ export default {
           ></view>
         ))}
       </>
-    );
+    )
   },
-};
+}

@@ -26,4 +26,3 @@ export const baseStyle = {
   textBaseline: 'middle',
   // textBaseline: "top",
 }
-

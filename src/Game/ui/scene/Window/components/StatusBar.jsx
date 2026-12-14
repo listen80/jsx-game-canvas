@@ -1,11 +1,11 @@
-import { HUD_FONT } from "@/ui/modal/theme";
-import { centeredColumnLayout } from "@/utils/layout";
+import { HUD_FONT } from '@/ui/modal/theme'
+import { centeredColumnLayout } from '@/utils/layout'
 
 // 状态栏各条目仅取值与图标帧不同，其余布局/事件完全一致。
 // 直接 gotoMap 到某层（调试/剧情跳转）时存档可能还没初始化，
 // 取值保持防御性，避免状态栏读 undefined.lv 把整帧渲染打断。
-const hero = (save) => (save && save.hero) || {};
-const items = (save) => (save && save.items) || {};
+const hero = (save) => (save && save.hero) || {}
+const items = (save) => (save && save.items) || {}
 
 const STATUS_ROWS = [
   { sy: 2, value: (save) => hero(save).lv || 0, describe: (v) => `等级：${v} 级` },
@@ -19,62 +19,62 @@ const STATUS_ROWS = [
   {
     value: (save) => (save && save.money) || 0,
     describe: (v) => `持有金币：${v} 枚`,
-    item: "moneyPocket",
+    item: 'moneyPocket',
   },
   {
     value: (save) => items(save).yellowKey || 0,
     describe: (v) => `持有黄钥匙：${v} 把`,
-    item: "yellowKey",
+    item: 'yellowKey',
   },
   {
     value: (save) => items(save).blueKey || 0,
     describe: (v) => `持有蓝钥匙：${v} 把`,
-    item: "blueKey",
+    item: 'blueKey',
   },
   {
     value: (save) => items(save).redKey || 0,
     describe: (v) => `持有红钥匙：${v} 把`,
-    item: "redKey",
+    item: 'redKey',
   },
-];
+]
 
 export default {
-  onCreate() {
+  onCreate () {
     this.wrapProps = {
       position: { x: 1, y: 1 },
       style: { font: HUD_FONT },
-    };
-  },
-
-  onClick({ props }) {
-    const { event, data } = props;
-    if (event) {
-      this.$event.emit(event, data);
     }
   },
 
-  render() {
-    const { wrapProps, $state } = this;
-    const { save } = $state;
-    const size = { width: 1, height: 1 };
+  onClick ({ props }) {
+    const { event, data } = props
+    if (event) {
+      this.$event.emit(event, data)
+    }
+  },
+
+  render () {
+    const { wrapProps, $state } = this
+    const { save } = $state
+    const size = { width: 1, height: 1 }
     // 金币/钥匙行按 items 图集的行序（sy）取帧，与地图事件完全同源
-    const itemsTable = (this.$loader.getResource("sprites") || {}).items || {};
+    const itemsTable = (this.$loader.getResource('sprites') || {}).items || {}
     // 图集行序即表内键下标（记录里不再存冗余 sy）
-    const itemOrder = Object.keys(itemsTable);
+    const itemOrder = Object.keys(itemsTable)
 
     // 条目之间留 0.2 格间隙；整列在可用高度内垂直居中，
     // 让顶部与底部各留同样宽的缝隙，不再把最后一项贴死在底墙上。
     // 引擎命中已改为像素级判定，小数行距不会造成点击错位。
     const { gap, firstY } = centeredColumnLayout(
       STATUS_ROWS.length,
-      this.$config.screen.height
-    );
+      this.$config.screen.height,
+    )
 
     return (
       <view {...wrapProps}>
         {STATUS_ROWS.map(({ sy, item, value, describe }, index) => {
-          const v = value(save);
-          const itemSy = item ? (itemsTable[item] ? Math.max(0, itemOrder.indexOf(item)) : 0) : null;
+          const v = value(save)
+          const itemSy = item ? (itemsTable[item] ? Math.max(0, itemOrder.indexOf(item)) : 0) : null
           return (
             <view
               position={{ y: firstY + index * (1 + gap) }}
@@ -83,23 +83,25 @@ export default {
               data={describe(v)}
               onClick={this.onClick}
             >
-              {itemSy != null ? (
+              {itemSy != null
+                ? (
                 <view position={{ x: 0 }} image="items" size={size} sposition={{ sy: itemSy }} />
-              ) : (
+                  )
+                : (
                 <view position={{ x: 0 }} image="icons" size={size} sposition={{ sy }} />
-              )}
+                  )}
               <view
                 position={{ x: 1.3 }}
                 size={{ height: 1, width: 2.5 }}
                 bgColor="rgba(30,37,52,0.95)"
-                border={{ width: 1, color: "rgba(255,255,255,0.32)" }}
+                border={{ width: 1, color: 'rgba(255,255,255,0.32)' }}
                 text={v}
-                style={{ fillStyle: "#eee" }}
+                style={{ fillStyle: '#eee' }}
               ></view>
             </view>
-          );
+          )
         })}
       </view>
-    );
+    )
   },
-};
+}

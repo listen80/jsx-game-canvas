@@ -1,1 +1,6 @@
 public/
+Temp/
+output/
+dist/
+build/
+node_modules/

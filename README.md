@@ -22,10 +22,13 @@ npm install    # 或 yarn install
 npm start      # 开发模式，http://localhost:9008
 npm run build  # 生产构建，输出到 public/Bundle/
 npm run lint   # 代码风格检查
+npm run lint:fix # 自动修复可修的风格问题
 npm run check  # 27 层地图数据体检
 ```
 
 脚本对 yarn / npm 通用：`yarn start` / `yarn build` / `yarn lint` 等价于上面的 `npm` 命令。
+
+- **代码风格基线是 `eslint-config-standard`**（语句尾分号、单引号、2 空格缩进、多行末尾逗号），配置在 `.eslintrc.js`，忽略项在 `.eslintignore`（`public/` 构建产物不进检查）。`.editorconfig` 与 `.prettierrc` 已对齐同一套规则，避免保存时格式来回翻转。
 
 - **必须通过 HTTP 访问**。`src/Engine/index.js` 的 `checkRunTime()` 只拒绝 `file:` 协议，其余按 `fetch / Promise / requestAnimationFrame / Canvas 2D` 能力检测（不依赖 `navigator.userAgentData`，Firefox / Safari 也能运行）；直接双击 `public/index.html` 会弹窗报错。
 - `npm start` 使用 `rollup-plugin-serve`，以 `public/` 为静态根目录。

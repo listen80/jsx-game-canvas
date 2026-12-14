@@ -3,14 +3,14 @@
 // 监听地址默认 0.0.0.0：手机/其它设备需要走局域网 IP 访问，只绑 127.0.0.1
 // 会让真机测试直接连不上（python -m http.server 默认就是 0.0.0.0）。
 // 想只允许本机访问时设 HOST=127.0.0.1。
-const http = require('http');
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
+const http = require('http')
+const fs = require('fs')
+const os = require('os')
+const path = require('path')
 
-const ROOT = path.join(__dirname, '..', 'public');
-const PORT = Number(process.argv[2] || process.env.PORT || 9008);
-const HOST = process.env.HOST || '0.0.0.0';
+const ROOT = path.join(__dirname, '..', 'public')
+const PORT = Number(process.argv[2] || process.env.PORT || 9008)
+const HOST = process.env.HOST || '0.0.0.0'
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -38,65 +38,65 @@ const MIME = {
   '.ttf': 'font/ttf',
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
-};
+}
 
 const server = http.createServer((req, res) => {
-  let pathname;
+  let pathname
   try {
-    pathname = decodeURIComponent((req.url || '/').split('?')[0]);
+    pathname = decodeURIComponent((req.url || '/').split('?')[0])
   } catch (e) {
-    res.writeHead(400).end('Bad Request');
-    return;
+    res.writeHead(400).end('Bad Request')
+    return
   }
-  if (pathname === '/') pathname = '/index.html';
-  const file = path.resolve(ROOT, '.' + pathname);
+  if (pathname === '/') pathname = '/index.html'
+  const file = path.resolve(ROOT, '.' + pathname)
   // 防目录穿越：解析后的绝对路径必须仍在 public 内。
   if (!file.startsWith(ROOT + path.sep) && file !== ROOT) {
-    res.writeHead(403).end('Forbidden');
-    return;
+    res.writeHead(403).end('Forbidden')
+    return
   }
   fs.stat(file, (err, stat) => {
     if (err || !stat.isFile()) {
-      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('404 Not Found');
-      return;
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('404 Not Found')
+      return
     }
     res.writeHead(200, {
       'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream',
       'Content-Length': stat.size,
       'Cache-Control': 'no-store',
-    });
-    fs.createReadStream(file).pipe(res);
-  });
-});
+    })
+    fs.createReadStream(file).pipe(res)
+  })
+})
 
 server.on('error', (e) => {
-  console.error('[serve] 启动失败：' + e.message);
-  process.exitCode = 1;
-});
+  console.error('[serve] 启动失败：' + e.message)
+  process.exitCode = 1
+})
 
 // 局域网 IPv4 地址：真机测试时要输这个，而不是 127.0.0.1。
-function lanAddresses() {
-  const out = [];
-  const nets = os.networkInterfaces();
+function lanAddresses () {
+  const out = []
+  const nets = os.networkInterfaces()
   Object.keys(nets).forEach((name) => {
     (nets[name] || []).forEach((net) => {
       if (net.family === 'IPv4' && !net.internal) {
-        out.push(net.address);
+        out.push(net.address)
       }
-    });
-  });
-  return out;
+    })
+  })
+  return out
 }
 
 server.listen(PORT, HOST, () => {
-  console.log(`[serve] ${ROOT}`);
-  console.log(`[serve] 监听 ${HOST}:${PORT}`);
-  console.log(`[serve] 本机  http://127.0.0.1:${PORT}/`);
+  console.log(`[serve] ${ROOT}`)
+  console.log(`[serve] 监听 ${HOST}:${PORT}`)
+  console.log(`[serve] 本机  http://127.0.0.1:${PORT}/`)
   if (HOST === '0.0.0.0') {
     lanAddresses().forEach((ip) => {
-      console.log(`[serve] 局域网 http://${ip}:${PORT}/`);
-    });
+      console.log(`[serve] 局域网 http://${ip}:${PORT}/`)
+    })
   }
-});
+})
 
-process.on('SIGTERM', () => server.close(() => process.exit(0)));
+process.on('SIGTERM', () => server.close(() => process.exit(0)))

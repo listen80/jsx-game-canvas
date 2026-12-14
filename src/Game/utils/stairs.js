@@ -7,74 +7,74 @@
 // 楼层里还有别的换层块（如 23s 特殊门 505、24 层 Boss 战斗后换层），
 // 它们不是楼梯，找不到就沿用地图 JSON 里写的落点。
 
-const UP_FLOOR = 4;
-const DOWN_FLOOR = 5;
+const UP_FLOOR = 4
+const DOWN_FLOOR = 5
 
-const isStair = (value) => value === UP_FLOOR || value === DOWN_FLOOR;
+const isStair = (value) => value === UP_FLOOR || value === DOWN_FLOOR
 
 // 取某格事件链里的 loadMap 目标层
-function loadMapTarget(block) {
-  const events = (block && block.events) || [];
-  const hit = events.find((event) => event && event.type === "loadMap");
+function loadMapTarget (block) {
+  const events = (block && block.events) || []
+  const hit = events.find((event) => event && event.type === 'loadMap')
   if (!hit) {
-    return null;
+    return null
   }
-  const data = hit.data;
-  if (typeof data === "string") {
-    return data;
+  const data = hit.data
+  if (typeof data === 'string') {
+    return data
   }
-  return (data && (data.mapId || data.id)) || null;
+  return (data && (data.mapId || data.id)) || null
 }
 
-function stairBlocks(map) {
-  const events = (map && map.mapEvents) || [];
-  return events.filter((block) => block && isStair(block.value));
+function stairBlocks (map) {
+  const events = (map && map.mapEvents) || []
+  return events.filter((block) => block && isStair(block.value))
 }
 
 // 目标层里指回 backTo 的那一段楼梯的坐标；找不到返回 null
-export function stairBackTo(map, backTo) {
+export function stairBackTo (map, backTo) {
   if (!backTo) {
-    return null;
+    return null
   }
-  const hit = stairBlocks(map).find((block) => loadMapTarget(block) === backTo);
-  return hit ? { x: hit.x, y: hit.y } : null;
+  const hit = stairBlocks(map).find((block) => loadMapTarget(block) === backTo)
+  return hit ? { x: hit.x, y: hit.y } : null
 }
 
 // 进入某层的落脚点（罗盘跳层用）：优先取该层通往上一层的「下楼」梯，
 // 也就是从下一层走上来时站的那一格；没有下楼梯时退回任意楼梯。
 // 连楼梯都没有的层（如 24 层只有 Boss 与特殊门）退回到「别的层指向本层的
 // loadMap 落点」，那正是正常路线走进这一层时会站的位置；再找不到返回 null。
-export function entryStair(map, { maps, mapId } = {}) {
-  const blocks = stairBlocks(map);
-  const down = blocks.find((block) => block.value === DOWN_FLOOR);
-  const pick = down || blocks[0];
+export function entryStair (map, { maps, mapId } = {}) {
+  const blocks = stairBlocks(map)
+  const down = blocks.find((block) => block.value === DOWN_FLOOR)
+  const pick = down || blocks[0]
   if (pick) {
-    return { x: pick.x, y: pick.y };
+    return { x: pick.x, y: pick.y }
   }
   // 没有楼梯的层可以在 JSON 里显式写 entry：正常路线走进这一层时站的那一格
   if (map && map.entry && Number.isFinite(map.entry.x)) {
-    return { x: map.entry.x, y: map.entry.y };
+    return { x: map.entry.x, y: map.entry.y }
   }
   if (!maps || !mapId) {
-    return null;
+    return null
   }
   for (const from of Object.keys(maps)) {
     if (from === mapId) {
-      continue;
+      continue
     }
-    const src = maps[from];
-    const events = (src && src.mapEvents) || [];
+    const src = maps[from]
+    const events = (src && src.mapEvents) || []
     for (const block of events) {
       if (!block) {
-        continue;
+        continue
       }
-      const hit = ((block.events) || []).find((event) => event && event.type === "loadMap");
-      const data = hit && hit.data;
-      const target = typeof data === "string" ? data : data && (data.mapId || data.id);
+      const hit = ((block.events) || []).find((event) => event && event.type === 'loadMap')
+      const data = hit && hit.data
+      const target = typeof data === 'string' ? data : data && (data.mapId || data.id)
       if (target === mapId && data && data.position) {
-        return { x: data.position.x, y: data.position.y };
+        return { x: data.position.x, y: data.position.y }
       }
     }
   }
-  return null;
+  return null
 }
