@@ -77,12 +77,10 @@ export default class Engine {
 
     this.$root = null
 
-    // 先把主字体加载就绪，再启动其余资源批次与首帧渲染：
-    // 避免 Loading 页的标题/文案先用系统回退字体绘制，字形字重不一致。
-    this.$loader.ensureFontLoaded(config).then(() => {
-      this.$loader.init(config) // 资源加载器
-      this.gameStart()
-    })
+    // 主字体随首屏资源批次一并加载（计入进度），不再单独前置等待：Loading 场景
+    // 只画纯图形，带文字的界面要等资源批次读完才出现，避免字体换字时文字宽度跳动。
+    this.$loader.init(config)
+    this.gameStart()
   }
 
   gameStop () {

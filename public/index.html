@@ -56,8 +56,8 @@
         cursor: url("Image/cursor.svg") 6 3, auto;
       }
 
-      /* 启动转圈：主字体（站酷快乐体）要等 FontFace 拉完才开帧，这段时间画布是空的。
-         先用一层 DOM 遮罩顶住黑屏，转到加载页首帧后由 Loading 场景收掉。 */
+      /* 启动转圈：首帧渲染前画布是空的，先用一层 DOM 遮罩顶住黑屏，
+         到加载页首帧后由 Loading 场景收掉。 */
       #boot {
         position: fixed;
         inset: 0;

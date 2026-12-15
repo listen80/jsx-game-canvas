@@ -79,7 +79,7 @@ Game 侧不从 `src/Engine/xxx` 深路径取东西，统一 `import { FONT_FAMIL
 
 | 场景 | 作用 |
 | --- | --- |
-| `Loading` | 首屏资源进度，带转圈与标题 |
+| `Loading` | 首屏资源进度（含字体）；纯图形：底色、边框、进度条、呼吸光点，不画文字，避免字体换字后页面跳动 |
 | `Movie` | 过场视频（`start.mp4`），失败可跳过 |
 | `Title` | 标题页，键盘上下选、回车确认 |
 | `ScrollText` | 滚动文字（序章传说 `MT_START`、结局 `MT_END`） |
