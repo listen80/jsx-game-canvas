@@ -54,30 +54,38 @@ export default class Loader {
     this.loadImage(gen)
     this.loadSprite(gen)
     this.loadSound(gen)
-    // 字体已由 ensureFontLoaded 在其余资源批次之前单独加载就绪，这里不再重复计入进度。
-    // 地图与商店 JSON 一并计入首屏进度：外网请求 RTT 高，若是后台悄悄下，
-    // 进度条先到 100% 而进层时再卡一次，观感就是「进游戏还转圈」。
-    // 计入 total/loaded 后，进度条读完即代表全部资源就绪。
+    // 主字体随本批次一并计入进度（不再单独前置等待）：Loading 场景只画纯图形、
+    // 不画文字，字体何时换上都不会引起文字跳动；带文字的界面要等本批次读完
+    // 才出现。地图与商店 JSON 一并计入首屏进度：外网请求 RTT 高，若是后台
+    // 悄悄下，进度条先到 100% 而进层时再卡一次，观感就是「进游戏还转圈」。
+    this.loadFont(gen)
     this.loadMaps(this.preloadMapIds(), gen)
     this.loadShops(undefined, gen)
   }
 
-  // 主字体（站酷快乐体完整 TTF）前置加载：在其余资源批次与首帧渲染之前单独
-  // 拉取并注册，返回 Promise；失败/不支持都兜底 resolve，不让启动卡死。
-  // 不进首屏 total/loaded 进度，避免 Loading 页等字体这一步被计入资源进度条。
-  ensureFontLoaded (config) {
-    if (config) this.config = config
+  // 主字体（站酷快乐体完整 TTF）随首屏资源批次加载并计入 total/loaded：
+  // 失败/不支持都兜底推进进度，不让启动卡死。
+  loadFont (gen) {
     const cfg = this.config && this.config.resource && this.config.resource.fonts
+    this.total++
+    const finish = () => {
+      if (this.isCurrent(gen)) {
+        this.loaded++
+        this.checkStatus()
+      }
+    }
     if (!cfg || cfg.load === false || !cfg.url) {
-      return Promise.resolve()
+      finish()
+      return
     }
     const unsupported =
       typeof document === 'undefined' || !document.fonts || typeof FontFace === 'undefined'
     if (unsupported) {
       console.error('[Loader] 环境不支持 FontFace，主字体使用兜底字体')
-      return Promise.resolve()
+      finish()
+      return
     }
-    return fetch(`${DIR.font}/${cfg.url}`)
+    fetch(`${DIR.font}/${cfg.url}`)
       .then((res) => {
         if (!res.ok) {
           throw new Error(`font http ${res.status}`)
@@ -91,6 +99,7 @@ export default class Loader {
       .catch((error) => {
         console.error('[Loader] 主字体加载失败，使用兜底字体', error)
       })
+      .then(finish)
   }
 
   // 首屏要预读的地图：楼层清单（罗盘/楼层列表用，不含特殊地图）

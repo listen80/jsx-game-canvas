@@ -1,13 +1,8 @@
-import { PANEL, MINI_FONT } from '@/ui/modal/theme'
+import { PANEL } from '@/ui/modal/theme'
 
-// 加载进度条：金色填充 + 右端一点高光 + 右上方百分比。
-// 宽度/高度都按格算，由 config.screen 决定，不写死像素。
-// 条更细更长（9 格 × 0.22 格），在深色背景上像一条「点亮的刻度」。
-const TEXT_CENTER = {
-  textAlign: 'center',
-  textBaseline: 'middle',
-}
-
+// 加载进度条：金色填充 + 右端一点高光。宽度/高度都按格算，由 config.screen
+// 决定，不写死像素。条更细更长（9 格 × 0.22 格），在深色背景上像一条「点亮的刻度」。
+// 进度百分比以图形长度表达，不在加载页画数字文字（理由见 Loading/index.jsx）。
 export default {
   onCreate () {
     const { width } = this.$config.screen
@@ -36,14 +31,6 @@ export default {
       size: { width: 0.05, height: this.barH },
       bgColor: 'rgba(255,246,214,0.95)',
     }
-
-    // 百分比贴在进度条右端外侧，垂直方向与条对齐，不跟上下两行文字抢位置
-    this.percent = {
-      position: { x: width / 2 + this.barW / 2 + 0.12, y: barTop - 0.13 },
-      size: { width: 1.4, height: 0.5 },
-      text: '0%',
-      style: { ...TEXT_CENTER, textAlign: 'left', font: MINI_FONT, fillStyle: PANEL.gold },
-    }
   },
 
   value () {
@@ -57,11 +44,9 @@ export default {
     const width = this.barW - 0.04
     this.fill.size.width = width * rate
     this.head.position.x = Math.max(0, width * rate - 0.05)
-    this.percent.text = `${Math.round(rate * 100)}%`
 
     return (
       <>
-        <view {...this.percent}></view>
         <view {...this.bar}>
           <view {...this.fill}></view>
           {rate > 0.04 ? <view {...this.head}></view> : null}
