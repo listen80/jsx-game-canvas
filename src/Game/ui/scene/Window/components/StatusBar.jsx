@@ -1,5 +1,5 @@
 import { HUD_FONT } from '@/ui/modal/theme'
-import { centeredColumnLayout } from '@/utils/layout'
+import { centeredColumnLayout, centeredRowLayout } from '@/utils/layout'
 
 // 状态栏各条目仅取值与图标帧不同，其余布局/事件完全一致。
 // 直接 gotoMap 到某层（调试/剧情跳转）时存档可能还没初始化，
@@ -41,7 +41,6 @@ const STATUS_ROWS = [
 export default {
   onCreate () {
     this.wrapProps = {
-      position: { x: 1, y: 1 },
       style: { font: HUD_FONT },
     }
   },
@@ -54,45 +53,48 @@ export default {
   },
 
   render () {
-    const { wrapProps, $state } = this
+    const { wrapProps, $state, $render } = this
     const { save } = $state
     const size = { width: 1, height: 1 }
     // 金币/钥匙行按 items 图集的行序（sy）取帧，与地图事件完全同源
     const itemsTable = (this.$loader.getResource('sprites') || {}).items || {}
     // 图集行序即表内键下标（记录里不再存冗余 sy）
     const itemOrder = Object.keys(itemsTable)
+    const portrait = !!$render.portrait
 
-    // 条目之间留 0.2 格间隙；整列在可用高度内垂直居中，
-    // 让顶部与底部各留同样宽的缝隙，不再把最后一项贴死在底墙上。
-    // 引擎命中已改为像素级判定，小数行距不会造成点击错位。
-    const { gap, firstY } = centeredColumnLayout(
-      STATUS_ROWS.length,
-      this.$config.screen.height,
-    )
+    // 横屏：左列竖排，条目间留 0.2 格间隙，整列垂直居中。
+    // 竖屏：置顶条带横排，条目均分整行宽度。
+    const screen = $render.getScreenSize ? $render.getScreenSize() : this.$config.screen
+    const col = centeredColumnLayout(STATUS_ROWS.length, screen.height)
+    const row = centeredRowLayout(STATUS_ROWS.length, screen.width)
 
     return (
-      <view {...wrapProps}>
+      <view {...wrapProps} position={portrait ? { x: 0, y: 0 } : { x: 1, y: 1 }}>
         {STATUS_ROWS.map(({ sy, item, value, describe }, index) => {
           const v = value(save)
           const itemSy = item ? (itemsTable[item] ? Math.max(0, itemOrder.indexOf(item)) : 0) : null
+          const layoutPos = portrait
+            ? { x: row.firstX + index * (row.slotW + row.gap), y: 2 }
+            : { y: col.firstY + index * (1 + col.gap) }
+          const boxW = portrait ? row.slotW - 1.05 : 2.5
           return (
             <view
-              position={{ y: firstY + index * (1 + gap) }}
-              size={{ width: 4, height: 1 }}
+              position={layoutPos}
+              size={{ width: portrait ? row.slotW : 4, height: 1 }}
               event="message"
               data={describe(v)}
               onClick={this.onClick}
             >
               {itemSy != null
                 ? (
-                <view position={{ x: 0 }} image="items" size={size} sposition={{ sy: itemSy }} />
+                <view position={{ x: portrait ? 0.05 : 0 }} image="items" size={size} sposition={{ sy: itemSy }} />
                   )
                 : (
-                <view position={{ x: 0 }} image="icons" size={size} sposition={{ sy }} />
+                <view position={{ x: portrait ? 0.05 : 0 }} image="icons" size={size} sposition={{ sy }} />
                   )}
               <view
-                position={{ x: 1.3 }}
-                size={{ height: 1, width: 2.5 }}
+                position={{ x: portrait ? 1.0 : 1.3, y: portrait ? 0.05 : 0 }}
+                size={{ height: portrait ? 0.9 : 1, width: boxW }}
                 bgColor="rgba(30,37,52,0.95)"
                 border={{ width: 1, color: 'rgba(255,255,255,0.32)' }}
                 text={v}

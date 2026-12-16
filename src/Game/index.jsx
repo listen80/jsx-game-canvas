@@ -158,8 +158,11 @@ export default {
     const { $loader, $config } = this
     // 根 view 承接引擎派发的 onKeyDown；同时作为整屏命中区的兜底，
     // 子节点仍会后访问覆盖命中，不影响原有点击。
+    const screen = this.$render.getScreenSize
+      ? this.$render.getScreenSize()
+      : $config.screen
     const rootProps = {
-      size: { width: $config.screen.width, height: $config.screen.height },
+      size: { width: screen.width, height: screen.height },
       onKeyDown: (e) => this.onKeyDown(e),
     }
     if ($loader.getLoading()) {

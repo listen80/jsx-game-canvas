@@ -1,4 +1,5 @@
 import Table from '@/components/Data/Table'
+import { designCenter } from '@/utils/layout'
 import { toggleShowEnemyInfo, toggleShowEnemyCodex } from '@/events/panel'
 import { getBlockKey } from '@/utils/block'
 import { predictBattle } from '@/utils/battle'
@@ -261,8 +262,8 @@ export default {
     return (
       <view
         position={{
-          x: this.$config.screen.width / 2,
-          y: this.$config.screen.height / 2,
+          x: designCenter(this).x,
+          y: designCenter(this).y,
         }}
         size={{ width: WIDTH, height: HEIGHT }}
         align="center"

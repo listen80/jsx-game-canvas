@@ -22,9 +22,9 @@ const easeStep = (p) => p * p * (3 - 2 * p)
 export default {
   name: 'Floor',
   onCreate () {
-    this.position = { x: 6, y: 1 }
+    // 地图 11×11 不变；横屏在 y=1，竖屏上下留出横排条带后垂直居中到 y=4。
+    // 位置在 render() 里按当前方向实时计算，旋转屏幕时 onCreate 不重跑也能跟着切。
     this.mapContainerProps = {
-      position: this.position,
       size: {
         width: 11,
         height: 11,
@@ -573,8 +573,10 @@ export default {
     // 拍一次快照的话，同层内状态一变（打赢、交灵杖）图块就得等重新进层才更新。
     // 一张图事件块只有几十个，逐帧过滤的开销可以忽略，key 不变时 diff 会复用实例。
     this.mapEventsData = this.getMapEventsData()
+    // 方向实时决定地图落点：横屏 y=1，竖屏 y=4；点击换算的 this.position 同步取这个值。
+    this.position = this.$render.portrait ? { x: 6, y: 4 } : { x: 6, y: 1 }
     return (
-      <view {...this.mapContainerProps} onClick={this.onMapClick} onContextMenu={this.onContextMenu}>
+      <view {...this.mapContainerProps} position={this.position} onClick={this.onMapClick} onContextMenu={this.onContextMenu}>
         {this.mapJSON.ground
           ? (
           <view

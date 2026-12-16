@@ -1,4 +1,5 @@
 import { toggleShowAbout } from '@/events/panel'
+import { designCenter } from '@/utils/layout'
 import { gotoTitle } from '@/events/common'
 import { rankOf } from '@/utils/rank'
 import { isOutsidePanel } from '@/utils/modals'
@@ -135,8 +136,8 @@ export default {
     return (
       <view
         position={{
-          x: this.$config.screen.width / 2,
-          y: this.$config.screen.height / 2,
+          x: designCenter(this).x,
+          y: designCenter(this).y,
         }}
         size={{ width: WIDTH, height: HEIGHT }}
         align="center"
