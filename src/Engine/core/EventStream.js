@@ -116,10 +116,10 @@ export default class EventStream {
       nx = (clientX - (canvas.offsetLeft || 0)) / (canvas.offsetWidth || bw)
       ny = (clientY - (canvas.offsetTop || 0)) / (canvas.offsetHeight || bh)
     }
-    // 新模型不再用 CSS 旋转画布：物理像素与 canvas 缓冲同方向，直接按归一化
-    // 坐标换算，无需交换并翻转坐标轴。
-    const physX = nx * bw
-    const physY = ny * bh
+    // 竖屏时 #game 被 rotateZ(90deg)，屏幕坐标轴与 canvas 轴互换并翻转。
+    const rotated = rect.height > rect.width
+    const physX = rotated ? ny * bw : nx * bw
+    const physY = rotated ? (1 - nx) * bh : ny * bh
     // 物理像素 → 设计坐标：扣除居中偏移、除以缩放。
     const vp = this.$render.viewport || { scale: 1, offsetX: 0, offsetY: 0 }
     const canvasX = (physX - vp.offsetX) / vp.scale

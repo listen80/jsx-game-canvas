@@ -1,5 +1,4 @@
 import { toggleShowItemCodex } from '@/events/panel'
-import { designCenter } from '@/utils/layout'
 import { isOutsidePanel } from '@/utils/modals'
 import {
   PANEL,
@@ -148,8 +147,8 @@ export default {
     return (
       <view
         position={{
-          x: designCenter(this).x,
-          y: designCenter(this).y,
+          x: this.$config.screen.width / 2,
+          y: this.$config.screen.height / 2,
         }}
         size={{ width: WIDTH, height }}
         align="center"

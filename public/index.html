@@ -82,6 +82,20 @@
           transform: rotate(360deg);
         }
       }
+
+      /* 竖屏：容器旋转 90° 后交换宽高并居中，让 23:13 的横向画面铺满竖屏。
+         与 Render.resizeCanvas 的 portrait 分支（交换 cssW/cssH）保持一致。 */
+      @media screen and (max-width: 575px) {
+        #game {
+          position: absolute;
+          width: 100vh;
+          height: 100vw;
+          left: 50%;
+          top: 50%;
+          transform: translate(-50%, -50%) rotateZ(90deg);
+          transform-origin: center;
+        }
+      }
     </style>
   </head>
 
@@ -93,13 +107,13 @@
     <script type="importmap">
       {
         "imports": {
-          "Engine": "./Bundle/Engine.js?v=19"
+          "Engine": "./Bundle/Engine.js?v=18"
         }
       }
     </script>
     <script type="module">
-      import Engine from "./Bundle/Engine.js?v=19";
-      import GameApp from "./Bundle/Game.js?v=19";
+      import Engine from "./Bundle/Engine.js?v=18";
+      import GameApp from "./Bundle/Game.js?v=18";
       window.game = new Engine(GameApp);
     </script>
     <!-- <script src="Bundle/Game.js"></script> -->

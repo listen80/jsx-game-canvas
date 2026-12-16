@@ -62,7 +62,7 @@ npm run check  # 27 层地图数据体检
 | 资源 | 静态 JSON / CSV 文本 / SVG 图集 / MP3，全部 `fetch` 加载 |
 | 音频 | `Audio` 对象封装（`Sound`，可开关 BGM/音效） |
 
-逻辑屏幕：横屏 / 桌面为 **23 × 13 格**（`config.json`，736 × 416 像素）；竖屏（手机正向握持）加高为 **23 × 19 格**。中间地图固定 **11 × 11 格**，横屏起于 x=6、y=1，竖屏起于 x=6、y=4。横屏时状态栏居左、操作栏居右竖排；竖屏时地图居中，状态栏置顶、操作栏置底横排。引擎按 `innerHeight > innerWidth` 实时判定方向，监听 `resize` / `orientationchange` / 朝向媒体查询，不再用 CSS 旋转画布。
+逻辑屏幕为 **23 × 13 格**（`config.json`），对应 736 × 416 像素；地图区域是其中 13 × 13 格，位于 x=5 起始处。`public/index.html` 在窄屏（≤575px）用 CSS 把画布旋转 90° 以适配手机横屏。
 
 ## 3. 目录结构
 
@@ -145,7 +145,7 @@ public/
 ### 4.3 事件系统：两条链路
 
 **A. 浏览器输入 → 组件回调（`EventStream`）**
-支持 `Click`、`ContextMenu`、`TouchStart/End/Move/Cancel`、`KeyDown/Up`（`onWheel`、`onMouseMove` 在代码中出现但事件流未注册 Wheel/MouseMove）。指针坐标统一从 `clientX/Y`（触摸则取 `touches/changedTouches[0]`）配合 `canvas.getBoundingClientRect()` 换算成 canvas 逻辑坐标，再 `Math.floor(/pixelRatio)` 成格坐标；横竖屏都不再交换或翻转坐标轴。键盘事件没有 `code` 坐标，直接派发给命中的节点。`e.cancelBubble` 可以阻止继续向父节点冒泡。
+支持 `Click`、`ContextMenu`、`TouchStart/End/Move/Cancel`、`KeyDown/Up`（`onWheel`、`onMouseMove` 在代码中出现但事件流未注册 Wheel/MouseMove）。指针坐标统一从 `clientX/Y`（触摸则取 `touches/changedTouches[0]`）配合 `canvas.getBoundingClientRect()` 换算成 canvas 逻辑坐标，再 `Math.floor(/pixelRatio)` 成格坐标；竖屏下 `#game` 被 `rotateZ(90deg)`，换算时会据此交换并翻转坐标轴。键盘事件没有 `code` 坐标，直接派发给命中的节点。`e.cancelBubble` 可以阻止继续向父节点冒泡。
 
 **A2. 触摸与鼠标统一走 `onClick`（移动端 / 桌面端同一条路径）**
 移动端用手指点按，桌面端用鼠标点击，两者在引擎层收敛为同一个 `onClick` 事件，因此所有交互组件（地图寻路、图块、弹窗按钮、对话翻页）只写一套 handler。

@@ -1,5 +1,4 @@
 import Select from '@/components/Base/Select'
-import { designCenter } from '@/utils/layout'
 import {
   PANEL,
   PANEL_BORDER,
@@ -190,8 +189,8 @@ export default {
     return (
       <view
         position={{
-          x: designCenter(this).x,
-          y: designCenter(this).y,
+          x: this.$config.screen.width / 2,
+          y: this.$config.screen.height / 2,
         }}
         size={{ width, height }}
         align="center"

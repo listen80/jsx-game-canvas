@@ -331,9 +331,7 @@ export default {
     if (!this.talks || !this.talks.length) {
       return null
     }
-    const screen = this.$render.getScreenSize
-      ? { ...this.$render.getScreenSize(), pixelRatio: this.$config.screen.pixelRatio }
-      : this.$config.screen
+    const screen = this.$config.screen
     // 排版按整段对话缓存：每帧重新 measureText 会白白拖慢渲染。
     if (!this.layout) {
       this.layout = buildLayout(this.talks, screen, this.source)

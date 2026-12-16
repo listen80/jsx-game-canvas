@@ -2,9 +2,6 @@ import { PANEL, SMALL_FONT } from '@/ui/modal/theme'
 
 export default {
   onCreate () {
-    const screen = this.$render.getScreenSize
-      ? this.$render.getScreenSize()
-      : this.$config.screen
     this.attr = {
       style: {
         textAlign: 'right',
@@ -13,7 +10,7 @@ export default {
         fillStyle: PANEL.muted,
       },
       position: {
-        x: screen.width,
+        x: this.$config.screen.width,
       },
       text: '',
     }

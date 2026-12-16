@@ -1,5 +1,4 @@
 import { toggleShowFloorInfo } from '@/events/panel'
-import { designCenter } from '@/utils/layout'
 import { getFloorName } from '@/utils/floorName'
 import { getBlockKey } from '@/utils/block'
 import { forEachMapBlock, eventVisible } from '@/utils/mapBlocks'
@@ -300,8 +299,8 @@ export default {
     return (
       <view
         position={{
-          x: designCenter(this).x,
-          y: designCenter(this).y,
+          x: this.$config.screen.width / 2,
+          y: this.$config.screen.height / 2,
         }}
         size={{ width: WIDTH, height: HEIGHT }}
         align="center"
