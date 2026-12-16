@@ -9,26 +9,22 @@ export default {
 
   render () {
     const { wallBg } = this
-    const screen = this.$render.getScreenSize
-      ? this.$render.getScreenSize()
-      : this.$config.screen
-    const { width, height } = screen
     return (
       <>
         <view
-          size={{ width, height: 1 }}
+          size={{ width: this.$config.screen.width, height: 1 }}
           bgImage={wallBg}
         ></view>
         <view
-          position={{ y: height - 1 }}
-          size={{ width, height: 1 }}
+          position={{ y: this.$config.screen.height - 1 }}
+          size={{ width: this.$config.screen.width, height: 1 }}
           bgImage={wallBg}
         ></view>
         {VERTICAL_WALLS.map((vx) => (
           <view
             key={vx}
             position={{ x: vx, y: 1 }}
-            size={{ width: 1, height: height - 2 }}
+            size={{ width: 1, height: this.$config.screen.height - 2 }}
             bgImage={wallBg}
           ></view>
         ))}

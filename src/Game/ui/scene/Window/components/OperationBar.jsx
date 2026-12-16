@@ -1,10 +1,11 @@
 import { HUD_FONT, HUD_FONT_SM } from '@/ui/modal/theme'
 import { getFloorName } from '@/utils/floorName'
-import { centeredColumnLayout, centeredRowLayout } from '@/utils/layout'
+import { centeredColumnLayout } from '@/utils/layout'
 
 export default {
   onCreate () {
     this.wrapProps = {
+      position: { x: 18, y: 1 },
       style: { font: HUD_FONT },
       // 保留空 handler：该 view 需占据命中区域，删掉会改变点击分发
       onClick () {},
@@ -84,43 +85,37 @@ export default {
     const itemsTable = (this.$loader.getResource('sprites') || {}).items || {}
     // 图集行序即表内键下标（记录里不再存冗余 sy）
     const itemOrder = Object.keys(itemsTable)
-    const portrait = !!this.$render.portrait
 
-    // 横屏：右列竖排，整列垂直居中。竖屏：置底条带横排，均分整行。
-    const screen = this.$render.getScreenSize
-      ? this.$render.getScreenSize()
-      : this.$config.screen
-    const col = centeredColumnLayout(rowProperty.length, screen.height)
-    const row = centeredRowLayout(rowProperty.length, screen.width)
+    // 与状态栏一致：条目间留 0.2 格间隙，整列在可用高度内垂直居中。
+    const { gap, firstY } = centeredColumnLayout(
+      rowProperty.length,
+      this.$config.screen.height,
+    )
 
     return (
-      <view {...this.wrapProps} position={portrait ? { x: 0, y: 0 } : { x: 18, y: 1 }}>
+      <view {...this.wrapProps}>
         {rowProperty.map(({ sposition, itemName, text, event, data, fontSize }, index) => {
           const itemSy = itemName
             ? (itemsTable[itemName] ? Math.max(0, itemOrder.indexOf(itemName)) : 0)
             : null
-          const layoutPos = portrait
-            ? { x: row.firstX + index * (row.slotW + row.gap), y: 16 }
-            : { y: col.firstY + index * (1 + col.gap) }
-          const boxW = portrait ? row.slotW - 1.05 : 2.5
           return (
             <view
-              position={layoutPos}
-              size={{ width: portrait ? row.slotW : 4, height: 1 }}
+              position={{ y: firstY + index * (1 + gap) }}
+              size={{ width: 4, height: 1 }}
               event={event}
               data={data}
               onClick={this.onClick}
             >
               {itemSy != null
                 ? (
-                <icon position={{ x: portrait ? 0.05 : 0 }} image="items" size={size} sposition={{ sy: itemSy }} />
+                <icon position={{ x: 0 }} image="items" size={size} sposition={{ sy: itemSy }} />
                   )
                 : (
-                <icon position={{ x: portrait ? 0.05 : 0 }} image="icons" size={size} sposition={sposition} />
+                <icon position={{ x: 0 }} image="icons" size={size} sposition={sposition} />
                   )}
               <view
-                position={{ x: portrait ? 1.0 : 1.3, y: portrait ? 0.05 : 0 }}
-                size={{ height: portrait ? 0.9 : 1, width: boxW }}
+                position={{ x: 1.3 }}
+                size={{ height: 1, width: 2.5 }}
                 style={{
                   font: fontSize || HUD_FONT,
                   fillStyle: '#eee',

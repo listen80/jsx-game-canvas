@@ -19,9 +19,6 @@ export default class Render extends Draw {
     super()
     this.config = config.screen
     this.$loader = $loader
-    // 是否竖屏（手机正向握持、高大于宽）。每帧 render 时组件读这个标志选布局，
-    // 横竖屏切换由 resize / orientationchange / matchMedia 监听触发重算。
-    this.portrait = false
     // 粒子层 + 静态节点离屏缓存 + 可选光照（由 Game 每帧设置 light 源）。
     this.particles = new Particles()
     this.$nodeCache = new Map()
@@ -53,37 +50,24 @@ export default class Render extends Draw {
     // 物理分辨率重绘（真正清晰），而所有绘制/命中逻辑无需改动。
     this.resizeCanvas()
     window.addEventListener('resize', () => this.resizeCanvas())
-    window.addEventListener('orientationchange', () => this.resizeCanvas())
-    if (window.matchMedia) {
-      window.matchMedia('(orientation: portrait)').addEventListener('change', () => this.resizeCanvas())
-    }
   }
 
-  // 设计格（单位：格）。横屏/桌面沿用 config 的 23×13；竖屏加高到 19 格，
-  // 给地图上下留出横排状态栏 / 操作栏的条带。
-  getScreenSize () {
-    if (this.portrait) {
-      return { width: this.config.width || 23, height: 19 }
-    }
-    return { width: this.config.width || 23, height: this.config.height || 13 }
-  }
-
-  // 设计尺寸 = 格数 × pixelRatio（逻辑坐标系，横屏固定；竖屏高度随布局换一套）
+  // 设计尺寸 = 格数 × pixelRatio（逻辑坐标系，固定不变）
   getDesignSize () {
-    const { pixelRatio = 32 } = this.config
-    const size = this.getScreenSize()
-    return { width: size.width * pixelRatio, height: size.height * pixelRatio }
+    const { pixelRatio = 32, width = 13, height = 13 } = this.config
+    return { width: width * pixelRatio, height: height * pixelRatio }
   }
 
   resizeCanvas () {
-    const dpr = window.devicePixelRatio || 1
-    // 竖屏 = 物理高大于宽。新模型不再用 CSS 把画布旋转 90°，缓冲直接按物理
-    // 宽高分配，指针换算也不再交换/翻转轴。必须先更新方向标志，再算设计尺寸：
-    // getDesignSize() 会读 portrait，否则 resize 当帧用的还是上一套设计格。
-    this.portrait = window.innerHeight > window.innerWidth
+    const { pixelRatio = 32 } = this.config
     const design = this.getDesignSize()
-    const bw = Math.max(1, Math.round(window.innerWidth * dpr))
-    const bh = Math.max(1, Math.round(window.innerHeight * dpr))
+    const dpr = window.devicePixelRatio || 1
+    // 竖屏（CSS 把 #game 旋转 90°）时容器宽高互换，与 index.html 的 media query 一致。
+    const portrait = window.innerWidth < 575
+    const cssW = portrait ? window.innerHeight : window.innerWidth
+    const cssH = portrait ? window.innerWidth : window.innerHeight
+    const bw = Math.max(1, Math.round(cssW * dpr))
+    const bh = Math.max(1, Math.round(cssH * dpr))
 
     this.canvas.width = bw
     this.canvas.height = bh

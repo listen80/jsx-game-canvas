@@ -18,11 +18,8 @@ export default {
     // 配 `allowSkip: true` 才允许点击跳尾。
     this.allowSkip = allowSkip === true
 
-    const screen = this.$render.getScreenSize
-      ? this.$render.getScreenSize()
-      : this.$config.screen
-    const screenWidth = screen.width
-    const screenHeight = screen.height
+    const screenWidth = this.$config.screen.width
+    const screenHeight = this.$config.screen.height
 
     this.screenWidth = screenWidth
     this.screenHeight = screenHeight
@@ -46,7 +43,7 @@ export default {
     this.scrollText = {
       position: {
         x: 0,
-        y: screenHeight,
+        y: 13,
       },
     }
     this.lineStyle = {

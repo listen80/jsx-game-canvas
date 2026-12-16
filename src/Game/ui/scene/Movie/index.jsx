@@ -199,9 +199,7 @@ export default {
   },
 
   renderEmpty () {
-    const screen = this.$render.getScreenSize
-      ? this.$render.getScreenSize()
-      : this.$config.screen
+    const screen = this.$config.screen
     return (
       <view
         position={{ x: 0, y: 0 }}
@@ -224,9 +222,7 @@ export default {
   },
 
   renderVideo () {
-    const screen = this.$render.getScreenSize
-      ? this.$render.getScreenSize()
-      : this.$config.screen
+    const screen = this.$config.screen
     const btnW = 5
     const btnH = 0.8
     const btnY = screen.height - 1.3
@@ -272,9 +268,7 @@ export default {
       return null
     }
     const frame = this.frames[this.index] || {}
-    const screen = this.$render.getScreenSize
-      ? this.$render.getScreenSize()
-      : this.$config.screen
+    const screen = this.$config.screen
     const lines = this.renderLines(frame.text)
     const lineHeight = 1.3
     const textHeight = Math.max(1, lines.length * lineHeight)
