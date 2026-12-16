@@ -1,4 +1,5 @@
 import Grid from '@/components/Data/Grid'
+import { designCenter } from '@/utils/layout'
 import { getFloorName, fallbackFloorName } from '@/utils/floorName'
 import { visitedFloors, isFreeCompass } from '@/utils/unlock'
 import { isOutsidePanel } from '@/utils/modals'
@@ -175,8 +176,8 @@ export function createFloorListModal ({
           align="center"
           verticalAlign="middle"
           position={{
-            x: this.$config.screen.width / 2,
-            y: this.$config.screen.height / 2,
+            x: designCenter(this).x,
+            y: designCenter(this).y,
           }}
           size={{ width, height: panelHeight }}
           bgColor={PANEL.panel}

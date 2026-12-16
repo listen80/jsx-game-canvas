@@ -2,7 +2,10 @@ import { PANEL } from '@/ui/modal/theme'
 
 export default {
   onCreate () {
-    const { width, height } = this.$config.screen
+    const screen = this.$render.getScreenSize
+      ? this.$render.getScreenSize()
+      : this.$config.screen
+    const { width, height } = screen
     const props = this.props
     this.wrapProps = {
       size: { width, height },

@@ -8,6 +8,7 @@ import {
   SMALL_FONT,
   MINI_FONT,
 } from '@/ui/modal/theme'
+import { designCenter } from '@/utils/layout'
 import { listSlots, exportSave, importSave, AUTO_SLOT_INDEX, SLOT_COUNT } from '@/utils/save'
 import { getFloorName } from '@/utils/floorName'
 import { isOutsidePanel } from '@/utils/modals'
@@ -290,8 +291,8 @@ export default {
         align="center"
         verticalAlign="middle"
         position={{
-          x: this.$config.screen.width / 2,
-          y: this.$config.screen.height / 2,
+          x: designCenter(this).x,
+          y: designCenter(this).y,
         }}
         size={{ width, height }}
         bgColor={PANEL.panel}
