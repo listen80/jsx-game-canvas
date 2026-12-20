@@ -10,8 +10,8 @@
 | --- | --- |
 | 工程 | `jsx-game-canvas`，纯 JavaScript + JSX，无框架、无 DOM 组件 |
 | 画面 | 单张 `<canvas>`，逻辑坐标以「格」为单位，整屏 23 × 13 格，`pixelRatio = 32` |
-| 源码 | `src/` 共 75 个 `.js/.jsx`，11851 行；其中引擎 19 个文件（2587 行），游戏层 56 个文件（9264 行） |
-| 内容 | 30 张地图 JSON、6 个商店、7 张精灵表 + 98 个单体 SVG、86 条图元映射、20 个音频、1 套字体 |
+| 源码 | `src/` 共 75 个 `.js/.jsx`，11049 行；其中引擎 19 个文件（2399 行），游戏层 56 个文件（8650 行） |
+| 内容 | 30 张地图 JSON、6 个商店、7 张精灵表 + 101 个单体 SVG、86 条图元映射、20 个音频、1 套字体 |
 | 剧情 | 261 个事件项、154 条 talk 台词（另有 8 条 message），主线 1 到 24 层，23 层分东西南三条支线 |
 | 数据体检 | `npm run check` 27 层 0 错 0 警 |
 | 构建 | Rollup 多入口输出 `public/Bundle/`，生产 terser 压缩，开发 watch 端口 9008 |
@@ -173,7 +173,7 @@ Game 侧不从 `src/Engine/xxx` 深路径取东西，统一 `import { FONT_FAMIL
 | `Maps/` | 楼层地图、过场、结局 | 30 |
 | `Shops/` | 商店 | 6 |
 | `Data/` | `mapping.dat` 图元映射、`rules.json` 交互规则与文案 | 2 |
-| `Sprite/` | 7 张精灵表 JSON + 98 个单体 SVG | 105 |
+| `Sprite/` | 7 张精灵表 JSON + 101 个单体 SVG | 108 |
 | `Image/` | 主角、地面、蓝墙 | 3 |
 | `Sound/` | BGM 5、怪物叫声 4、音效 11 | 20 |
 | `Movies/` | 开场视频 | 1 |
@@ -188,8 +188,8 @@ Game 侧不从 `src/Engine/xxx` 深路径取东西，统一 `import { FONT_FAMIL
 
 ```jsonc
 {
-  "name": "第18层", "width": 13, "height": 13, "bgm": "area3.mp3",
-  "mapTerrains": [ /* 13×13 数字矩阵，0 是空地 */ ],
+  "name": "第18层", "width": 11, "height": 11, "bgm": "area3.mp3",
+  "mapTerrains": [ /* 11×11 数字矩阵，0 是空地 */ ],
   "mapEvents":  [ /* 叠加在地图上的交互点 */ ],
   "hints":      [ /* 踩格提示，带 6 秒冷却 */ ],
   "onEnter":    [ /* 进层自动播放的事件，不用踩格 */ ]
@@ -376,4 +376,4 @@ Game 侧不从 `src/Engine/xxx` 深路径取东西，统一 `import { FONT_FAMIL
 
 ---
 
-本文由当前代码与数据实测整理：源码 75 文件 11851 行、地图 30 张、精灵 98 条、事件 261 项、台词 154 条、`npm run check` 27 层 0 错 0 警。
+本文由当前代码与数据实测整理：源码 75 文件 11049 行、地图 30 张、精灵 98 条、事件 261 项、台词 154 条、`npm run check` 27 层 0 错 0 警。
