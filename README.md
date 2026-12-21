@@ -8,12 +8,9 @@
 
 ## 进入游戏
 
-**[▶ 点这里进入游戏（`./public/`）](./public/)**
+**[▶ 在线游玩](https://listen80.github.io/jsx-game-canvas/)**
 
-`public/` 就是完整的静态站点根目录，里面已经有构建产物。注意：在 GitHub 网页里点这个链接打开的是**目录列表**，不是运行中的游戏；想在浏览器里直接开玩，两种方式任选：
-
-- 把仓库的 **GitHub Pages** 指向 `main` 分支的 `/public` 目录，之后访问 Pages 地址即可；
-- 或者本地跑 `yarn start`，打开 http://localhost:9008 。
+本地入口：**[`./public/`](./public/)**。`public/` 就是完整的静态站点根目录，里面已经有构建产物。注意：在 GitHub 网页里点这个本地链接打开的是**目录列表**，不是运行中的游戏；想在本地浏览器里直接开玩，跑 `yarn start`，打开 http://localhost:9008 。
 
 ## 1. 快速开始
 
