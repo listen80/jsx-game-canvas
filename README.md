@@ -1,8 +1,8 @@
 # jsx-game-canvas（JSX 版魔塔）
 
-用**自研的 JSX-on-Canvas 渲染器**实现的网页版《魔塔》（Magic Tower）。
+用**自研 JSX-on-Canvas 引擎**实现的网页版《魔塔》（Magic Tower）。引擎已独立到 [jsx-canvas-engine](https://github.com/listen80/jsx-canvas-engine) 仓库并发布 Pages 产物，本仓只保留游戏层代码与静态数据。
 
-整个游戏画面只有一张 `<canvas>`：没有 React、Vue，也没有 DOM 组件。JSX 在这里只是「描述画面树」的语法——Babel 把 `<view />` 编译成 `createNode()` 调用，自研 Engine 每帧重建并 diff 这棵树，再交给 Canvas 2D 画出来。
+整个游戏画面只有一张 `<canvas>`：没有 React、Vue，也没有 DOM 组件。JSX 在这里只是「描述画面树」的语法——Babel 把 `<view />` 编译成 `$createElement()` 调用，引擎每帧重建并 diff 这棵树，再交给 Canvas 2D 画出来。
 
 地图、剧情、道具、商店、图元映射全部是 `public/` 下的静态数据，引擎侧只认识 `id` 和字符串 DSL，新增楼层不需要改代码。
 
@@ -27,25 +27,25 @@ npm run check  # 27 层地图数据体检
 
 - **代码风格基线是 `eslint-config-standard`**（语句尾分号、单引号、2 空格缩进、多行末尾逗号），配置在 `.eslintrc.js`，忽略项在 `.eslintignore`（`public/` 构建产物不进检查）。`.editorconfig` 与 `.prettierrc` 已对齐同一套规则，避免保存时格式来回翻转。
 
-- **必须通过 HTTP 访问**。`src/Engine/index.js` 的 `checkRunTime()` 只拒绝 `file:` 协议，其余按 `fetch / Promise / requestAnimationFrame / Canvas 2D` 能力检测（不依赖 `navigator.userAgentData`，Firefox / Safari 也能运行）；直接双击 `public/index.html` 会弹窗报错。
+- **必须通过 HTTP 访问**。引擎入口的 `checkRunTime()` 只拒绝 `file:` 协议，其余按 `fetch / Promise / requestAnimationFrame / Canvas 2D` 能力检测（不依赖 `navigator.userAgentData`，Firefox / Safari 也能运行）；直接双击 `public/index.html` 会弹窗报错。
 - `npm start` 使用 `rollup-plugin-serve`，以 `public/` 为静态根目录。
-- `public/Bundle/` 里提交了生产构建产物（`Engine.js`、`Game.js`，terser 压缩、不带 sourcemap），因此 `public/` 可以直接当静态站点托管；克隆后如需重打包再跑 `npm run build`。
-- 入口是 `public/index.html`：先用 importmap 把裸说明符 `Engine` 映射到独立编译的引擎产物，再挂载游戏。
+- `public/Bundle/` 里只提交游戏层生产构建产物（`Game.js`，terser 压缩、不带 sourcemap）；引擎作为外部依赖不内联，由 importmap 指向引擎仓库 Pages 产物。克隆后如需重打包再跑 `npm run build`。
+- 入口是 `public/index.html`：先用 importmap 把裸说明符 `Engine` 映射到引擎仓库产物，再挂载游戏。
 
 ```html
 <script type="importmap">
   {
-    "imports": { "Engine": "./Bundle/Engine.js" }
+    "imports": { "Engine": "https://listen80.github.io/jsx-canvas-engine/engine.js" }
   }
 </script>
 <script type="module">
-  import Engine from "./Bundle/Engine.js";
+  import Engine from "Engine";
   import GameApp from "./Bundle/Game.js";
   window.game = new Engine(GameApp);
 </script>
 ```
 
-- 构建为 Rollup 多入口：`Engine` 和 `Game` 分别打包。`Engine` 在 Rollup 侧标记为 `external`，打包时不内联引擎代码，`Game.js` 里的 `import { ... } from "Engine"` 原样保留，由浏览器端 importmap 解析；生产用 terser 压缩，`sourcemap` 关闭（`@` 别名指向 `src/Game`）。
+- 构建为 Rollup 单入口 `Game`：`Engine` 在 Rollup 侧标记为 `external`，打包时不内联引擎代码，`Game.js` 里的 `import { ... } from "Engine"` 原样保留，由浏览器端 importmap 解析；生产用 terser 压缩，`sourcemap` 关闭（`@` 别名指向 `src/Game`）。本地开发时可把 importmap 地址改指引擎仓库 dev 服务（`http://localhost:5173/src/index.js`）。
 
 ## 2. 技术栈
 
@@ -65,19 +65,7 @@ npm run check  # 27 层地图数据体检
 
 ```text
 src/
-  Engine/                 自研渲染引擎（与游戏无关）
-    index.js              Engine 入口：加载 config、装配各子系统、主循环
-    core/
-      Node.js             createNode / patchNode：节点构造、实例复用与销毁
-      Render.js           节点树 → Canvas 绘制，含对齐与偏移计算
-      Draw.js             具体绘制原语：图片/文字/边框/背景/渐变
-      EventStream.js      浏览器事件 → 格坐标、命中检测、冒泡派发
-      Loader.js           配置/图片/图集/地图/商店资源加载与进度
-      EventEmitter.js     事件总线 on/emit/off/registry
-      Sound.js            音频封装
-    const/                基础样式、字体、格尺寸常量
-    utils/                http（fetch、CSV）、layout（节点偏移换算）
-  Game/                   魔塔游戏层
+  Game/                   魔塔游戏层（本仓唯一源码）
     index.jsx             根组件：Loading / 场景 / 弹窗 / 全局助手
     events/               全局事件处理器（common / panel / item / sound）
     components/           JSX 基础组件：Base/Select、Data/Table、Data/Grid、
@@ -88,8 +76,8 @@ src/
                           Config / About / FloorInfo / Inventory / SaveSlots
       event/              Hero（主角）/ EventBlock（地图格子）
       helper/             Msg（飘字）/ Talk（对话）/ FPS
-    utils/                save / storage / format / physics(BFS 寻路) /
-                          keyboard / mapBlocks / stairs / floorName / rank
+    utils/                save / storage / format / keyboard / mapBlocks /
+                          stairs / floorName / rank
 public/
   config.json             游戏总配置：标题、屏幕、初始存档、楼层表、资源清单
   Maps/                   MT_START（序章过场）、MT0（序章）、MT1~MT24、MT23e/s/w 分支地图，
@@ -98,8 +86,10 @@ public/
   Data/                   mapping.dat（图元映射）、propertyNames.json
   Sprite/                 图集 SVG + .json 属性表（enemys/items/animates/icons/npcs/terrains/boss）
   Image/ Sound/ Fonts/    背景、角色、战斗图；BGM/音效；字体
-  Bundle/                 Rollup 构建产物
+  Bundle/                 Rollup 构建产物（仅 Game.js）
 ```
+
+> 渲染引擎（节点树 diff、Canvas 绘制、事件流、加载器、音频、粒子、光照、BFS 寻路与工具函数）已独立到 [`jsx-canvas-engine`](https://github.com/listen80/jsx-canvas-engine)，本仓不再包含 `src/Engine` 源码；引擎导出符号见其 README。
 
 ---
 
@@ -107,7 +97,7 @@ public/
 
 ### 4.1 一帧发生什么
 
-主循环在 `Engine.gameStart()` / `gameKeyFrame()`，每一帧严格按这个顺序：
+主循环在引擎仓库的 `Engine.gameStart()` / `gameKeyFrame()`（[jsx-canvas-engine](https://github.com/listen80/jsx-canvas-engine)），每一帧严格按这个顺序：
 
 ```text
 1. EventStream.calc(旧 root)
@@ -211,7 +201,7 @@ public/
   - **罗盘全开**（`freeCompass`）：免风之罗盘（`items.compass`），罗盘列出配置全部楼层。
   - **商店全开**（`openAllShops`）：免进店记录门槛，列出并可进入所有店铺。
 - 战斗：`Battle.calc()` 双方交替出手，伤害为 `max(攻击 - 防御, 0)`；敌人死亡后把 `exp`、`money` 结算给主角并显示胜利提示。战败时血量保留一半（最低 100）、显示「战斗失败」，随后被送回序章 MT0；该怪物按地图格键写入 `save.failedMonsters` 并灰显，之后**禁止再次攻击**（点击弹「曾让你战败，无法再次攻击」，主角不会踏上怪物格）。开战前 `utils/battle.js` 的 `predictBattle()` 会预估耗血：破不了防或预估掉血 ≥ 当前生命时直接拦下，不进战斗；设置里可开「快速战斗」跳过面板直接结算。
-- 寻路：`utils/physics.findPath()` 是四方向 BFS，返回带方向标记 `sy` 的路径；`Floor` 沿路径逐格补间，`Hero` 只负责按 `heroView`/`heroFrame` 渲染。`Floor.findPathTo()` 会把楼梯格与实心交互块（NPC、门）当作障碍，避免顺路踩上楼梯换层、或从 NPC 身上穿过去；目标格本身由 BFS 放行，所以点楼梯、点 NPC 仍会走到位再触发对应事件。
+- 寻路：引擎导出的 `findPath()` 是四方向 BFS，返回带方向标记 `sy` 的路径；`Floor` 沿路径逐格补间，`Hero` 只负责按 `heroView`/`heroFrame` 渲染。`Floor.findPathTo()` 会把楼梯格与实心交互块（NPC、门）当作障碍，避免顺路踩上楼梯换层、或从 NPC 身上穿过去；目标格本身由 BFS 放行，所以点楼梯、点 NPC 仍会走到位再触发对应事件。
 - 地图交互（先移动、后事件）：点击图块经 `EventBlock.onClick()` 把坐标交给本层 `Floor.interactBlock()`，点击空地经 `onMapClick()`——两条入口统一走 BFS 寻路 + 逐格补间，**先走到目标格、落格后（`updateTween()` 的 `pendingInteract`）才调 `EventBlock.onBump()`**。移动端触摸与桌面端鼠标在引擎层已统一为 `onClick`，因此移动与桌面行为完全一致。墙/越界/寻路失败弹 message tips 且不移动；门特殊处理（门前判钥匙，无钥匙弹 tips 不进入）。`onBump()` 按图元类型分派——敌人战斗、道具拾取或改属性、门消耗对应钥匙、楼梯换层，事件都在主角已站上该格后发生。
 - UI：状态栏（9 项数值）、右侧操作栏（魔塔/层名/洞察/罗盘/商店/物品/读档/存档/设置）、楼层罗盘、商店列表与购买面板、敌人图鉴（**只显示当前楼层出现的怪物**，按地图图块值经 `mapping.dat` 过滤 `type==='enemys'`、去重并按精灵行号排序；无怪物的层显示「本层没有怪物」）、战斗画面、剧情滚动文字、消息飘字、对话、FPS。
 
@@ -253,15 +243,15 @@ public/
 | 冒险称号 | `src/Game/utils/rank.js`（按击杀数分级，About 弹窗使用） |
 | 随身物品弹窗 | `src/Game/ui/modal/Inventory.jsx`（只收剑/盾/特殊道具，特殊道具按 `items.json` 的 `type=special` 自动收集） |
 | 界面配色 / 字号 / 边框 | `src/Game/ui/modal/theme.js`（全局唯一令牌源） |
-| 渲染与输入 | `src/Engine/core/Render.js`、`Draw.js`、`EventStream.js`；偏移换算见 `src/Engine/utils/layout.js` |
+| 渲染与输入 | 引擎仓库 [jsx-canvas-engine](https://github.com/listen80/jsx-canvas-engine)：`core/Render.js`、`Draw.js`、`EventStream.js`；偏移换算见 `utils/layout.js` |
 | 键盘控制 | `src/Game/utils/keyboard.js`（方向键移动、Enter/空格交互、弹窗内 ↑↓ 选择/回车确认、Esc 取消/无弹窗时打开关于、对话中空格翻页） |
-| 无视障碍（右键瞬移 / 移动端长按） | `EventStream.js` 的 `ContextMenu` 映射 + `Floor.onContextMenu()`；开关在 `Config.jsx`，存于 `save.settings.cheatMode` |
+| 无视障碍（右键瞬移 / 移动端长按） | 引擎仓库 `EventStream.js` 的 `ContextMenu` 映射 + `Floor.onContextMenu()`；开关在 `Config.jsx`，存于 `save.settings.cheatMode` |
 | 主角朝向 / 动画 | `src/Game/ui/event/Hero.jsx`；精灵图 `public/Image/Characters/hero.svg`（4 行朝向 × 4 列帧） |
 | 怪物 / NPC 帧动画 | `EventBlock.jsx` 的 `transform()` 帧数表、`onCreate()` 的 `createLoop`、`render()` 的 `sposition.sx` |
 | 换层重建（避免图块错位） | `events/common.js` 的 `gotoMap()` + `<Window key=mapId:epoch>` / `<Floor key={mapId}>` / `<EventBlock key={getKey(...)}>` |
 | 楼梯落点计算 | `src/Game/utils/stairs.js`（按目标层里指回本层的楼梯块定位） |
 | 楼层中文名 | `src/Game/utils/floorName.js`（含 23 层三条支线的命名） |
-| 节点 diff 与生命周期 | `src/Engine/core/Node.js` |
+| 节点 diff 与生命周期 | 引擎仓库 `core/Node.js`（createNode / patchNode） |
 | 罗盘楼层弹窗 | `src/Game/ui/modal/FloorListModal.jsx` 的 `createFloorListModal()`，现在只有 `Compass.jsx` 使用 |
 | 过场电影 | `src/Game/ui/scene/Movie/index.jsx`，数据格式见 `public/Maps/MT_MOVIE.json` |
 | 图块键与障碍标记 | `src/Game/utils/block.js` 的 `getBlockKey()` / `markDestroyed()` / `isSolidBlock()` |

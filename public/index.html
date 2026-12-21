@@ -102,18 +102,19 @@
   <body>
     <div id="boot"><div class="ring"></div></div>
     <div id="game"></div>
-    <!-- importmap：把裸说明符 "Engine" 映射到独立编译的引擎产物。
-         Game.js 内部 `import { ... } from "Engine"` 不在打包时内联，由浏览器端这里解析。 -->
+    <!-- importmap：把裸说明符 "Engine" 映射到独立仓库 jsx-canvas-engine 的 Pages 产物。
+         Game.js 内部 `import { ... } from "Engine"` 不在打包时内联，由浏览器端这里解析。
+         本地开发时把地址改指引擎仓库 dev 服务：http://localhost:5173/src/index.js -->
     <script type="importmap">
       {
         "imports": {
-          "Engine": "./Bundle/Engine.js?v=18"
+          "Engine": "https://listen80.github.io/jsx-canvas-engine/engine.js"
         }
       }
     </script>
     <script type="module">
-      import Engine from "./Bundle/Engine.js?v=18";
-      import GameApp from "./Bundle/Game.js?v=18";
+      import Engine from "Engine";
+      import GameApp from "./Bundle/Game.js?v=19";
       window.game = new Engine(GameApp);
     </script>
     <!-- <script src="Bundle/Game.js"></script> -->

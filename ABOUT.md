@@ -10,20 +10,20 @@
 | --- | --- |
 | 工程 | `jsx-game-canvas`，纯 JavaScript + JSX，无框架、无 DOM 组件 |
 | 画面 | 单张 `<canvas>`，逻辑坐标以「格」为单位，整屏 23 × 13 格，`pixelRatio = 32` |
-| 源码 | `src/` 共 75 个 `.js/.jsx`，11049 行；其中引擎 19 个文件（2399 行），游戏层 56 个文件（8650 行） |
+| 源码 | `src/Game/` 56 个 `.js/.jsx`，8,650 行；引擎 19 个文件（2,399 行）已拆到 [jsx-canvas-engine](https://github.com/listen80/jsx-canvas-engine) |
 | 内容 | 30 张地图 JSON、6 个商店、7 张精灵表 + 101 个单体 SVG、86 条图元映射、20 个音频、1 套字体 |
 | 剧情 | 261 个事件项、154 条 talk 台词（另有 8 条 message），主线 1 到 24 层，23 层分东西南三条支线 |
 | 数据体检 | `npm run check` 27 层 0 错 0 警 |
-| 构建 | Rollup 多入口输出 `public/Bundle/`，生产 terser 压缩，开发 watch 端口 9008 |
+| 构建 | Rollup 单入口输出 `public/Bundle/Game.js`，`Engine` 外部化由 importmap 解析；生产 terser 压缩，开发 watch 端口 9008 |
 | 远端 | `https://github.com/listen80/jsx-game-canvas.git`，分支 `master` |
 
 一句话概括：**引擎只认「格」和「id」，所有关卡、数值、台词、图形都在 `public/` 里，改内容不用改代码。**
 
 ---
 
-## 1. 维度一：引擎（`src/Engine`）
+## 1. 维度一：引擎（独立仓库 [jsx-canvas-engine](https://github.com/listen80/jsx-canvas-engine)）
 
-自研的 JSX-on-Canvas 渲染器，与魔塔无关，换任何游戏都能跑。JSX 在这里只是描述画面树的语法：Babel 把 `<view />` 编译成 `createNode()` 调用，引擎每帧重建这棵树、做 diff、再画到 Canvas 2D。
+自研的 JSX-on-Canvas 渲染器，与魔塔无关，换任何游戏都能跑。JSX 在这里只是描述画面树的语法：Babel 把 `<view />` 编译成 `$createElement()` 调用，引擎每帧重建这棵树、做 diff、再画到 Canvas 2D。引擎源码与模块职责详见其仓库 README。
 
 ### 1.1 一帧里发生的四件事
 
@@ -37,6 +37,8 @@
 事件先用旧树派发、再用新树渲染，所以事件回调里的状态变更当帧就能看见。
 
 ### 1.2 模块职责
+
+> 下列路径均位于引擎仓库 `jsx-canvas-engine`（`src/Engine/` 下）。
 
 | 文件 | 职责 |
 | --- | --- |
@@ -54,7 +56,7 @@
 
 ### 1.3 引擎对外只开一个出口
 
-Game 侧不从 `src/Engine/xxx` 深路径取东西，统一 `import { FONT_FAMILY, clone, findPath, ... } from "@/../Engine"`。引擎升级不会牵连游戏层。
+Game 侧不从引擎深路径取东西，统一 `import { FONT_FAMILY, clone, findPath, ... } from "Engine"`，由 index.html 的 importmap 解析到引擎仓库产物。引擎升级不会牵连游戏层。
 
 ### 1.4 几个容易被忽略的引擎细节
 
@@ -372,8 +374,8 @@ Game 侧不从 `src/Engine/xxx` 深路径取东西，统一 `import { FONT_FAMIL
 | 事件处理器 | `src/Game/events/*.js` |
 | 界面配色与字号 | `src/Game/ui/modal/theme.js` |
 | 键盘与快捷键 | `src/Game/utils/keyboard.js` |
-| 渲染、输入、加载 | `src/Engine/core/{Render,Draw,EventStream,Loader}.js` |
+| 渲染、输入、加载 | 引擎仓库 [jsx-canvas-engine](https://github.com/listen80/jsx-canvas-engine)：`core/{Render,Draw,EventStream,Loader}.js` |
 
 ---
 
-本文由当前代码与数据实测整理：源码 75 文件 11049 行、地图 30 张、精灵 98 条、事件 261 项、台词 154 条、`npm run check` 27 层 0 错 0 警。
+本文由当前代码与数据实测整理：游戏层源码 56 文件 8,650 行、地图 30 张、精灵 98 条、事件 261 项、台词 154 条、`npm run check` 27 层 0 错 0 警；引擎另见 jsx-canvas-engine 仓库。

@@ -40,10 +40,10 @@ if (__DEV__) {
 export default {
   plugins,
   // Engine 作为运行时外部依赖：打包时不解析、不内联引擎代码，Game.js 里的
-  // `import { ... } from "Engine"` 原样保留，由 index.html 的 importmap 在浏览器端解析。
+  // `import { ... } from "Engine"` 原样保留，由 index.html 的 importmap 在浏览器端
+  // 解析（引擎已独立到 jsx-canvas-engine 仓库，产物见其 Pages 地址）。
   external: ['Engine'],
   input: {
-    Engine: 'src/Engine',
     Game: 'src/Game',
   },
   output: {
