@@ -30,7 +30,8 @@ if (__DEV__) {
     serve({
       open: true,
       port: process.env.PORT || '9008',
-      contentBase: 'public',
+      // 入口 HTML 在仓库根，资源在 public/ 下；开发服务根取仓库根。
+      contentBase: '.',
     }),
   )
 } else {

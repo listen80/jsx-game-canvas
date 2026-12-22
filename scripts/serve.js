@@ -8,7 +8,9 @@ const fs = require('fs')
 const os = require('os')
 const path = require('path')
 
-const ROOT = path.join(__dirname, '..', 'public')
+// 入口 HTML 在仓库根目录，静态资源在 public/ 下；服务根目录取仓库根，
+// 页面通过 <base href="public/"> 把相对资源请求解析到 public/。
+const ROOT = path.join(__dirname, '..')
 const PORT = Number(process.argv[2] || process.env.PORT || 9008)
 const HOST = process.env.HOST || '0.0.0.0'
 

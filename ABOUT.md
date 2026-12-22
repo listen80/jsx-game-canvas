@@ -166,7 +166,7 @@ Game 侧不从引擎深路径取东西，统一 `import { FONT_FAMILY, clone, fi
 
 ## 3. 维度三：内容数据（JSON、SVG、音频、字体）
 
-全部在 `public/`，是静态站点根目录，也是唯一的「关卡数据库」。
+全部在 `public/` 下；入口 HTML 在仓库根目录，通过 `<base href="public/">` 把相对资源请求解析到这里。`public/` 也是唯一的「关卡数据库」。
 
 ### 3.1 目录与体量
 

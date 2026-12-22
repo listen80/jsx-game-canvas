@@ -10,7 +10,7 @@
 
 **[▶ 在线游玩](https://listen80.github.io/jsx-game-canvas/)**
 
-本地入口：**[`./public/`](./public/)**。`public/` 就是完整的静态站点根目录，里面已经有构建产物。注意：在 GitHub 网页里点这个本地链接打开的是**目录列表**，不是运行中的游戏；想在本地浏览器里直接开玩，跑 `yarn start`，打开 http://localhost:9008 。
+本地入口：仓库根目录 **[`index.html`](./index.html)**；地图、图、音效、字体、构建产物等静态资源仍在 `public/` 下，HTML 里用 `<base href="public/">` 把相对请求解析回 `public/`，资源目录结构不变。本地跑 `npm start`，打开 http://localhost:9008 。
 
 ## 1. 快速开始
 
@@ -27,10 +27,10 @@ npm run check  # 27 层地图数据体检
 
 - **代码风格基线是 `eslint-config-standard`**（语句尾分号、单引号、2 空格缩进、多行末尾逗号），配置在 `.eslintrc.js`，忽略项在 `.eslintignore`（`public/` 构建产物不进检查）。`.editorconfig` 与 `.prettierrc` 已对齐同一套规则，避免保存时格式来回翻转。
 
-- **必须通过 HTTP 访问**。引擎入口的 `checkRunTime()` 只拒绝 `file:` 协议，其余按 `fetch / Promise / requestAnimationFrame / Canvas 2D` 能力检测（不依赖 `navigator.userAgentData`，Firefox / Safari 也能运行）；直接双击 `public/index.html` 会弹窗报错。
-- `npm start` 使用 `rollup-plugin-serve`，以 `public/` 为静态根目录。
+- **必须通过 HTTP 访问**。引擎入口的 `checkRunTime()` 只拒绝 `file:` 协议，其余按 `fetch / Promise / requestAnimationFrame / Canvas 2D` 能力检测（不依赖 `navigator.userAgentData`，Firefox / Safari 也能运行）；直接双击根目录 `index.html` 会弹窗报错。
+- `npm start` 使用 `rollup-plugin-serve`，以仓库根目录为静态根（页面在根，资源在 `public/`）。
 - `public/Bundle/` 里只提交游戏层生产构建产物（`Game.js`，terser 压缩、不带 sourcemap）；引擎作为外部依赖不内联，由 importmap 指向引擎仓库 Pages 产物。克隆后如需重打包再跑 `npm run build`。
-- 入口是 `public/index.html`：先用 importmap 把裸说明符 `Engine` 映射到引擎仓库产物，再挂载游戏。
+- 入口是根目录 `index.html`：先用 importmap 把裸说明符 `Engine` 映射到引擎仓库产物，再挂载游戏。
 
 ```html
 <script type="importmap">
@@ -59,11 +59,12 @@ npm run check  # 27 层地图数据体检
 | 资源 | 静态 JSON / CSV 文本 / SVG 图集 / MP3，全部 `fetch` 加载 |
 | 音频 | `Audio` 对象封装（`Sound`，可开关 BGM/音效） |
 
-逻辑屏幕为 **23 × 13 格**（`config.json`），对应 736 × 416 像素；地图区域是其中 **11 × 11 格**，位于 (x=6, y=1) 起始处。`public/index.html` 在窄屏（≤575px）用 CSS 把画布旋转 90° 以适配手机横屏。
+逻辑屏幕为 **23 × 13 格**（`config.json`），对应 736 × 416 像素；地图区域是其中 **11 × 11 格**，位于 (x=6, y=1) 起始处。根目录 `index.html` 在窄屏（≤575px）用 CSS 把画布旋转 90° 以适配手机横屏。
 
 ## 3. 目录结构
 
 ```text
+index.html               游戏入口页面（<base href="public/"> 把资源请求解析到 public/）
 src/
   Game/                   魔塔游戏层（本仓唯一源码）
     index.jsx             根组件：Loading / 场景 / 弹窗 / 全局助手

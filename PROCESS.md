@@ -13,7 +13,7 @@
 | --- | --- |
 | 形态 | JSX-on-Canvas：JSX 只做描述层，引擎每帧重建节点树 + 按 key diff，零 DOM 依赖 |
 | 技术栈 | Phaser 无关，纯 rollup + Babel + 原生 ESM；存档 localStorage |
-| 入口 | `public/index.html` → importmap 指向引擎仓库产物，`public/Bundle/Game.js`（`npm run build` 产出） |
+| 入口 | 根目录 `index.html`（`<base href="public/">`）→ importmap 指向引擎仓库产物，`public/Bundle/Game.js`（`npm run build` 产出） |
 | 本地跑 | `npm run serve`（`scripts/serve.js`，默认 9008） |
 | 数据校验 | `npm run check`（`scripts/check-data.js`）当前 **27 层，错误 0，警告 0** |
 | 源码规模 | `src/Game/` 56 个文件、8,650 行（引擎已拆到 jsx-canvas-engine 仓库）；`public/` 下 30 张地图 JSON、6 家商店、101 个单体 SVG |

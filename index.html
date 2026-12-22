@@ -2,6 +2,10 @@
 <html lang="zh-cn">
   <head>
     <meta charset="UTF-8" />
+    <!-- 静态资源仍在 public/ 下：入口 HTML 上提一层后，用 base 把所有相对请求
+         （favicon、画布光标、Bundle/Game.js、config.json、Image/Sprite/…）
+         统一解析回 public/，public/ 内部的资源文件一个不动。 -->
+    <base href="public/" />
     <meta
       id="viewport"
       name="viewport"
