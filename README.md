@@ -1,4 +1,4 @@
-# jsx-game-canvas（JSX 版魔塔）
+# jsx-mota（JSX 版魔塔）
 
 用**自研 JSX-on-Canvas 引擎**实现的网页版《魔塔》（Magic Tower）。引擎已独立到 [jsx-canvas-engine](https://github.com/listen80/jsx-canvas-engine) 仓库并发布 Pages 产物，本仓只保留游戏层代码与静态数据。
 
@@ -8,7 +8,7 @@
 
 ## 进入游戏
 
-**[▶ 在线游玩](https://listen80.github.io/jsx-game-canvas/)**
+**[▶ 在线游玩](https://listen80.github.io/jsx-mota/)**
 
 本地入口：仓库根目录 **[`index.html`](./index.html)**；地图、图、音效、字体、构建产物等静态资源仍在 `public/` 下，HTML 里用 `<base href="public/">` 把相对请求解析回 `public/`，资源目录结构不变。本地跑 `npm start`，打开 http://localhost:9008 。
 

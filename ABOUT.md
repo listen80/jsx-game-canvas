@@ -8,14 +8,14 @@
 
 | 项 | 现状 |
 | --- | --- |
-| 工程 | `jsx-game-canvas`，纯 JavaScript + JSX，无框架、无 DOM 组件 |
+| 工程 | `jsx-mota`，纯 JavaScript + JSX，无框架、无 DOM 组件 |
 | 画面 | 单张 `<canvas>`，逻辑坐标以「格」为单位，整屏 23 × 13 格，`pixelRatio = 32` |
 | 源码 | `src/Game/` 56 个 `.js/.jsx`，8,650 行；引擎 19 个文件（2,399 行）已拆到 [jsx-canvas-engine](https://github.com/listen80/jsx-canvas-engine) |
 | 内容 | 30 张地图 JSON、6 个商店、7 张精灵表 + 101 个单体 SVG、86 条图元映射、20 个音频、1 套字体 |
 | 剧情 | 261 个事件项、154 条 talk 台词（另有 8 条 message），主线 1 到 24 层，23 层分东西南三条支线 |
 | 数据体检 | `npm run check` 27 层 0 错 0 警 |
 | 构建 | Rollup 单入口输出 `public/Bundle/Game.js`，`Engine` 外部化由 importmap 解析；生产 terser 压缩，开发 watch 端口 9008 |
-| 远端 | `https://github.com/listen80/jsx-game-canvas.git`，分支 `master` |
+| 远端 | `https://github.com/listen80/jsx-mota.git`，分支 `master` |
 
 一句话概括：**引擎只认「格」和「id」，所有关卡、数值、台词、图形都在 `public/` 里，改内容不用改代码。**
 

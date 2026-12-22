@@ -17,7 +17,7 @@
 | 本地跑 | `npm run serve`（`scripts/serve.js`，默认 9008） |
 | 数据校验 | `npm run check`（`scripts/check-data.js`）当前 **27 层，错误 0，警告 0** |
 | 源码规模 | `src/Game/` 56 个文件、8,650 行（引擎已拆到 jsx-canvas-engine 仓库）；`public/` 下 30 张地图 JSON、6 家商店、101 个单体 SVG |
-| 仓库 | `github.com/listen80/jsx-game-canvas`，master 分支 |
+| 仓库 | `github.com/listen80/jsx-mota`，master 分支 |
 | 引擎 | 已独立到 [`jsx-canvas-engine`](https://github.com/listen80/jsx-canvas-engine)，Pages 产物 `engine.js`，游戏经 importmap 接入 |
 
 ## 三、资产盘点
