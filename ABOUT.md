@@ -179,7 +179,7 @@ Game 侧不从引擎深路径取东西，统一 `import { FONT_FAMILY, clone, fi
 | `Image/` | 主角、地面、蓝墙 | 3 |
 | `Sound/` | BGM 5、怪物叫声 4、音效 11 | 20 |
 | `Movies/` | 开场视频 | 1 |
-| `Fonts/` | 站酷快乐体完整 TTF | 1 |
+| `Fonts/` | 站酷快乐体完整 TTF（`font.ttf`） | 1 |
 | `Bundle/` | Rollup 产物（Engine / Game JS，sourcemap 不入库） | 2 |
 
 ### 3.2 地图

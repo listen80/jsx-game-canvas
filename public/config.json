@@ -92,7 +92,7 @@
     "init": ["save", "shops", "resource"],
     "fonts": {
       "name": "站酷快乐体",
-      "url": "站酷快乐体.ttf",
+      "url": "font.ttf",
       "load": true
     },
     "preloadMaps": ["MT_START", "MT_END"],
